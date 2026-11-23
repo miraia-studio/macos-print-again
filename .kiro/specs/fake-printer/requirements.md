@@ -17,7 +17,7 @@ The Default_Profile can only be made by running the Capture_Tool against the rea
 - **INFO_Query**: One of the PJL commands `@PJL INFO ID`, `@PJL INFO STATUS`, `@PJL INFO PAGECOUNT`.
 - **Query_Connection**: A TCP connection whose data, until it closes, contains nothing but INFO_Query commands and PJL framing.
 - **Print_Job**: The data received on a non-empty connection that is not a Query_Connection.
-- **Identifying_Value**: A serial number, UUID, IPv4 or IPv6 address, MAC address, or hostname, including the address given to the Capture_Tool.
+- **Identifying_Value**: A serial number, UUID, IPv4 or IPv6 address, MAC address, or hostname, including the address given to the Capture_Tool, and the home directory path and user name of the person running the Capture_Tool.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ The Default_Profile can only be made by running the Capture_Tool against the rea
 
 #### Acceptance Criteria
 
-1. WHEN the Capture_Tool saves a Profile, THE Capture_Tool SHALL first replace with a placeholder every serial number, UUID and MAC address found by its form, and every value of an IPP attribute known to hold an Identifying_Value.
+1. WHEN the Capture_Tool saves a Profile, THE Capture_Tool SHALL first replace with a placeholder every serial number, UUID and MAC address found by its form, every occurrence of the home directory path and user name of the person running the Capture_Tool, and every value of an IPP attribute known to hold an Identifying_Value.
 2. THE Capture_Tool SHALL replace an IP address or hostname only where it appears in an IPP attribute known to hold addresses, inside a URI, or where it equals the address given to the Capture_Tool, and SHALL leave the `MFG`, `MDL` and `CMD` values of the IEEE 1284 device ID unchanged.
 3. WHEN the Capture_Tool replaces Identifying_Values, THE Capture_Tool SHALL print each removed value and the reply it was found in.
 4. WHEN the Capture_Tool has saved a Profile, THE Capture_Tool SHALL remind the person to read the Profile before committing it.

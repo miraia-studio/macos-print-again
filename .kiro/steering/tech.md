@@ -4,7 +4,8 @@
 
 - Python 3.9+ (the version macOS provides with the Xcode Command Line Tools).
 - Standard library only for the CLI. No pip dependencies in the core tool.
-- Tests: `python3 -m unittest`. Tests must not need a real printer, network access, or `sudo`.
+- Tests: `.venv/bin/python -m unittest`. Tests must not need a real printer, network access, or `sudo`.
+- Test environment: create it with `/usr/bin/python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-dev.txt`.
 - Property-based tests: the `hypothesis` library, as a test-only dependency listed in `requirements-dev.txt`. Use it for parsing and routing, where inputs vary widely: device ID strings, PJL replies, recipe files. The tool itself must still run without it.
 - Recipes: JSON files (the standard library has no YAML parser).
 
