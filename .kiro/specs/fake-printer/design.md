@@ -258,6 +258,7 @@ Page counter (5.3, 5.4):
 
 - The number is the single maximal run of ASCII digits (`[0-9]+`) in the stored PAGECOUNT reply. A reply is valid only if `re.findall(rb"[0-9]+", reply)` has exactly one element.
 - `pagecount_reply(n)` replaces that run with `str(int(run) + n)`, left-padded with zeros to the original run length. No other byte changes. With `n = 0` the reply is the stored bytes unchanged. Zero padding keeps a stored leading zero, which would otherwise be a changed byte. The run grows by one digit when the sum needs more digits.
+- `pagecount_reply` raises `ProfileError` when the stored reply does not contain exactly one run of ASCII digits. `from_json` already refuses such a file, so this only happens for a Profile built in code.
 - Only digits count. A sign, a decimal point or digit-like Unicode characters are not part of the number, because the reply is handled as bytes.
 
 Save:
@@ -265,12 +266,13 @@ Save:
 - `save` writes `to_json(profile)` to a temporary file in the target directory, then moves it into place with `os.replace`. A crash cannot leave half a Profile.
 - `save` creates `fakeprinter/profiles/` if it is missing.
 - If the target exists and `overwrite` is false, `save` raises `FileExistsError` without writing. The Capture_Tool checks this earlier as well, see below.
+- Known limit: with `overwrite` false, a file that another process creates between the existence check and `os.replace` is replaced.
 
 File names (3.1):
 
 - `DEFAULT_PROFILE_NAME = "brother-dcp-1610w.json"`. The name is the model the person owns. It is not derived from the device ID, because the device ID quoted in the lessons file names a series ("DCP-1600 series"), and the real reply is not yet captured. The Default_Profile is made with:
   `python3 -m fakeprinter.capture <address> --output fakeprinter/profiles/brother-dcp-1610w.json`
-- For other captures, `profile_file_name(model)` lowercases the model, replaces every run of characters outside `a-z` and `0-9` with one `-`, strips `-` from both ends, cuts the result to 64 characters, and adds `.json`. If the model is unknown or the result is empty, the name is `unknown-printer.json`. The address never appears in the file name.
+- For other captures, `profile_file_name(model)` lowercases the model, replaces every run of characters outside `a-z` and `0-9` with one `-`, cuts the result to 64 characters, then strips `-` from both ends, and adds `.json`. Cutting first and stripping second means the name never ends in `-`. If the model is unknown or the result is empty, the name is `unknown-printer.json`. The address never appears in the file name.
 
 ### fakeprinter/redact.py
 
@@ -566,6 +568,7 @@ General rules:
 | Profile file missing, `--profile` given | stderr | `Cannot load profile <path>: file not found.` | 1 |
 | Default_Profile missing | stderr | `Cannot load profile <path>: file not found.` then `The default profile is made by capturing the real printer:` then `  python3 -m fakeprinter.capture <address> --output <absolute default profile path>` then `Use --profile <path> to load another profile.` | 1 |
 | File not readable | stderr | `Cannot load profile <path>: <OS error text>.` | 1 |
+| Not UTF-8 | stderr | `Cannot load profile <path>: not valid UTF-8 text (byte <byte>).` | 1 |
 | Not JSON | stderr | `Cannot load profile <path>: not valid JSON (line <line>, column <column>).` | 1 |
 | Invalid content | stderr | `Cannot load profile <path>: <field>: <problem>.` | 1 |
 | Bad PAGECOUNT | stderr | `Cannot load profile <path>: pjl.INFO PAGECOUNT: must contain exactly one decimal number, found <count>.` | 1 |

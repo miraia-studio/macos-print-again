@@ -1,5 +1,18 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "3.5 Write the property test for the pure page counter": {
+      "status": "passed",
+      "lastRunTimestamp": 1795547633113
+    },
+    "3.6 Write the property test for PAGECOUNT validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795547709860
+    },
+    "3.7 Write the property test for the save and load round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795547814622
+    }
+  },
   "executionHistory": {
     "1.1 Create the package skeletons and update .gitignore": [
       {
@@ -85,6 +98,131 @@
         "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795546437057
+      }
+    ],
+    "3.1 Implement the data classes and byte helpers in `fakeprinter/profile.py`": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547185180
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547259413
+      }
+    ],
+    "3.2 Implement the page counter": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547260064
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547325140
+      }
+    ],
+    "3.3 Implement `to_json` and `from_json`": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547325656
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547471778
+      }
+    ],
+    "3.4 Implement `load`, `save`, `default_profile_path` and `profile_file_name`": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547475257
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547584090
+      },
+      {
+        "executionId": "347e70ae-c514-4a6c-a25b-255b539d9bda",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795548961137
+      },
+      {
+        "executionId": "347e70ae-c514-4a6c-a25b-255b539d9bda",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795549059141
+      }
+    ],
+    "3.5 Write the property test for the pure page counter": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547584122
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547651623
+      }
+    ],
+    "3.6 Write the property test for PAGECOUNT validation": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547652600
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547728092
+      }
+    ],
+    "3.7 Write the property test for the save and load round trip": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547736593
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547842144
+      }
+    ],
+    "3.8 Write example tests for `profile.py`": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795547842417
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795548005718
+      }
+    ],
+    "3.9 Run the tests": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795548006307
+      },
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795548058980
+      }
+    ],
+    "3. Profile data, JSON format and validation": [
+      {
+        "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795548059046
       }
     ]
   }

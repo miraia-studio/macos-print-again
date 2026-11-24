@@ -43,41 +43,41 @@ Rules for every task:
   - [x] 2.3 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_system -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 3. Profile data, JSON format and validation
-  - [ ] 3.1 Implement the data classes and byte helpers in `fakeprinter/profile.py`
+- [x] 3. Profile data, JSON format and validation
+  - [x] 3.1 Implement the data classes and byte helpers in `fakeprinter/profile.py`
     - `PJL_KEYS`, `Failure`, `IppAttempt`, `Profile`, `ProfileError`.
     - `bytes_to_text`, `text_to_bytes` (ProfileError for a code point above 255), `bytes_to_lines` (split after every LF only, never at bare CR or form feed; do not use `str.splitlines`), `lines_to_bytes`.
     - _Requirements: 3.3_
-  - [ ] 3.2 Implement the page counter
+  - [x] 3.2 Implement the page counter
     - `Profile.pagecount_reply(jobs)`: replace the single run of ASCII digits with the stored number plus `jobs`, left-padded with zeros to the original run length. No other byte changes. Return None when no reply is stored.
     - _Requirements: 5.3_
-  - [ ] 3.3 Implement `to_json` and `from_json`
+  - [x] 3.3 Implement `to_json` and `from_json`
     - JSON layout, key order, indent 2, final newline and `ensure_ascii=True` as in the Data Models section of design.md.
     - `from_json` checks every rule in the "Validation in from_json" list, including the valid IPP field combinations and the PAGECOUNT rule, and raises `ProfileError` with a message that names the field. The PAGECOUNT message is `pjl.INFO PAGECOUNT: must contain exactly one decimal number, found <count>`.
     - Invalid JSON raises `ProfileError` carrying the line and column.
     - _Requirements: 3.3, 5.4, 6.3_
-  - [ ] 3.4 Implement `load`, `save`, `default_profile_path` and `profile_file_name`
+  - [x] 3.4 Implement `load`, `save`, `default_profile_path` and `profile_file_name`
     - `save` writes to a temporary file in the target directory and moves it into place with `os.replace`. It creates the directory if missing. It raises `FileExistsError` without writing when the target exists and `overwrite` is false.
     - `load` raises `ProfileError` for a missing file, an unreadable file, and invalid content.
     - `DEFAULT_PROFILE_NAME = "brother-dcp-1610w.json"`. `default_profile_path()` is computed from `__file__`.
     - `profile_file_name(model)` follows the rule in design.md, with `unknown-printer.json` for no model or an empty result.
     - _Requirements: 3.1, 3.2, 3.3, 6.3_
-  - [ ] 3.5 Write the property test for the pure page counter
+  - [x] 3.5 Write the property test for the pure page counter
     - **Property 6: The page counter rises by exactly the number of stored jobs** (pure part only; the server part is task 8.7)
     - In `tests/test_profile.py`, `max_examples` at least 100, `deadline=None`.
     - **Validates: Requirements 5.3**
-  - [ ] 3.6 Write the property test for PAGECOUNT validation
+  - [x] 3.6 Write the property test for PAGECOUNT validation
     - **Property 7: A Profile loads only if its PAGECOUNT reply has exactly one number**
     - In `tests/test_profile.py`, `max_examples` at least 100, `deadline=None`.
     - **Validates: Requirements 5.4, 6.3**
-  - [ ] 3.7 Write the property test for the save and load round trip
+  - [x] 3.7 Write the property test for the save and load round trip
     - **Property 8: Saving and loading a Profile keeps every byte**
     - In `tests/test_profile.py`, `max_examples` at least 100, `deadline=None`. The IPP output generator includes no final line ending, CR LF, LF, and bare CR inside a line. Check that the saved file is pure ASCII and that every `ipp.output` string except the last ends with LF.
     - **Validates: Requirements 3.3**
-  - [ ] 3.8 Write example tests for `profile.py`
+  - [x] 3.8 Write example tests for `profile.py`
     - In `tests/test_profile.py`: one test per validation message; `ipp.output` split at LF but not at bare CR; zero padding; a PAGECOUNT number that gains a digit; `profile_file_name` with a model, with no model, and with only unsafe characters; `save` refusing to overwrite; `save` creating a missing directory in a temporary location.
     - _Requirements: 3.1, 3.2, 3.3, 5.3, 5.4, 6.3_
-  - [ ] 3.9 Run the tests
+  - [x] 3.9 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_profile -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
 - [ ] 4. Redaction
