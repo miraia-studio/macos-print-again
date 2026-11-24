@@ -80,27 +80,27 @@ Rules for every task:
   - [x] 3.9 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_profile -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 4. Redaction
-  - [ ] 4.1 Implement `redact` in `fakeprinter/redact.py`
+- [x] 4. Redaction
+  - [x] 4.1 Implement `redact` in `fakeprinter/redact.py`
     - `PLACEHOLDER = "<removed>"`, `Removal`, and `redact(text, address, user, home, where, ipp)`.
     - Protected spans for the device ID keys `MFG`, `MANUFACTURER`, `MDL`, `MODEL`, `CMD` and `COMMAND SET`. Existing placeholders are protected too.
     - Rules 0a, 0b and 1 to 6 in the order given in design.md. Rule 1 only when `ipp` is true. Matches equal to the placeholder are skipped and not reported. Repeat all rules until a pass changes nothing.
     - _Requirements: 2.1, 2.2_
-  - [ ] 4.2 Implement `redact_profile`
+  - [x] 4.2 Implement `redact_profile`
     - Redact the IPP output, each PJL reply, the model and every failure reason, with the `where` labels from design.md. Work on latin-1 text and return a new Profile and the list of removals.
     - _Requirements: 2.1, 2.2, 2.3_
-  - [ ] 4.3 Write the property test for removal and idempotence
+  - [x] 4.3 Write the property test for removal and idempotence
     - **Property 10: Redaction removes every Identifying_Value and is idempotent**
     - In `tests/test_redact.py`, `max_examples` at least 100, `deadline=None`. Synthetic user names and home paths only.
     - **Validates: Requirements 2.1, 2.2**
-  - [ ] 4.4 Write the property test for what redaction keeps
+  - [x] 4.4 Write the property test for what redaction keeps
     - **Property 11: Redaction keeps what it must keep**
     - In `tests/test_redact.py`, `max_examples` at least 100, `deadline=None`.
     - **Validates: Requirements 2.2**
-  - [ ] 4.5 Write example tests for redaction
+  - [x] 4.5 Write example tests for redaction
     - In `tests/test_redact.py`: one example per rule with synthetic values; a user name equal to `removed`; an empty user name and a home path of `/`; an IPv6 URI host; a dotted quad in a version string that stays; redaction of failure reasons; the `where` labels returned by `redact_profile`.
     - _Requirements: 2.1, 2.2, 2.3_
-  - [ ] 4.6 Run the tests
+  - [x] 4.6 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_redact -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
 - [ ] 5. The Capture_Tool

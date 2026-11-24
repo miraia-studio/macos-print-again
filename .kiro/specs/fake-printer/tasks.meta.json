@@ -11,6 +11,14 @@
     "3.7 Write the property test for the save and load round trip": {
       "status": "passed",
       "lastRunTimestamp": 1795547814622
+    },
+    "4.3 Write the property test for removal and idempotence": {
+      "status": "passed",
+      "lastRunTimestamp": 1795556464856
+    },
+    "4.4 Write the property test for what redaction keeps": {
+      "status": "passed",
+      "lastRunTimestamp": 1795556796044
     }
   },
   "executionHistory": {
@@ -223,6 +231,135 @@
         "executionId": "fcb64411-e2e7-4c2e-a564-c0ecd34fbff6",
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795548059046
+      }
+    ],
+    "4.1 Implement `redact` in `fakeprinter/redact.py`": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795550400863
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795551845039
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795551848787
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795552254031
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795552257602
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795552962982
+      },
+      {
+        "executionId": "e355f4ed-f146-4d5a-a13d-8a60f88bbe11",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795557706871
+      },
+      {
+        "executionId": "e355f4ed-f146-4d5a-a13d-8a60f88bbe11",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795558654813
+      },
+      {
+        "executionId": "31c63460-0085-4fa2-a9cf-d55f80b7904b",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795559403669
+      },
+      {
+        "executionId": "31c63460-0085-4fa2-a9cf-d55f80b7904b",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795559884679
+      }
+    ],
+    "4.2 Implement `redact_profile`": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795552963021
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795553085041
+      }
+    ],
+    "4.3 Write the property test for removal and idempotence": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795553085287
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795555057276
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795555061634
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556497828
+      }
+    ],
+    "4.4 Write the property test for what redaction keeps": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556497877
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556848759
+      }
+    ],
+    "4.5 Write example tests for redaction": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556849153
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556994825
+      }
+    ],
+    "4.6 Run the tests": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795556995394
+      },
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795557059326
+      }
+    ],
+    "4. Redaction": [
+      {
+        "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795557059359
       }
     ]
   }
