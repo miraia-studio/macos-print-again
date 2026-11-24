@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests after task",
+      "trigger": "PostTaskExec",
+      "description": "After a spec task is marked completed, run the full unittest suite, show the output, and reopen the task if any test fails.",
+      "action": {
+        "type": "agent",
+        "prompt": "Run `.venv/bin/python -m unittest` in the project root and show the command and its full output. If any test fails or errors, or the command does not run, say so clearly in the first line of your reply, name the failing tests, and set the task that just finished back to not completed. Do not describe the tests as passing unless the output says OK."
+      }
+    }
+  ]
+}

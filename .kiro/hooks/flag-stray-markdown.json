@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Flag new Markdown files outside .kiro",
+      "trigger": "PostFileCreate",
+      "description": "When a Markdown file is created outside .kiro and it is not README.md, name it and ask the user whether to delete it.",
+      "matcher": "(?i)\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A Markdown file was just created. Check its path relative to the project root. If the path starts with `.kiro/`, or the file is `README.md` in the project root, do nothing and say nothing about it. Otherwise, tell the user the file's path and ask whether it should be deleted. Do nothing else: do not delete, move, edit, or read the file, and do not delete it even if you think it breaks a rule. Wait for the user's answer."
+      }
+    }
+  ]
+}
