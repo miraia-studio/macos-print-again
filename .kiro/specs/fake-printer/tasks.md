@@ -16,16 +16,16 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Package skeletons and test discovery
-  - [ ] 1.1 Create the package skeletons and update .gitignore
+- [x] 1. Package skeletons and test discovery
+  - [x] 1.1 Create the package skeletons and update .gitignore
     - Create `fakeprinter/__init__.py`, `resurrect/__init__.py` and `tests/__init__.py`, each with `from __future__ import annotations` and nothing else.
     - Create the directory `fakeprinter/profiles/`. Git does not track an empty directory. Do not add a placeholder file; `profile.save` creates the directory when it is missing.
     - Add `.hypothesis/` to `.gitignore`. Keep every existing line.
     - _Requirements: 3.1_
-  - [ ] 1.2 Write one trivial test that unittest discovers
+  - [x] 1.2 Write one trivial test that unittest discovers
     - Create `tests/test_setup.py` with one test that checks the Python version is at least 3.9 and that `hypothesis` can be imported.
     - _Requirements: none (test setup)_
-  - [ ] 1.3 Run the tests
+  - [x] 1.3 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_setup -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
     - The output must show that the test in `tests/test_setup.py` was found and passed.
 
