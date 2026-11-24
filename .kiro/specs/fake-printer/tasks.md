@@ -29,18 +29,18 @@ Rules for every task:
     - Run `.venv/bin/python -m unittest tests.test_setup -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
     - The output must show that the test in `tests/test_setup.py` was found and passed.
 
-- [ ] 2. The external command wrapper
-  - [ ] 2.1 Implement `resurrect/system.py`
+- [x] 2. The external command wrapper
+  - [x] 2.1 Implement `resurrect/system.py`
     - `CommandResult` (frozen dataclass: `args`, `returncode`, `stdout`, `stderr`), `CommandError`, and `run(args, timeout)` as in design.md.
     - `run` calls `subprocess.run(list(args), capture_output=True, timeout=timeout, check=False)`. No shell.
     - `FileNotFoundError` becomes `CommandError("<name> was not found")`. `subprocess.TimeoutExpired` becomes `CommandError("<name> did not finish within <timeout> seconds")`. A non-zero exit status is returned, not raised.
     - _Requirements: 1.1_
-  - [ ] 2.2 Write example tests in `tests/test_system.py`
+  - [x] 2.2 Write example tests in `tests/test_system.py`
     - Run `sys.executable -c ...` through `run` to check stdout, stderr and exit status, including a non-zero exit status.
     - Patch `subprocess.run` to check that the argument list is passed as a list, without a shell, with `capture_output=True` and the given timeout.
     - Patch `subprocess.run` to raise `FileNotFoundError` and `subprocess.TimeoutExpired`, and check the exact `CommandError` messages.
     - _Requirements: 1.1_
-  - [ ] 2.3 Run the tests
+  - [x] 2.3 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_system -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
 - [ ] 3. Profile data, JSON format and validation

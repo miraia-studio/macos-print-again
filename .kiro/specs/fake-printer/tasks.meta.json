@@ -43,6 +43,49 @@
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795478071416
       }
+    ],
+    "2.1 Implement `resurrect/system.py`": [
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546305789
+      },
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546361657
+      }
+    ],
+    "2.2 Write example tests in `tests/test_system.py`": [
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546361983
+      },
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546411641
+      }
+    ],
+    "2.3 Run the tests": [
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546412010
+      },
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546437024
+      }
+    ],
+    "2. The external command wrapper": [
+      {
+        "executionId": "70c06809-7051-4149-a18d-f150ab1615ac",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795546437057
+      }
     ]
   }
 }
