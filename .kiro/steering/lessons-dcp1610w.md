@@ -1,7 +1,7 @@
 ---
 inclusion: auto
 name: lessons-dcp1610w
-description: Facts learned from fixing the Brother DCP-1610W on macOS 15.2. Use when working on probing, routing, the brlaser recipe, PPD generation, or print verification.
+description: Facts learned from fixing the Brother DCP-1610W on macOS 26 (Tahoe). Use when working on probing, routing, the brlaser recipe, PPD generation, or print verification.
 ---
 
 # Lessons from the Brother DCP-1610W fix (22 November 2026)

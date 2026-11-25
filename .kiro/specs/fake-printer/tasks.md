@@ -201,153 +201,153 @@ Rules for every task:
     - The same test rules as in 5.14 apply.
     - _Requirements: 1.12, 6.4, 6.6_
 
-- [ ] 6. [HUMAN + PRINTER] Capture the Default_Profile from the Brother DCP-1610W and a reference profile from ippeveprinter
+- [x] 6. [HUMAN + PRINTER] Capture the Default_Profile from the Brother DCP-1610W and a reference profile from ippeveprinter
   - This is the only task that needs the human. The agent cannot complete it alone.
   - Only the human runs a capture against a real printer or starts `ippeveprinter`. The agent shows the commands and reads the output that the human pastes into the chat. The agent never runs these commands and never contacts the printer.
   - The ippeveprinter profile is needed by probe-and-route to confirm the driverless IPP attributes. `ippeveprinter` is a software reference printer that macOS ships. It is software, not hardware. The human declines the PJL queries for it; only the IPP reply is needed. The ippeveprinter profile is not the Default_Profile.
   - Tasks 7 to 10 do not depend on this task. Work on them can continue while this task waits for the human.
   - The existing `fakeprinter/profiles/brother-dcp-1610w.json` has `format` 1, and the Profile loader refuses it after task 5.9. The Brother Profile must be captured again with the command in 6.1, which includes `--overwrite`, after tasks 5.9 to 5.17 are done.
-  - [ ] 6.1 Show the Brother command
+  - [x] 6.1 Show the Brother command
     - The agent shows the exact command: `.venv/bin/python -m fakeprinter.capture <address> --output <absolute path of fakeprinter/profiles/brother-dcp-1610w.json> --overwrite`, with the absolute path filled in from the repository location. `--overwrite` is needed because the committed format 1 file exists.
     - The agent explains that the command sends read-only IPP and PJL queries, never print data, and that a printer that does not understand PJL may print the query text.
     - The agent does not ask for the address and does not write it anywhere. The human fills in `<address>` when running the command.
     - _Requirements: 1.2, 3.2, 3.5_
-  - [ ] 6.2 The human runs the Brother capture
+  - [x] 6.2 The human runs the Brother capture
     - The human runs the command in Terminal and pastes the full output into the chat. The agent does not run it.
     - _Requirements: 1.1, 1.2, 1.3, 3.5_
-  - [ ] 6.3 Human review of the saved Profile
+  - [x] 6.3 Human review of the saved Profile
     - The human reads the saved Profile and confirms in the chat that nothing identifying is left. The agent does not claim this on the human's behalf.
     - _Requirements: 2.4, 3.5_
-  - [ ] 6.4 Check the open points against the real capture
+  - [x] 6.4 Check the open points against the real capture
     - Check accepted points 2, 3, 4, 5 and 9 in design.md: the two IPP paths, `/ipp/print` first and `/ipp` only when no attempt on `/ipp/print` answered; the request file and the `<name> (<type>) = <value>` line form; the IPP attribute lists for redaction; the serial number keys; the capture timeouts.
     - In the new Profile, check which path and version answered: `metadata.ipp_path` and `metadata.ipp_version`. Check the path, version, exit status and `stored` value of each item in `metadata.ipp_attempts`, and the reason of each IPP Failure. Compare them with accepted point 2.
     - Check new open point 1: whether `ipptool -V` sets the IPP version when the test file has no `VERSION` line.
     - Report every finding that contradicts design.md. Correct design.md, and then the code and tests, before continuing. Remove or replace the old text; do not leave contradicting text side by side.
     - Repeat these checks against the ippeveprinter output in 6.8, and correct the design the same way if that output contradicts it. design.md expects `ippeveprinter` to answer on `/ipp/print`.
     - _Requirements: 1.1, 2.1, 2.2_
-  - [ ] 6.5 Commit the Profile and update the lessons file
+  - [x] 6.5 Commit the Profile and update the lessons file
     - The human commits `fakeprinter/profiles/brother-dcp-1610w.json`.
     - The human updates `.kiro/steering/lessons-dcp1610w.md` from the saved Profile. The agent does not write facts into the lessons file from memory.
     - _Requirements: 3.5_
-  - [ ] 6.6 ippeveprinter: show the two commands
+  - [x] 6.6 ippeveprinter: show the two commands
     - The agent shows the command that starts the reference printer: `ippeveprinter -p 8631 -r off -M Example -m "Software Printer" "Demo Printer"`. It runs in its own Terminal window until it is stopped.
     - The agent shows the capture command, to run from the repository root: `python3 -m fakeprinter.capture 127.0.0.1 --ipp-port 8631 --output fakeprinter/profiles/ippeveprinter.json`. No `--yes`, so the PJL prompt appears.
     - The agent explains that `ippeveprinter` is software, not hardware, that the capture sends read-only IPP queries to it on this Mac, and that the human answers no at the PJL prompt because `ippeveprinter` speaks only IPP.
     - _Requirements: 1.2, 1.12_
-  - [ ] 6.7 ippeveprinter: the human starts it and runs the capture
-    - The human starts `ippeveprinter` with the command from 6.6, then runs the capture command and answers no at the PJL prompt. The human pastes the full capture output into the chat. The agent runs neither command.
-    - Expected from the requirements: the profile is saved with the IPP reply, and the metadata records that the person declined the PJL queries (1.5). If IPP also gave no output, no profile is saved and the exit status is 1 (1.6); then report it and stop this sub-step.
+  - [x] 6.7 ippeveprinter: the human starts it and runs the capture
+    - The human starts `ippeveprinter` with the command from 6.6, then runs the capture command. The human answered y at the PJL prompt. The human pastes the full capture output into the chat. The agent runs neither command.
+    - Result: nothing listens on port 9100 on the loopback address, so the PJL connection was refused. The profile was saved with the IPP reply and a PJL Failure with `query` null and `reason` `cannot connect: Connection refused` (1.5).
     - _Requirements: 1.1, 1.2, 1.5, 1.6, 1.12_
-  - [ ] 6.8 ippeveprinter: human review of the saved Profile
+  - [x] 6.8 ippeveprinter: human review of the saved Profile
     - The human reads `fakeprinter/profiles/ippeveprinter.json` and confirms in the chat that nothing identifying is left, such as the Mac's host name. The agent does not claim this on the human's behalf.
     - The human stops `ippeveprinter` in its Terminal window.
     - Run the checks from 6.4 against this output.
     - _Requirements: 2.4_
-  - [ ] 6.9 ippeveprinter: commit the Profile
+  - [x] 6.9 ippeveprinter: commit the Profile
     - The human commits `fakeprinter/profiles/ippeveprinter.json`.
     - The agent does not write facts about `ippeveprinter` into any steering file from memory.
     - _Requirements: 3.1_
-  - [ ] 6.10 Run the tests
+  - [x] 6.10 Run the tests
     - Run `.venv/bin/python -m unittest -v`. Show the command and its output.
 
-- [ ] 7. The PJL stream classifier
-  - [ ] 7.1 Implement `fakeprinter/pjl.py`
+- [x] 7. The PJL stream classifier
+  - [x] 7.1 Implement `fakeprinter/pjl.py`
     - `UEL`, `QUERIES`, and `StreamClassifier` with `feed`, `query_only`, `finish` and `received`, following the token table and rules in design.md.
     - Case-insensitive `@PJL`, `INFO` and query word. Exact UEL. A line is classified only when its LF arrives. Early end of query-only mode for an impossible prefix or 256 bytes without LF. Query-only mode never returns. The `finish` rule for an unterminated last line.
     - _Requirements: 4.1, 4.2, 5.1, 5.2_
-  - [ ] 7.2 Write the property test for the classifier
+  - [x] 7.2 Write the property test for the classifier
     - **Property 1: The classifier finds every INFO_Query regardless of how the stream is split**
     - In `tests/test_pjl.py`, `max_examples` at least 100, `deadline=None`.
     - **Validates: Requirements 4.1, 4.2**
-  - [ ] 7.3 Write token example tests
+  - [x] 7.3 Write token example tests
     - In `tests/test_pjl.py`: one example per token; a UEL split over chunks; `@PJL INFO CONFIG` and `@PJL ENTER LANGUAGE` ending query-only mode; a line of 256 bytes without LF; an unterminated last line at `finish`, one that keeps query-only mode and one that ends it.
     - _Requirements: 4.1, 4.2, 4.3, 5.1, 5.2_
-  - [ ] 7.4 Run the tests
+  - [x] 7.4 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_pjl -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 8. The Fake_Printer server
-  - [ ] 8.1 Implement the server class and the FakePrinter lifecycle in `fakeprinter/server.py`
+- [x] 8. The Fake_Printer server
+  - [x] 8.1 Implement the server class and the FakePrinter lifecycle in `fakeprinter/server.py`
     - A `socketserver.ThreadingTCPServer` subclass with `daemon_threads = True` and `allow_reuse_address = False`, bound to `localhost`.
     - `FakePrinter` with `start`, `serve_forever`, `address`, `port`, `stop`, `__enter__` and `__exit__`. Serve with `poll_interval=0.05`.
     - `stop()` calls `shutdown()`, then closes every open connection socket, then calls `server_close()`.
     - _Requirements: 4.5, 6.2, 6.5_
-  - [ ] 8.2 Implement the connection handler and shared state
+  - [x] 8.2 Implement the connection handler and shared state
     - Sequence number per accepted connection. Read with `recv(65536)` until `b""` or a connection error. Feed the classifier and send replies with `sendall` in query order.
     - Shared state under one lock: `status_position`, `jobs` keyed by sequence number, and a Condition for `wait_for_closed`. Reply lookup for ID, STATUS and PAGECOUNT as in design.md.
     - Classify at close. Store a job only for a non-empty connection that is not query-only, and not when `stop()` closed it. Call `on_job(number, size)` after storing.
     - `jobs()` returns copies in connection order. `wait_for_closed(count, timeout)` raises `TimeoutError` on timeout.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3_
-  - [ ] 8.3 Write the property test for replay
+  - [x] 8.3 Write the property test for replay
     - **Property 2: Replay sends exactly the stored bytes and nothing for missing replies**
     - In `tests/test_server.py`, `max_examples=20`, `deadline=None`. Each example starts one FakePrinter on port 0 and stops it. The client half-closes after sending and reads until end of input.
     - **Validates: Requirements 4.1, 4.3**
-  - [ ] 8.4 Write the property test for stopping at non-query data
+  - [x] 8.4 Write the property test for stopping at non-query data
     - **Property 3: Answering stops at the first non-query data**
     - In `tests/test_server.py`, `max_examples=20`, `deadline=None`.
     - **Validates: Requirements 4.2, 4.3**
-  - [ ] 8.5 Write the property test for the STATUS order
+  - [x] 8.5 Write the property test for the STATUS order
     - **Property 4: STATUS replies follow one shared order and the last one repeats**
     - In `tests/test_server.py`, `max_examples=20`, `deadline=None`.
     - **Validates: Requirements 4.4**
-  - [ ] 8.6 Write the property test for Print_Jobs
+  - [x] 8.6 Write the property test for Print_Jobs
     - **Property 5: Only non-empty, non-query connections become Print_Jobs, unchanged and in order**
     - In `tests/test_server.py`, `max_examples=20`, `deadline=None`.
     - **Validates: Requirements 5.1, 5.2**
-  - [ ] 8.7 Write the property test for the page counter on the server
+  - [x] 8.7 Write the property test for the page counter on the server
     - **Property 6: The page counter rises by exactly the number of stored jobs** (server part)
     - In `tests/test_server.py`, `max_examples=20`, `deadline=None`, with a small generated number of jobs.
     - **Validates: Requirements 5.3**
-  - [ ] 8.8 Write server example tests
+  - [x] 8.8 Write server example tests
     - In `tests/test_server.py`: connection A stays open while connection B sends a query and gets its reply, then A sends a query and gets its reply. `stop()` with an open connection stores no job and closes that connection. `on_job` receives the job number and size.
     - _Requirements: 4.5, 5.1_
-  - [ ] 8.9 Run the tests
+  - [x] 8.9 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_server -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 9. The Fake_Printer command line
-  - [ ] 9.1 Implement `fakeprinter/__main__.py`
+- [x] 9. The Fake_Printer command line
+  - [x] 9.1 Implement `fakeprinter/__main__.py`
     - `main(argv)` with `--port` (default 9100, checked by a type function), `--profile` (default `default_profile_path()`), `--debug`.
     - Load and validate the Profile before binding. Print the exact messages from the Fake_Printer table in design.md, including the missing Default_Profile message with the absolute default path computed at run time.
     - Print the listening line with the real port, one line per stored job through `on_job`, and `Fake printer stopped.` on Ctrl-C or SIGTERM with status 0.
     - Port in use gives status 1. Invalid arguments give status 2. Traceback only with `--debug`.
     - _Requirements: 6.1, 6.2, 6.3, 6.5_
-  - [ ] 9.2 Write the command line tests in `tests/test_cli.py`
+  - [x] 9.2 Write the command line tests in `tests/test_cli.py`
     - 6.1 and 6.2: run `main(["--port", "0", "--profile", <temp file>])` in a thread, read the printed port, connect to it, then stop it.
     - 6.3: every profile error message, including the missing Default_Profile message, compared with `default_profile_path()` resolved to an absolute path. Patch the default path to a missing temporary path for this test.
     - 6.3 and 3.7: a file with `format` 1 gives exactly `Cannot load profile <path>: format: version 1 is no longer supported; capture the profile again with python3 -m fakeprinter.capture.` and exit status 1.
     - 6.5: invalid arguments give 2; a port in use gives 1, using the port of a running in-process FakePrinter; an injected internal error prints a traceback only with `--debug`.
     - _Requirements: 3.7, 6.1, 6.2, 6.3, 6.5_
-  - [ ] 9.3 Run the tests
+  - [x] 9.3 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_cli -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 10. Capture from a Fake_Printer
-  - [ ] 10.1 Write the property test for capture and replay
+- [x] 10. Capture from a Fake_Printer
+  - [x] 10.1 Write the property test for capture and replay
     - **Property 9: Capturing a Fake_Printer reproduces its replies**
     - In `tests/test_capture.py`, `max_examples=20`, `deadline=None`. Profiles with at most two STATUS replies. Patch `resurrect.system.run` to report an IPP failure for every IPP attempt, and patch `getpass.getuser` and `Path.home` to synthetic values. Use `--yes` and the short timeouts from design.md: settle 0.01 s, idle 0.05 s, first byte 0.5 s, total 2 s.
     - Check that the source Fake_Printer stored no Print_Job, and that a fresh Fake_Printer with the captured Profile answers the four queries with the same bytes as a fresh Fake_Printer with `redact_profile(p, ...)`.
     - **Validates: Requirements 3.4, 1.3, 1.4**
-  - [ ] 10.2 Run the tests
+  - [x] 10.2 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_capture -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 11. Default_Profile test
+- [x] 11. Default_Profile test
   - This task depends on task 6. Do not start it until the Default_Profile is committed. It stays open until task 6 is done.
-  - [ ] 11.1 Write the Default_Profile test in `tests/test_cli.py`
+  - [x] 11.1 Write the Default_Profile test in `tests/test_cli.py`
     - Load `default_profile_path()` and check that it is a valid Profile.
     - Start `main(["--port", "0"])` with no `--profile` in a thread, and check that it serves that Profile: send the INFO_Query commands that have a stored reply and compare the replies with the stored bytes.
     - The test fails, not skips, when the file is missing.
     - _Requirements: 3.5, 6.1_
-  - [ ] 11.2 Run the tests
+  - [x] 11.2 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_cli -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 12. Final check
-  - [ ] 12.1 Run the full suite and measure its time
+- [x] 12. Final check
+  - [x] 12.1 Run the full suite and measure its time
     - Run `time .venv/bin/python -m unittest -v`. Show the command, its output and the measured total time.
     - Compare the measured time with the 30-second target in design.md. Report the measured number. Do not estimate it.
     - _Requirements: all_
-  - [ ] 12.2 Adjust example counts only if the suite is over the target
+  - [x] 12.2 Adjust example counts only if the suite is over the target
     - If the measured time is over 30 seconds, lower `max_examples` where it costs the most time, and update the counts in the Testing Strategy of design.md so the two do not disagree. Tell the user which counts changed and why.
     - If the measured time is within the target, change nothing.
     - _Requirements: all_
-  - [ ] 12.3 Run the full suite again
+  - [x] 12.3 Run the full suite again
     - Run `time .venv/bin/python -m unittest -v`. Show the command, its output and the measured time. No test may fail or be skipped.
 
 ## Notes

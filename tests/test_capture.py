@@ -26,8 +26,13 @@ from unittest import mock
 
 import fakeprinter
 import fakeprinter.capture
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 from fakeprinter.capture import build_parser, capture, ipptool_args, main
-from fakeprinter.profile import Failure, IppAttempt, load
+from fakeprinter.profile import (Failure, IppAttempt, Profile, ProfileError,
+                                 from_json, load, to_json)
+from fakeprinter.redact import redact_profile
+from fakeprinter.server import FakePrinter
 from resurrect import system
 
 # The unpatched function, kept before any test patches it (3.1).
@@ -917,13 +922,25 @@ class CaptureIppTest(CaptureTestBase):
         )
 
     def test_real_printer_shape_ipp_1_1_answers_after_no_request_sent(self) -> None:
-        # Observed: the /ipp/print 2.0 and 1.1 lines and their exit status 1
-        # (both /ipp/print attempts have exit_status 1 in the committed
-        # format 1 Brother profile), and /ipp 1.1 with [FAIL] and
-        # status-code successful-ok (accepted point 2).
-        # Assumed, not observed: the /ipp 2.0 result, and the exit statuses
-        # of both /ipp attempts. Accepted point 2 did not try 2.0 on /ipp.
-        # All attribute values and the request echo are synthetic.
+        # The status-code values, exit statuses and failure reasons come from
+        # the committed Brother profile (fakeprinter/profiles/
+        # brother-dcp-1610w.json): /ipp/print 2.0 and 1.1 sent no request
+        # (exit status 1), /ipp 2.0 got server-error-version-not-supported
+        # (exit status 1), and /ipp 1.1 answered with [FAIL] and
+        # successful-ok (exit status 1). The no-reply lines are those quoted
+        # in accepted point 2.
+        # Synthetic: the request echo, the RECEIVED counts of the /ipp
+        # attempts, the parentheses text on the /ipp 2.0 status-code line,
+        # and all attribute values.
+        ipp_2_0 = (
+            b'"synthetic-request.test":\n'
+            b"    Get-Printer-Attributes:\n"
+            + f"        printer-uri (uri) = ipp://{self.host}:631/ipp\n".encode("ascii")
+            + b"    Get printer attributes                                               [FAIL]\n"
+            b"        RECEIVED: 70 bytes in response\n"
+            b"        status-code = server-error-version-not-supported "
+            b"(server-error-version-not-supported)\n"
+        )
         ipp_1_1 = (
             b'"synthetic-request.test":\n'
             b"    Get-Printer-Attributes:\n"
@@ -938,7 +955,7 @@ class CaptureIppTest(CaptureTestBase):
         fake_run = FakeRun({
             "/ipp/print 2.0": (1, self.real_printer_no_reply("/ipp/print"), b""),
             "/ipp/print 1.1": (1, self.real_printer_no_reply("/ipp/print"), b""),
-            "/ipp 2.0": (1, self.real_printer_no_reply("/ipp"), b""),
+            "/ipp 2.0": (1, ipp_2_0, b""),
             "/ipp 1.1": (1, ipp_1_1, b""),
         })
 
@@ -951,15 +968,17 @@ class CaptureIppTest(CaptureTestBase):
                           (self.expected_args("/ipp/print", "1.1"), 30),
                           (self.expected_args("/ipp", "2.0"), 30),
                           (self.expected_args("/ipp", "1.1"), 30)])
-        # The stdout has "RECEIVED: 0 bytes in response", so the reason
-        # does not claim that the printer replied.
+        # The /ipp/print stdout has "RECEIVED: 0 bytes in response", so the
+        # reason does not claim that the printer replied.
         reason = ("ipptool exited with status 1 and got no reply from the "
                   "printer (No request sent.)")
+        reason_2_0 = ("ipptool exited with status 1 and the printer replied "
+                      "with status-code server-error-version-not-supported")
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
             f"IPP /ipp/print 2.0: no successful reply ({reason}).",
             f"IPP /ipp/print 1.1: no successful reply ({reason}).",
-            f"IPP /ipp 2.0: no successful reply ({reason}).",
+            f"IPP /ipp 2.0: no successful reply ({reason_2_0}).",
             f"IPP /ipp 1.1: received {len(ipp_1_1)} bytes (ipptool exit status 1).",
         ] + self.pjl_lines() + self.end_lines([REMOVED_ECHO_HOST]))
 
@@ -981,7 +1000,7 @@ class CaptureIppTest(CaptureTestBase):
         self.assertEqual(profile.failures, [
             Failure(part="ipp", query="/ipp/print 2.0", reason=reason),
             Failure(part="ipp", query="/ipp/print 1.1", reason=reason),
-            Failure(part="ipp", query="/ipp 2.0", reason=reason),
+            Failure(part="ipp", query="/ipp 2.0", reason=reason_2_0),
         ])
         self.assert_pjl_stored(profile)
 
@@ -1764,6 +1783,95 @@ class CaptureIppPortTest(CaptureExampleBase):
             self.assertEqual(
                 build_parser().parse_args([self.host, "--ipp-port", port]).ipp_port,
                 int(port))
+
+
+
+
+# Generators for Property 9. Reply bytes are arbitrary; the PAGECOUNT reply
+# has exactly one run of ASCII digits, so a Fake_Printer can serve it.
+P9_REPLY = st.binary(min_size=1, max_size=40)
+P9_NO_DIGITS = st.binary(max_size=20).map(
+    lambda b: bytes(c for c in b if not 0x30 <= c <= 0x39))
+P9_DIGITS = st.text(alphabet="0123456789", min_size=1, max_size=6).map(
+    lambda s: s.encode("ascii"))
+P9_PAGECOUNT = st.tuples(P9_NO_DIGITS, P9_DIGITS, P9_NO_DIGITS).map(
+    lambda t: t[0] + t[1] + t[2])
+
+
+@st.composite
+def p9_profiles(draw) -> Profile:
+    return Profile(model=None, captured="2000-01-01", failures=[],
+                   ipp_version=None, ipp_path=None, ipp_layout_recognised=None,
+                   ipp_attempts=[], ipp_output=None,
+                   pjl_id=draw(st.none() | P9_REPLY),
+                   pjl_status=draw(st.lists(P9_REPLY, max_size=2)),
+                   pjl_pagecount=draw(st.none() | P9_PAGECOUNT))
+
+
+def p9_answers(profile: Profile) -> list[bytes]:
+    """The replies of a fresh Fake_Printer to the four queries the
+    Capture_Tool sends, each on its own connection, in the same order."""
+    replies = []
+    with FakePrinter(profile, port=0) as fake:
+        for key in ("INFO ID", "INFO STATUS", "INFO STATUS", "INFO PAGECOUNT"):
+            data = UEL + b"@PJL\r\n@PJL " + key.encode("ascii") + b"\r\n" + UEL
+            with socket.create_connection(fake.address, timeout=5) as conn:
+                conn.sendall(data)
+                conn.shutdown(socket.SHUT_WR)
+                received = bytearray()
+                while True:
+                    chunk = conn.recv(65536)
+                    if not chunk:
+                        break
+                    received += chunk
+            replies.append(bytes(received))
+    return replies
+
+
+class CaptureFromFakePrinterTest(CaptureTestBase):
+    """Property 9: capture a Fake_Printer, then replay the captured Profile."""
+
+    # Feature: fake-printer, Property 9: Capturing a Fake_Printer reproduces its replies
+    # 10 examples, not 20: each reply missing from the Profile makes the
+    # capture wait the full first-byte time of 0.5 s (design.md, task 12.2).
+    @settings(max_examples=10, deadline=None)
+    @given(p9_profiles())
+    def test_property_9_capture_reproduces_the_replies(self, p: Profile) -> None:
+        # The host a Fake_Printer binds to for "localhost", read before
+        # redaction because redaction removes the given address.
+        address = socket.gethostbyname("localhost")
+        r, _ = redact_profile(p, address, SYNTHETIC_USER, str(SYNTHETIC_HOME))
+        try:
+            from_json(to_json(r))
+        except ProfileError:
+            # Redaction can take away the PAGECOUNT digit run, as in
+            # "SN:5". Such a Profile cannot be served.
+            assume(False)
+
+        # Every IPP attempt fails, without stdout.
+        fake_run = FakeRun({attempt: (1, b"", b"ipptool: synthetic failure\n")
+                            for attempt in ALL_FOUR})
+        output = self.tmp / "property-9.json"
+        if output.exists():
+            output.unlink()
+
+        with FakePrinter(r, port=0) as source:
+            host, port = source.address
+            self.assertEqual(host, address)
+            status, _, err = self.run_args(fake_run, [
+                host, "--pjl-port", str(port), "--yes", "--output", str(output),
+            ])
+            source.wait_for_closed(4, timeout=5)
+            self.assertEqual(source.jobs(), [])
+
+        if r.pjl_id is None and not r.pjl_status and r.pjl_pagecount is None:
+            # Nothing to capture: no Profile is saved (1.6).
+            self.assertEqual(status, 1)
+            self.assertFalse(output.exists())
+            return
+        self.assertEqual(status, 0, err)
+        captured = load(output)
+        self.assertEqual(p9_answers(captured), p9_answers(r))
 
 
 if __name__ == "__main__":

@@ -636,6 +636,98 @@
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795633855283
       }
+    ],
+    "6.4 Check the open points against the real capture": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795634978218
+      },
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635399283
+      }
+    ],
+    "6.8 ippeveprinter: human review of the saved Profile": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795634978318
+      },
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635400036
+      }
+    ],
+    "6.10 Run the tests": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635400838
+      },
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635462100
+      }
+    ],
+    "6.1 Show the Brother command": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635463101
+      }
+    ],
+    "6.2 The human runs the Brother capture": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635464662
+      }
+    ],
+    "6.3 Human review of the saved Profile": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635465061
+      }
+    ],
+    "6.5 Commit the Profile and update the lessons file": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635466583
+      }
+    ],
+    "6.6 ippeveprinter: show the two commands": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635467577
+      }
+    ],
+    "6.7 ippeveprinter: the human starts it and runs the capture": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635468600
+      }
+    ],
+    "6.9 ippeveprinter: commit the Profile": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635469308
+      }
+    ],
+    "6. [HUMAN + PRINTER] Capture the Default_Profile from the Brother DCP-1610W and a reference profile from ippeveprinter": [
+      {
+        "executionId": "7a9ae1f6-12b6-4ae4-ba45-0d3e75603433",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795635469349
+      }
     ]
   }
 }

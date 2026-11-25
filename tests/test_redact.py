@@ -722,6 +722,12 @@ class RedactRuleExampleTest(unittest.TestCase):
                    "  wifi-SSID (nameWithoutLanguage) = <removed>\n",
                    ["synth-net"], ipp=True)
 
+    def test_rule_1_leaves_an_empty_value_empty(self):
+        # An empty value has nothing to remove. The line form, with nothing
+        # after "= ", is the one in fakeprinter/profiles/ippeveprinter.json.
+        text = "        printer-location (textWithoutLanguage) = \n"
+        self.check(text, text, [], ipp=True)
+
     def test_rule_1_does_not_apply_outside_ipp_output(self):
         text = "  printer-location (textWithoutLanguage) = Room 5\n"
         self.check(text, text, [], ipp=False)
