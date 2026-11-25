@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "metadata": {
+    "model": null,
+    "captured": "2026-11-25",
+    "failures": [
+      {
+        "part": "ipp",
+        "query": "2.0",
+        "reason": "ipptool exited with status 1 and the printer replied with status-code server-error-internal-error"
+      },
+      {
+        "part": "ipp",
+        "query": "1.1",
+        "reason": "ipptool exited with status 1 and the printer replied with status-code server-error-internal-error"
+      }
+    ],
+    "ipp_version": null,
+    "ipp_layout_recognised": false,
+    "ipp_attempts": [
+      {
+        "version": "2.0",
+        "exit_status": 1,
+        "stored": true
+      },
+      {
+        "version": "1.1",
+        "exit_status": 1,
+        "stored": false
+      }
+    ]
+  },
+  "ipp": {
+    "output": [
+      "\"<removed>/dev/kiro-hackathon/resurrect/fakeprinter/get-printer-attributes.test\":\n",
+      "    Get-Printer-Attributes:\n",
+      "        attributes-charset (charset) = utf-8\n",
+      "        attributes-natural-language (naturalLanguage) = en\n",
+      "        printer-uri (uri) = ipp://<removed>:631/ipp/print\n",
+      "        requested-attributes (keyword) = all\n",
+      "    Get printer attributes                                               [FAIL]\n",
+      "        RECEIVED: 0 bytes in response\n",
+      "        status-code = server-error-internal-error (No request sent.)\n",
+      "        IPP request failed with status server-error-internal-error (No request sent.)\n"
+    ]
+  },
+  "pjl": {
+    "INFO ID": "@PJL INFO ID\r\n\"Brother DCP-1610W series:8C5-G02:Ver.Z\"\r\n\f",
+    "INFO STATUS": [
+      "@PJL INFO STATUS\r\nCODE=40000\r\nDISPLAY=\"Sleep\"\r\nONLINE=TRUE\r\n\f",
+      "@PJL INFO STATUS\r\nCODE=40000\r\nDISPLAY=\"Sleep\"\r\nONLINE=TRUE\r\n\f"
+    ],
+    "INFO PAGECOUNT": "@PJL INFO PAGECOUNT\r\nPAGECOUNT=195\r\n\f"
+  }
+}
