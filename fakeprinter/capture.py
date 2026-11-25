@@ -3,8 +3,9 @@ from __future__ import annotations
 # The Capture_Tool: ask one real printer for its identity over IPP and PJL,
 # remove identifying values, and save the replies as a Profile.
 #
-#   python3 -m fakeprinter.capture <address> [--pjl-port N] [--yes]
-#                                  [--output PATH] [--overwrite] [--debug]
+#   python3 -m fakeprinter.capture <address> [--pjl-port N] [--ipp-port N]
+#                                  [--yes] [--output PATH] [--overwrite]
+#                                  [--debug]
 #
 # Order of work (design.md, "fakeprinter/capture.py: the Capture_Tool"):
 #   1. file-exists check for --output, before anything is sent
@@ -43,8 +44,12 @@ from fakeprinter.redact import redact_profile
 from resurrect import system
 
 DEFAULT_PJL_PORT = 9100
+DEFAULT_IPP_PORT = 631
 
-# IPP versions in the order they are tried.
+# URI paths and IPP versions in the order they are tried. On each path,
+# 2.0 comes first; 1.1 is tried only when 2.0 on that path did not answer.
+# "/ipp" is tried only when no attempt on "/ipp/print" answered.
+IPP_PATHS = ("/ipp/print", "/ipp")
 IPP_VERSIONS = ("2.0", "1.1")
 IPP_TIMEOUT = 30          # seconds, the limit given to system.run
 IPPTOOL_TIMEOUT = "10"    # seconds, ipptool -T
@@ -64,7 +69,17 @@ _IPP_LINE = re.compile(
 # "<spaces>status-code = <value> (<value>)". `ipptool -tv` first prints the
 # attributes of the request it sends, so attribute lines alone do not show
 # that the printer answered. Only this line comes from the reply.
-_STATUS_CODE = re.compile(r"^ *status-code = (?P<v>[^\s(]+)", re.MULTILINE)
+# "p" is the text inside the parentheses after the value, up to the last
+# ")" on the line, when there is one.
+_STATUS_CODE = re.compile(
+    r"^ *status-code = (?P<v>[^\s(]+)[ \t]*(?:\((?P<p>[^\r\n]*)\))?",
+    re.MULTILINE,
+)
+
+# The line ipptool prints when it sent no request or got nothing back. The
+# status-code that follows it was filled in by ipptool, not by the printer.
+_RECEIVED_NOTHING = re.compile(
+    r"^[ \t]*RECEIVED: 0 bytes in response[ \t]*\r?$", re.MULTILINE)
 
 # Characters that may not appear in <address>. Whitespace is checked separately.
 _ADDRESS_FORBIDDEN = "/@?#"
@@ -137,7 +152,7 @@ def _address(value: str) -> str:
 
 
 def _port(value: str) -> int:
-    """argparse type for --pjl-port: an integer from 1 to 65535."""
+    """argparse type for --pjl-port and --ipp-port: an integer from 1 to 65535."""
     try:
         number = int(value, 10)
     except ValueError:
@@ -171,6 +186,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_PJL_PORT,
         metavar="N",
         help=f"TCP port for the PJL queries (default {DEFAULT_PJL_PORT})",
+    )
+    parser.add_argument(
+        "--ipp-port",
+        type=_port,
+        default=DEFAULT_IPP_PORT,
+        metavar="N",
+        help=f"TCP port in the IPP URI (default {DEFAULT_IPP_PORT})",
     )
     parser.add_argument(
         "--yes",
@@ -217,25 +239,48 @@ def target_exists(path: Path, overwrite: bool) -> bool:
 class IppResult:
     """What the IPP step hands to the build step (task 5.5)."""
     version: str | None                # the version that answered, or None
+    path: str | None                   # the URI path that answered, or None
     layout_recognised: bool | None     # True, False or None, as ipp_layout_recognised
     attempts: list[IppAttempt]
     output: bytes | None               # stored stdout, never empty bytes
-    failures: list[Failure]            # part "ipp", query = version
+    failures: list[Failure]            # part "ipp", query = "<path> <version>"
     model: str | None
 
 
-def ipptool_args(address: str, version: str) -> list[str]:
-    """The ipptool argument list for one attempt. Brackets an IPv6 host."""
+def ipp_uri(address: str, port: int, path: str) -> str:
+    """ipp://<host>:<port>/<path without leading slash>. Brackets an IPv6 host.
+
+    The port is always written, also when it is 631.
+    """
     host = f"[{address}]" if ":" in address else address
+    return f"ipp://{host}:{port}/{path.lstrip('/')}"
+
+
+def ipptool_args(address: str, port: int, path: str, version: str) -> list[str]:
+    """The ipptool argument list for one attempt."""
     return [
         "ipptool", "-tv", "-V", version, "-T", IPPTOOL_TIMEOUT,
-        f"ipp://{host}/ipp/print", str(IPP_REQUEST_FILE),
+        ipp_uri(address, port, path), str(IPP_REQUEST_FILE),
     ]
 
 
 def status_codes(stdout: bytes) -> list[str]:
     """The values of every status-code line in stdout, in order."""
     return [m.group("v") for m in _STATUS_CODE.finditer(stdout.decode("latin-1"))]
+
+
+def _first_status_parentheses(stdout: bytes) -> str | None:
+    """The text inside the parentheses on the first status-code line, or None."""
+    match = _STATUS_CODE.search(stdout.decode("latin-1"))
+    if match is None or match.group("p") is None:
+        return None
+    text = match.group("p").strip()
+    return text or None
+
+
+def received_nothing(stdout: bytes) -> bool:
+    """True if stdout has the line "RECEIVED: 0 bytes in response"."""
+    return _RECEIVED_NOTHING.search(stdout.decode("latin-1")) is not None
 
 
 def has_answered(stdout: bytes) -> bool:
@@ -255,11 +300,21 @@ def _last_stderr_line(stderr: bytes) -> str | None:
 def _no_answer_reason(result: system.CommandResult) -> str:
     """Failure reason for an attempt that ran but did not answer.
 
-    With a status-code line, the reason names its first value. Without one,
-    it says whether ipptool printed anything on stdout.
+    When stdout has the line "RECEIVED: 0 bytes in response", ipptool sent
+    no request or got nothing back and filled in the status-code itself, so
+    the reason says there was no reply and adds the text in parentheses of
+    the first status-code line, if any. Otherwise, with a status-code line,
+    the reason names its first value. Without one, it says whether ipptool
+    printed anything on stdout.
     """
     codes = status_codes(result.stdout)
-    if codes:
+    if received_nothing(result.stdout):
+        text = (f"ipptool exited with status {result.returncode} "
+                f"and got no reply from the printer")
+        parentheses = _first_status_parentheses(result.stdout)
+        if parentheses is not None:
+            text = f"{text} ({parentheses})"
+    elif codes:
         text = (f"ipptool exited with status {result.returncode} "
                 f"and the printer replied with status-code {codes[0]}")
     elif result.stdout:
@@ -273,7 +328,7 @@ def _no_answer_reason(result: system.CommandResult) -> str:
 
 
 def read_model(output: bytes) -> str | None:
-    """The model from recognised IPP output.
+    """The model from the IPP output of the attempt that answered.
 
     The MFG and MDL values of the first printer-device-id line, joined by a
     space; otherwise the first printer-make-and-model value; otherwise None.
@@ -303,8 +358,13 @@ def read_model(output: bytes) -> str | None:
     return None
 
 
-def query_ipp(address: str) -> IppResult:
-    """Step 2: run ipptool with -V 2.0, then -V 1.1 only if 2.0 did not answer.
+def query_ipp(address: str, port: int = DEFAULT_IPP_PORT) -> IppResult:
+    """Step 2: run ipptool on the paths and versions in IPP_PATHS and IPP_VERSIONS.
+
+    The order is /ipp/print 2.0, /ipp/print 1.1, /ipp 2.0, /ipp 1.1. The
+    query stops at the first attempt that answered, so 1.1 on a path is
+    tried only when 2.0 on that path did not answer, and /ipp only when no
+    attempt on /ipp/print answered. At most four ipptool calls.
 
     An attempt answered when its stdout has a status-code line whose value
     starts with "successful-ok" (has_answered).
@@ -318,51 +378,61 @@ def query_ipp(address: str) -> IppResult:
     first_output: int | None = None      # first attempt that wrote stdout
     outputs: list[bytes] = []            # stdout per attempt, b"" for CommandError
 
-    for version in IPP_VERSIONS:
-        try:
-            result = system.run(ipptool_args(address, version), timeout=IPP_TIMEOUT)
-        except system.CommandError as exc:
-            reason = str(exc) or type(exc).__name__
-            attempts.append(IppAttempt(version=version, exit_status=None, stored=False))
-            outputs.append(b"")
-            failures.append(Failure(part="ipp", query=version, reason=reason))
-            print(f"IPP {version}: no successful reply ({reason}).")
-            continue
-        attempts.append(IppAttempt(version=version, exit_status=result.returncode,
-                                   stored=False))
-        outputs.append(result.stdout)
-        if has_answered(result.stdout):
-            answered = len(attempts) - 1
+    for path in IPP_PATHS:
+        for version in IPP_VERSIONS:
+            label = f"{path} {version}"
+            try:
+                result = system.run(ipptool_args(address, port, path, version),
+                                    timeout=IPP_TIMEOUT)
+            except system.CommandError as exc:
+                reason = str(exc) or type(exc).__name__
+                attempts.append(IppAttempt(version=version, path=path,
+                                           exit_status=None, stored=False))
+                outputs.append(b"")
+                failures.append(Failure(part="ipp", query=label, reason=reason))
+                print(f"IPP {label}: no successful reply ({reason}).")
+                continue
+            attempts.append(IppAttempt(version=version, path=path,
+                                       exit_status=result.returncode,
+                                       stored=False))
+            outputs.append(result.stdout)
+            if has_answered(result.stdout):
+                answered = len(attempts) - 1
+                break
+            if result.stdout and first_output is None:
+                first_output = len(attempts) - 1
+            reason = _no_answer_reason(result)
+            failures.append(Failure(part="ipp", query=label, reason=reason))
+            print(f"IPP {label}: no successful reply ({reason}).")
+        if answered is not None:
             break
-        if result.stdout and first_output is None:
-            first_output = len(attempts) - 1
-        reason = _no_answer_reason(result)
-        failures.append(Failure(part="ipp", query=version, reason=reason))
-        print(f"IPP {version}: no successful reply ({reason}).")
 
     if answered is not None:
         attempt = attempts[answered]
         attempt.stored = True
         output = outputs[answered]
-        print(f"IPP {attempt.version}: received {len(output)} bytes "
-              f"(ipptool exit status {attempt.exit_status}).")
-        return IppResult(version=attempt.version, layout_recognised=True,
-                         attempts=attempts, output=output, failures=failures,
+        print(f"IPP {attempt.path} {attempt.version}: received {len(output)} "
+              f"bytes (ipptool exit status {attempt.exit_status}).")
+        return IppResult(version=attempt.version, path=attempt.path,
+                         layout_recognised=True, attempts=attempts,
+                         output=output, failures=failures,
                          model=read_model(output))
 
     if first_output is not None:
-        attempts[first_output].stored = True
+        attempt = attempts[first_output]
+        attempt.stored = True
         output = outputs[first_output]
-        print(f"IPP: no version got a successful reply. Stored the IPP "
-              f"{attempts[first_output].version} output ({len(output)} bytes). "
+        print(f"IPP: no attempt got a successful reply. Stored the IPP "
+              f"{attempt.path} {attempt.version} output ({len(output)} bytes). "
               f"Check the profile by hand.")
-        return IppResult(version=None, layout_recognised=False,
+        return IppResult(version=None, path=None, layout_recognised=False,
                          attempts=attempts, output=output, failures=failures,
                          model=None)
 
     print("IPP: no output from ipptool. No IPP data was stored.")
-    return IppResult(version=None, layout_recognised=None, attempts=attempts,
-                     output=None, failures=failures, model=None)
+    return IppResult(version=None, path=None, layout_recognised=None,
+                     attempts=attempts, output=None, failures=failures,
+                     model=None)
 
 
 @dataclass
@@ -551,13 +621,14 @@ def capture(
         return 1
 
     # Step 2: the IPP query.
-    ipp = query_ipp(args.address)
+    ipp = query_ipp(args.address, args.ipp_port)
 
     # Steps 3 and 4: PJL notice, confirmation and queries.
     pjl = query_pjl(args.address, args.pjl_port, args.yes,
                     settle, idle, first_byte, total)
 
-    # Step 5: stored IPP output counts as a reply, recognised or not (1.6).
+    # Step 5: stored IPP output counts as a reply, also the stored output of
+    # an attempt that did not answer (1.6).
     if ipp.output is None and not pjl.received:
         print(NOTHING_RECEIVED, file=sys.stderr)
         return 1
@@ -568,6 +639,7 @@ def capture(
         captured=datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
         failures=ipp.failures + pjl.failures,
         ipp_version=ipp.version,
+        ipp_path=ipp.path,
         ipp_layout_recognised=ipp.layout_recognised,
         ipp_attempts=ipp.attempts,
         ipp_output=ipp.output,

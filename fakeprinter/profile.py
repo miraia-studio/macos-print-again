@@ -27,13 +27,14 @@ _DIGIT_RUN = re.compile(rb"[0-9]+")
 @dataclass
 class Failure:
     part: str                 # "ipp" or "pjl"
-    query: str | None         # a PJL key, an IPP version ("2.0" or "1.1"), or None for the whole part
+    query: str | None         # a PJL key, an IPP attempt as "<path> <version>" (e.g. "/ipp/print 2.0"), or None for the whole part
     reason: str
 
 
 @dataclass
 class IppAttempt:
     version: str              # "2.0" or "1.1"
+    path: str                 # "/ipp/print" or "/ipp"; the path only, never the host
     exit_status: int | None   # ipptool exit status, or None if ipptool could not run or timed out
     stored: bool              # True for the one attempt whose stdout is the stored IPP output
 
@@ -43,7 +44,8 @@ class Profile:
     model: str | None
     captured: str             # UTC date, YYYY-MM-DD
     failures: list[Failure]
-    ipp_version: str | None   # the IPP version that answered, or None
+    ipp_version: str | None   # the IPP version of the attempt that answered, or None
+    ipp_path: str | None      # the path of the attempt that answered, or None
     ipp_layout_recognised: bool | None  # True: answered; False: output stored, no attempt answered; None: no output
     ipp_attempts: list[IppAttempt]
     ipp_output: bytes | None  # None when no attempt wrote stdout; never empty bytes
@@ -147,9 +149,15 @@ def lines_to_bytes(lines: list[str], where: str) -> bytes:
     return text_to_bytes("".join(lines), where)
 
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
+
+_FORMAT_1_MESSAGE = (
+    "format: version 1 is no longer supported; capture the profile again "
+    "with python3 -m fakeprinter.capture"
+)
 
 _IPP_VERSIONS = ("2.0", "1.1")
+_IPP_PATHS = ("/ipp/print", "/ipp")
 _FAILURE_PARTS = ("ipp", "pjl")
 
 
@@ -178,9 +186,11 @@ def to_json(profile: Profile) -> str:
                 for f in profile.failures
             ],
             "ipp_version": profile.ipp_version,
+            "ipp_path": profile.ipp_path,
             "ipp_layout_recognised": profile.ipp_layout_recognised,
             "ipp_attempts": [
-                {"version": a.version, "exit_status": a.exit_status, "stored": a.stored}
+                {"version": a.version, "path": a.path,
+                 "exit_status": a.exit_status, "stored": a.stored}
                 for a in profile.ipp_attempts
             ],
         },
@@ -266,13 +276,18 @@ def _ipp_attempts(value: object) -> list[IppAttempt]:
         version = _require(item, "version", f"{item_where}.version")
         if version not in _IPP_VERSIONS:
             raise ProfileError(f'{item_where}.version: must be "2.0" or "1.1"')
+        path = _require(item, "path", f"{item_where}.path")
+        if path not in _IPP_PATHS:
+            raise ProfileError(f'{item_where}.path: must be "/ipp/print" or "/ipp"')
         exit_status = _require(item, "exit_status", f"{item_where}.exit_status")
         if exit_status is not None and not _is_int(exit_status):
             raise ProfileError(f"{item_where}.exit_status: must be an integer or null")
         stored = _require(item, "stored", f"{item_where}.stored")
         if not isinstance(stored, bool):
             raise ProfileError(f"{item_where}.stored: must be true or false")
-        attempts.append(IppAttempt(version=version, exit_status=exit_status, stored=stored))
+        attempts.append(IppAttempt(
+            version=version, path=path, exit_status=exit_status, stored=stored
+        ))
     return attempts
 
 
@@ -297,6 +312,7 @@ def _ipp_output(value: object) -> bytes | None:
 def _check_ipp_combination(
     recognised: bool | None,
     version: str | None,
+    path: str | None,
     attempts: list[IppAttempt],
     output: bytes | None,
 ) -> None:
@@ -318,16 +334,27 @@ def _check_ipp_combination(
                 f'{field}: is true but the stored attempt has version "{stored[0].version}" '
                 f'and metadata.ipp_version is "{version}"'
             )
+        if path is None:
+            raise ProfileError(f"{field}: is true but metadata.ipp_path is null")
+        if stored[0].path != path:
+            raise ProfileError(
+                f'{field}: is true but the stored attempt has path "{stored[0].path}" '
+                f'and metadata.ipp_path is "{path}"'
+            )
     elif recognised is False:
         if output is None:
             raise ProfileError(f"{field}: is false but ipp.output is null")
         if version is not None:
             raise ProfileError(f"{field}: is false but metadata.ipp_version is not null")
+        if path is not None:
+            raise ProfileError(f"{field}: is false but metadata.ipp_path is not null")
     else:
         if output is not None:
             raise ProfileError(f"{field}: is null but ipp.output is not null")
         if version is not None:
             raise ProfileError(f"{field}: is null but metadata.ipp_version is not null")
+        if path is not None:
+            raise ProfileError(f"{field}: is null but metadata.ipp_path is not null")
         if stored:
             raise ProfileError(
                 f"{field}: is null but {len(stored)} attempt(s) in "
@@ -353,6 +380,8 @@ def from_json(text: str) -> Profile:
         raise ProfileError("top level: must be an object")
 
     format_value = _require(document, "format", "format")
+    if _is_int(format_value) and format_value == 1:
+        raise ProfileError(_FORMAT_1_MESSAGE)
     if not _is_int(format_value) or format_value != FORMAT_VERSION:
         raise ProfileError(f"format: must be {FORMAT_VERSION}")
 
@@ -371,6 +400,9 @@ def from_json(text: str) -> Profile:
     ipp_version = _require(metadata, "ipp_version", "metadata.ipp_version")
     if ipp_version is not None and ipp_version not in _IPP_VERSIONS:
         raise ProfileError('metadata.ipp_version: must be "2.0", "1.1" or null')
+    ipp_path = _require(metadata, "ipp_path", "metadata.ipp_path")
+    if ipp_path is not None and ipp_path not in _IPP_PATHS:
+        raise ProfileError('metadata.ipp_path: must be "/ipp/print", "/ipp" or null')
     recognised = _require(
         metadata, "ipp_layout_recognised", "metadata.ipp_layout_recognised"
     )
@@ -380,7 +412,7 @@ def from_json(text: str) -> Profile:
 
     # ipp
     ipp_output = _ipp_output(_require(ipp, "output", "ipp.output"))
-    _check_ipp_combination(recognised, ipp_version, attempts, ipp_output)
+    _check_ipp_combination(recognised, ipp_version, ipp_path, attempts, ipp_output)
 
     # pjl
     for key in pjl:
@@ -407,6 +439,7 @@ def from_json(text: str) -> Profile:
         captured=captured,
         failures=failures,
         ipp_version=ipp_version,
+        ipp_path=ipp_path,
         ipp_layout_recognised=recognised,
         ipp_attempts=attempts,
         ipp_output=ipp_output,

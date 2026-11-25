@@ -828,11 +828,15 @@ def _full_profile() -> Profile:
     return Profile(
         model="Synth-1 at 192.0.2.10",
         captured="2026-01-01",
-        failures=[Failure(part="ipp", query="2.0", reason=_FAILURE_REASON),
+        failures=[Failure(part="ipp", query="/ipp/print 2.0", reason=_FAILURE_REASON),
                   Failure(part="pjl", query=None, reason="connection refused")],
-        ipp_version="2.0",
+        ipp_version="1.1",
+        ipp_path="/ipp/print",
         ipp_layout_recognised=True,
-        ipp_attempts=[IppAttempt(version="2.0", exit_status=0, stored=True)],
+        ipp_attempts=[
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=0, stored=True),
+        ],
         ipp_output=(b"  printer-uuid (uri) = "
                     b"urn:uuid:01234567-89ab-cdef-0123-456789abcdef\n"),
         pjl_id=b"@PJL INFO ID\r\nSN:Q1\r\n\x0c",
@@ -852,12 +856,16 @@ class RedactProfileExampleTest(unittest.TestCase):
         self.assertEqual(result, Profile(
             model="Synth-1 at <removed>",
             captured="2026-01-01",
-            failures=[Failure(part="ipp", query="2.0",
+            failures=[Failure(part="ipp", query="/ipp/print 2.0",
                               reason=_FAILURE_REASON_REDACTED),
                       Failure(part="pjl", query=None, reason="connection refused")],
-            ipp_version="2.0",
+            ipp_version="1.1",
+            ipp_path="/ipp/print",
             ipp_layout_recognised=True,
-            ipp_attempts=[IppAttempt(version="2.0", exit_status=0, stored=True)],
+            ipp_attempts=[
+                IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+                IppAttempt(version="1.1", path="/ipp/print", exit_status=0, stored=True),
+            ],
             ipp_output=b"  printer-uuid (uri) = <removed>\n",
             pjl_id=b"@PJL INFO ID\r\nSN:<removed>\r\n\x0c",
             pjl_status=[b"CODE=10001\r\nhost <removed>\r\n",
@@ -876,24 +884,57 @@ class RedactProfileExampleTest(unittest.TestCase):
         ])
         self.assertEqual(profile, before)
 
+    def test_ipp_path_and_attempt_paths_are_kept(self):
+        # The address and the user name appear in the profile, so redaction
+        # has work to do. The IPP path fields must still come out unchanged.
+        profile = Profile(
+            model="Synth-1 at 192.0.2.10", captured="2026-01-01",
+            failures=[Failure(part="ipp", query="/ipp/print 2.0", reason=_FAILURE_REASON),
+                      Failure(part="ipp", query="/ipp/print 1.1", reason=_FAILURE_REASON),
+                      Failure(part="ipp", query="/ipp 2.0", reason=_FAILURE_REASON)],
+            ipp_version="1.1", ipp_path="/ipp", ipp_layout_recognised=True,
+            ipp_attempts=[
+                IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+                IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+                IppAttempt(version="2.0", path="/ipp", exit_status=None, stored=False),
+                IppAttempt(version="1.1", path="/ipp", exit_status=0, stored=True),
+            ],
+            ipp_output=b"  printer-uri-supported (uri) = ipp://192.0.2.10:631/ipp\n",
+            pjl_id=None, pjl_status=[], pjl_pagecount=None,
+        )
+        before = copy.deepcopy(profile)
+        result, removals = redact_profile(profile, _ADDRESS, _USER, _HOME)
+
+        self.assertNotEqual(removals, [])
+        self.assertEqual(result.ipp_path, "/ipp")
+        self.assertEqual(result.ipp_version, "1.1")
+        self.assertEqual(result.ipp_attempts, before.ipp_attempts)
+        self.assertEqual([a.path for a in result.ipp_attempts],
+                         ["/ipp/print", "/ipp/print", "/ipp", "/ipp"])
+        self.assertEqual([f.query for f in result.failures],
+                         ["/ipp/print 2.0", "/ipp/print 1.1", "/ipp 2.0"])
+        self.assertEqual(result.ipp_output,
+                         b"  printer-uri-supported (uri) = <removed>\n")
+        self.assertEqual(profile, before)
+
     def test_failure_reasons_are_redacted(self):
         profile = Profile(
             model=None, captured="2026-01-01",
-            failures=[Failure(part="ipp", query="1.1", reason=_FAILURE_REASON)],
-            ipp_version=None, ipp_layout_recognised=None, ipp_attempts=[],
+            failures=[Failure(part="ipp", query="/ipp/print 1.1", reason=_FAILURE_REASON)],
+            ipp_version=None, ipp_path=None, ipp_layout_recognised=None, ipp_attempts=[],
             ipp_output=None, pjl_id=b"synthetic-id-reply", pjl_status=[],
             pjl_pagecount=None,
         )
         result, removals = redact_profile(profile, _ADDRESS, _USER, _HOME)
         self.assertEqual(result.failures, [
-            Failure(part="ipp", query="1.1", reason=_FAILURE_REASON_REDACTED)])
+            Failure(part="ipp", query="/ipp/print 1.1", reason=_FAILURE_REASON_REDACTED)])
         self.assertEqual(removals, [Removal("/Users/synthuser", "metadata"),
                                     Removal("192.0.2.10", "metadata")])
 
     def test_none_fields_stay_none(self):
         profile = Profile(
             model=None, captured="2026-01-01", failures=[],
-            ipp_version=None, ipp_layout_recognised=None, ipp_attempts=[],
+            ipp_version=None, ipp_path=None, ipp_layout_recognised=None, ipp_attempts=[],
             ipp_output=None, pjl_id=None, pjl_status=[], pjl_pagecount=None,
         )
         before = copy.deepcopy(profile)

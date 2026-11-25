@@ -19,6 +19,10 @@
     "4.4 Write the property test for what redaction keeps": {
       "status": "passed",
       "lastRunTimestamp": 1795556796044
+    },
+    "5.10 Update the property test for the save and load round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795632666782
     }
   },
   "executionHistory": {
@@ -503,6 +507,134 @@
         "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795564812944
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795632212295
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633863880
+      }
+    ],
+    "5.9 IPP path fallback and profile format 2: update `fakeprinter/profile.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795632205542
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633774314
+      }
+    ],
+    "5.10 Update the property test for the save and load round trip": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795632205641
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633775938
+      }
+    ],
+    "5.11 Update and extend the example tests for `profile.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795632206935
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633776237
+      }
+    ],
+    "5.12 Update the redaction tests for the new Profile fields": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795632207354
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633777945
+      }
+    ],
+    "5.13 IPP path fallback: update the IPP part of `fakeprinter/capture.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633308456
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633778724
+      },
+      {
+        "executionId": "36bab35e-390a-48bf-aed9-e5f0c2fad288",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795634036283
+      },
+      {
+        "executionId": "36bab35e-390a-48bf-aed9-e5f0c2fad288",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795634098287
+      }
+    ],
+    "5.14 Update the existing IPP tests in `tests/test_capture.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633309079
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633780927
+      }
+    ],
+    "5.15 Add the new IPP example tests in `tests/test_capture.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633309996
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633781213
+      }
+    ],
+    "5.17 Add --ipp-port tests in `tests/test_capture.py`": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633310640
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633782907
+      }
+    ],
+    "5.16 Run the tests": [
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633782975
+      },
+      {
+        "executionId": "416df63c-ef38-43f8-9a22-6d6edbe58a31",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795633855283
       }
     ]
   }

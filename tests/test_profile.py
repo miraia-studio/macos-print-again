@@ -38,6 +38,7 @@ def _profile_with_pagecount(pagecount: bytes | None) -> Profile:
         captured="2000-01-01",
         failures=[],
         ipp_version=None,
+        ipp_path=None,
         ipp_layout_recognised=None,
         ipp_attempts=[],
         ipp_output=None,
@@ -148,6 +149,7 @@ def _ipp_output(draw):
 
 
 _IPP_VERSION = st.sampled_from(["2.0", "1.1"])
+_IPP_PATH = st.sampled_from(["/ipp/print", "/ipp"])
 _EXIT_STATUS = st.none() | st.integers()
 _NON_EMPTY_BYTES = st.binary(min_size=1)
 
@@ -156,18 +158,21 @@ _NON_EMPTY_BYTES = st.binary(min_size=1)
 def _valid_profile(draw):
     """A Profile that from_json accepts, covering every valid IPP combination."""
     recognised = draw(st.sampled_from([True, False, None]))
-    attempt_count = draw(st.integers(min_value=0 if recognised is None else 1, max_value=2))
+    attempt_count = draw(st.integers(min_value=0 if recognised is None else 1, max_value=4))
     attempts = [
-        IppAttempt(version=draw(_IPP_VERSION), exit_status=draw(_EXIT_STATUS), stored=False)
+        IppAttempt(version=draw(_IPP_VERSION), path=draw(_IPP_PATH),
+                   exit_status=draw(_EXIT_STATUS), stored=False)
         for _ in range(attempt_count)
     ]
     if recognised is None:
         ipp_version = None
+        ipp_path = None
         ipp_output = None
     else:
         stored_index = draw(st.integers(min_value=0, max_value=attempt_count - 1))
         attempts[stored_index].stored = True
         ipp_version = attempts[stored_index].version if recognised else None
+        ipp_path = attempts[stored_index].path if recognised else None
         ipp_output = draw(_ipp_output())
 
     failures = draw(st.lists(
@@ -187,6 +192,7 @@ def _valid_profile(draw):
         captured=draw(st.text()),
         failures=failures,
         ipp_version=ipp_version,
+        ipp_path=ipp_path,
         ipp_layout_recognised=recognised,
         ipp_attempts=attempts,
         ipp_output=ipp_output,
@@ -198,18 +204,25 @@ def _valid_profile(draw):
 
 class SaveLoadRoundTripPropertyTest(unittest.TestCase):
     # Feature: fake-printer, Property 8: Saving and loading a Profile keeps every byte
-    # Validates: Requirements 3.3
+    # Validates: Requirements 3.3, 3.6
     @settings(max_examples=200, deadline=None)
     @given(profile=_valid_profile())
     @example(profile=Profile(
         model="synthetic \u00e9 \u4e00",
         captured="2000-01-01",
-        failures=[Failure(part="ipp", query="2.0", reason="synthetic")],
+        failures=[
+            Failure(part="ipp", query="/ipp/print 2.0", reason="synthetic"),
+            Failure(part="ipp", query="/ipp/print 1.1", reason="synthetic"),
+            Failure(part="ipp", query="/ipp 2.0", reason="synthetic"),
+        ],
         ipp_version="1.1",
+        ipp_path="/ipp",
         ipp_layout_recognised=True,
         ipp_attempts=[
-            IppAttempt(version="2.0", exit_status=1, stored=False),
-            IppAttempt(version="1.1", exit_status=0, stored=True),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=None, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=0, stored=True),
         ],
         # LF ending, bare CR inside a line, CR LF ending, no final line ending.
         ipp_output=b"lf line\nbare\rcr\ncrlf line\r\nno ending",
@@ -230,7 +243,16 @@ class SaveLoadRoundTripPropertyTest(unittest.TestCase):
         self.assertEqual(loaded, profile)
 
         text = raw.decode("ascii")  # raises UnicodeDecodeError if not pure ASCII
-        output = json.loads(text)["ipp"]["output"]
+        document = json.loads(text)
+        self.assertEqual(document["format"], 2)
+        self.assertIsInstance(document["format"], int)
+        saved_attempts = document["metadata"]["ipp_attempts"]
+        self.assertEqual(len(saved_attempts), len(profile.ipp_attempts))
+        for item, attempt in zip(saved_attempts, profile.ipp_attempts):
+            self.assertIn("path", item)
+            self.assertIn(item["path"], ("/ipp/print", "/ipp"))
+            self.assertEqual(item["path"], attempt.path)
+        output = document["ipp"]["output"]
         if output is not None:
             for line in output[:-1]:
                 self.assertTrue(line.endswith("\n"), repr(line))
@@ -243,8 +265,9 @@ def _example_profile() -> Profile:
         captured="2000-01-01",
         failures=[Failure(part="pjl", query="INFO ID", reason="synthetic reason")],
         ipp_version="2.0",
+        ipp_path="/ipp/print",
         ipp_layout_recognised=True,
-        ipp_attempts=[IppAttempt(version="2.0", exit_status=0, stored=True)],
+        ipp_attempts=[IppAttempt(version="2.0", path="/ipp/print", exit_status=0, stored=True)],
         ipp_output=b"    synthetic-attr (keyword) = value\n",
         pjl_id=b"@PJL INFO ID\r\nSYNTHETIC\r\n\x0c",
         pjl_status=[b"@PJL INFO STATUS\r\nCODE=10001\r\n\x0c"],
@@ -281,13 +304,18 @@ class FromJsonValidationMessageTest(unittest.TestCase):
         error = self.assertRejected("[]", "top level: must be an object")
         self.assertEqual((error.line, error.column), (None, None))
 
-    # Rule: format is not 1.
+    # Rule: format is not 2. Format 1 has its own message (3.7).
     def test_format(self):
         cases = [
             ("missing", None, "format: is missing"),
-            ("2", 2, "format: must be 1"),
-            ("string", "1", "format: must be 1"),
-            ("true", True, "format: must be 1"),
+            ("1", 1, "format: version 1 is no longer supported; capture the "
+                     "profile again with python3 -m fakeprinter.capture"),
+            ("3", 3, "format: must be 2"),
+            ("0", 0, "format: must be 2"),
+            ("string", "2", "format: must be 2"),
+            ("string 1", "1", "format: must be 2"),
+            ("true", True, "format: must be 2"),
+            ("float", 2.0, "format: must be 2"),
         ]
         for name, value, message in cases:
             with self.subTest(name):
@@ -348,16 +376,33 @@ class FromJsonValidationMessageTest(unittest.TestCase):
         document["metadata"]["ipp_version"] = "3.0"
         self.assertRejected(document, 'metadata.ipp_version: must be "2.0", "1.1" or null')
 
+    def test_ipp_path(self):
+        message = 'metadata.ipp_path: must be "/ipp/print", "/ipp" or null'
+        for value in ("/ipp/other", "ipp/print", "/ipp/", "", 5):
+            with self.subTest(value=value):
+                document = _example_document()
+                document["metadata"]["ipp_path"] = value
+                self.assertRejected(document, message)
+
+        document = _example_document()
+        del document["metadata"]["ipp_path"]
+        self.assertRejected(document, "metadata.ipp_path: is missing")
+
     def test_ipp_attempts(self):
         where = "metadata.ipp_attempts[0]"
+        path_message = f'{where}.path: must be "/ipp/print" or "/ipp"'
         cases = [
             ("not a list", lambda a: None, "metadata.ipp_attempts: must be a list"),
             ("item not object", lambda a: ["2.0"], f"{where}: must be an object"),
             ("version unknown", lambda a: [dict(a[0], version="1.0")], f'{where}.version: must be "2.0" or "1.1"'),
+            ("path missing", lambda a: [{"version": "2.0", "exit_status": 0, "stored": True}], f"{where}.path: is missing"),
+            ("path unknown", lambda a: [dict(a[0], path="/ipp/other")], path_message),
+            ("path with host", lambda a: [dict(a[0], path="ipp://printer.invalid:631/ipp")], path_message),
+            ("path null", lambda a: [dict(a[0], path=None)], path_message),
             ("exit_status string", lambda a: [dict(a[0], exit_status="0")], f"{where}.exit_status: must be an integer or null"),
             ("exit_status true", lambda a: [dict(a[0], exit_status=True)], f"{where}.exit_status: must be an integer or null"),
             ("stored null", lambda a: [dict(a[0], stored=None)], f"{where}.stored: must be true or false"),
-            ("stored missing", lambda a: [{"version": "2.0", "exit_status": 0}], f"{where}.stored: is missing"),
+            ("stored missing", lambda a: [{"version": "2.0", "path": "/ipp/print", "exit_status": 0}], f"{where}.stored: is missing"),
         ]
         for name, change, message in cases:
             with self.subTest(name):
@@ -381,14 +426,16 @@ class FromJsonValidationMessageTest(unittest.TestCase):
     # Rule: the IPP fields disagree.
     def test_ipp_combinations(self):
         field = "metadata.ipp_layout_recognised"
-        stored_1_1 = {"version": "1.1", "exit_status": 0, "stored": True}
+        stored_1_1 = {"version": "1.1", "path": "/ipp/print", "exit_status": 0, "stored": True}
         cases = [
             ("output without stored attempt",
-             {"ipp_attempts": [{"version": "2.0", "exit_status": 0, "stored": False}]}, {},
+             {"ipp_attempts": [{"version": "2.0", "path": "/ipp/print",
+                                "exit_status": 0, "stored": False}]}, {},
              "metadata.ipp_attempts: exactly one attempt must have stored true when "
              "ipp.output is not null, found 0"),
             ("output with two stored attempts",
-             {"ipp_attempts": [{"version": "2.0", "exit_status": 0, "stored": True}, stored_1_1]}, {},
+             {"ipp_attempts": [{"version": "2.0", "path": "/ipp/print",
+                                "exit_status": 0, "stored": True}, stored_1_1]}, {},
              "metadata.ipp_attempts: exactly one attempt must have stored true when "
              "ipp.output is not null, found 2"),
             ("true without output", {}, {"output": None},
@@ -408,8 +455,21 @@ class FromJsonValidationMessageTest(unittest.TestCase):
             ("null with version", {"ipp_layout_recognised": None}, {"output": None},
              f"{field}: is null but metadata.ipp_version is not null"),
             ("null with stored attempt",
-             {"ipp_layout_recognised": None, "ipp_version": None}, {"output": None},
+             {"ipp_layout_recognised": None, "ipp_version": None, "ipp_path": None},
+             {"output": None},
              f"{field}: is null but 1 attempt(s) in metadata.ipp_attempts have stored true"),
+            # Rules for ipp_path (3.6).
+            ("true without path", {"ipp_path": None}, {},
+             f"{field}: is true but metadata.ipp_path is null"),
+            ("true with other path", {"ipp_path": "/ipp"}, {},
+             f'{field}: is true but the stored attempt has path "/ipp/print" '
+             'and metadata.ipp_path is "/ipp"'),
+            ("false with path",
+             {"ipp_layout_recognised": False, "ipp_version": None}, {},
+             f"{field}: is false but metadata.ipp_path is not null"),
+            ("null with path",
+             {"ipp_layout_recognised": None, "ipp_version": None}, {"output": None},
+             f"{field}: is null but metadata.ipp_path is not null"),
         ]
         for name, metadata_change, ipp_change, message in cases:
             with self.subTest(name):
@@ -529,7 +589,10 @@ class LoadMessageTest(unittest.TestCase):
         cases = [
             ("not-json.json", "{\n  oops\n",
              "not valid JSON (line 2, column 3)", (2, 3)),
-            ("bad-format.json", '{"format": 2}', "format: must be 1", (None, None)),
+            ("bad-format.json", '{"format": 3}', "format: must be 2", (None, None)),
+            ("format-1.json", '{"format": 1, "metadata": {}, "ipp": {}, "pjl": {}}',
+             "format: version 1 is no longer supported; capture the profile "
+             "again with python3 -m fakeprinter.capture", (None, None)),
             ("bad-pagecount.json",
              to_json(_profile_with_pagecount(b"no number")),
              "pjl.INFO PAGECOUNT: must contain exactly one decimal number, found 0",

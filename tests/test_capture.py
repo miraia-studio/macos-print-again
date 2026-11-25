@@ -138,6 +138,8 @@ IPP_NO_LAYOUT_A = (
     b"printer-device-id = MFG:SyntheticMaker;MDL:SyntheticModel 1;\n"
 )
 IPP_NO_LAYOUT_B = b"second synthetic output in another layout\n"
+IPP_NO_LAYOUT_C = b"third synthetic output in another layout\n"
+IPP_NO_LAYOUT_D = b"fourth synthetic output in another layout\n"
 
 
 class PjlListener:
@@ -269,12 +271,26 @@ class PjlListener:
             conn.close()
 
 
-class FakeRun:
-    """Replacement for resurrect.system.run. Answers per IPP version.
+def uri_path(uri: str) -> str:
+    """The path of an ipp:// URI, with its leading slash: "/ipp/print"."""
+    rest = uri[len("ipp://"):]
+    return "/" + rest.split("/", 1)[1]
 
-    ``answers`` maps "2.0" and "1.1" to (returncode, stdout, stderr). A
-    version with no entry fails the test with KeyError. Every call is
-    recorded as (argument list, timeout).
+
+def call_attempt(args: Sequence[str]) -> str:
+    """'<path> <version>' for one ipptool argument list."""
+    arg_list = list(args)
+    version = arg_list[arg_list.index("-V") + 1]
+    return f"{uri_path(arg_list[6])} {version}"
+
+
+class FakeRun:
+    """Replacement for resurrect.system.run. Answers per IPP attempt.
+
+    ``answers`` maps "<path> <version>", for example "/ipp/print 2.0", to
+    (returncode, stdout, stderr). The path is read from the URI in the
+    argument list. An attempt with no entry fails the test with KeyError.
+    Every call is recorded as (argument list, timeout).
     """
 
     def __init__(self, answers: dict[str, tuple[int, bytes, bytes]]) -> None:
@@ -284,13 +300,26 @@ class FakeRun:
     def __call__(self, args: Sequence[str], timeout: float) -> system.CommandResult:
         arg_list = list(args)
         self.calls.append((arg_list, timeout))
-        version = arg_list[arg_list.index("-V") + 1]
-        returncode, stdout, stderr = self.answers[version]
+        returncode, stdout, stderr = self.answers[call_attempt(arg_list)]
         return system.CommandResult(args=tuple(arg_list), returncode=returncode,
                                     stdout=stdout, stderr=stderr)
 
+    def attempts(self) -> list[str]:
+        """'<path> <version>' for every call, in order."""
+        return [call_attempt(args) for args, _ in self.calls]
+
     def versions(self) -> list[str]:
         return [args[args.index("-V") + 1] for args, _ in self.calls]
+
+    def paths(self) -> list[str]:
+        return [uri_path(args[6]) for args, _ in self.calls]
+
+    def uris(self) -> list[str]:
+        return [args[6] for args, _ in self.calls]
+
+
+# Every attempt that did not answer, in the order the Capture_Tool makes them.
+ALL_FOUR = ["/ipp/print 2.0", "/ipp/print 1.1", "/ipp 2.0", "/ipp 1.1"]
 
 
 class CaptureTestBase(unittest.TestCase):
@@ -353,9 +382,20 @@ class CaptureTestBase(unittest.TestCase):
             "--output", str(self.output),
         ])
 
-    def expected_args(self, version: str) -> list[str]:
+    def expected_args(self, path: str, version: str, port: int = 631) -> list[str]:
         return ["ipptool", "-tv", "-V", version, "-T", "10",
-                f"ipp://{self.host}/ipp/print", str(REQUEST_FILE)]
+                f"ipp://{self.host}:{port}{path}", str(REQUEST_FILE)]
+
+    def assert_attempt_paths(self, profile, calls: list[str]) -> None:
+        """1.9: each attempt has the path its call used, without the host.
+
+        ``calls`` is the list of URIs, one per system.run call, in order.
+        """
+        self.assertEqual([attempt.path for attempt in profile.ipp_attempts],
+                         [uri_path(uri) for uri in calls])
+        for attempt in profile.ipp_attempts:
+            self.assertIn(attempt.path, ("/ipp/print", "/ipp"))
+            self.assertNotIn(self.host, attempt.path)
 
     def pjl_lines(self) -> list[str]:
         return [
@@ -389,32 +429,63 @@ class CaptureIppTest(CaptureTestBase):
 
     def test_ipv6_address_is_bracketed_in_the_uri(self) -> None:
         # 2001:db8::/32 is the documentation prefix, a synthetic address.
-        self.assertEqual(
-            ipptool_args("2001:db8::1", "2.0"),
-            ["ipptool", "-tv", "-V", "2.0", "-T", "10",
-             "ipp://[2001:db8::1]/ipp/print", str(REQUEST_FILE)])
+        for path in ("/ipp/print", "/ipp"):
+            with self.subTest(path=path):
+                self.assertEqual(
+                    ipptool_args("2001:db8::1", 631, path, "2.0"),
+                    ["ipptool", "-tv", "-V", "2.0", "-T", "10",
+                     f"ipp://[2001:db8::1]:631{path}", str(REQUEST_FILE)])
+
+    def test_ipv6_address_is_bracketed_in_every_call(self) -> None:
+        # The PJL queries are declined, so no connection is made to the
+        # synthetic documentation address.
+        address = "2001:db8::1"
+        fake_run = FakeRun({key: (1, b"", b"") for key in ALL_FOUR})
+        patcher = mock.patch("builtins.input", return_value="n")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        status, out, err = self.run_args(fake_run, [address, "--output",
+                                                    str(self.output)])
+
+        # No IPP output and no PJL reply: nothing is saved.
+        self.assertEqual(status, 1)
+        self.assertEqual(err, NOTHING_RECEIVED + "\n")
+        self.assertFalse(self.output.exists())
+        self.assertEqual(fake_run.uris(), [
+            "ipp://[2001:db8::1]:631/ipp/print",
+            "ipp://[2001:db8::1]:631/ipp/print",
+            "ipp://[2001:db8::1]:631/ipp",
+            "ipp://[2001:db8::1]:631/ipp",
+        ])
+        self.assertEqual(self.listener.accepted, 0)
 
     def test_first_call_uses_2_0_and_the_expected_arguments(self) -> None:
         self.assertTrue(REQUEST_FILE.is_file())
-        fake_run = FakeRun({"2.0": (0, IPP_ANSWER, b"")})
+        fake_run = FakeRun({"/ipp/print 2.0": (0, IPP_ANSWER, b"")})
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        # 2.0 answered, so 1.1 is not tried.
-        self.assertEqual(fake_run.calls, [(self.expected_args("2.0"), 30)])
+        # /ipp/print 2.0 answered, so neither 1.1 nor /ipp is tried.
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30)])
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: received {len(IPP_ANSWER)} bytes (ipptool exit status 0).",
+            f"IPP /ipp/print 2.0: received {len(IPP_ANSWER)} bytes "
+            f"(ipptool exit status 0).",
         ] + self.pjl_lines() + self.end_lines())
 
         profile = load(self.output)
         self.assertEqual(profile.ipp_output, IPP_ANSWER)
         self.assertEqual(profile.ipp_version, "2.0")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertIs(profile.ipp_layout_recognised, True)
-        self.assertEqual(profile.ipp_attempts,
-                         [IppAttempt(version="2.0", exit_status=0, stored=True)])
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=0, stored=True),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.model, IPP_ANSWER_MODEL)
         self.assertEqual(profile.failures, [])
         self.assert_pjl_stored(profile)
@@ -422,16 +493,19 @@ class CaptureIppTest(CaptureTestBase):
     def test_successful_reply_with_non_zero_exit_is_stored(self) -> None:
         uuid_value = "urn:uuid:00000000-0000-0000-0000-000000000000"
         stdout = IPP_ANSWER + f"    printer-uuid (uri) = {uuid_value}\n".encode("ascii")
-        fake_run = FakeRun({"2.0": (1, stdout, b"synthetic warning line\n")})
+        fake_run = FakeRun({
+            "/ipp/print 2.0": (1, stdout, b"synthetic warning line\n"),
+        })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.versions(), ["2.0"])
+        self.assertEqual(fake_run.attempts(), ["/ipp/print 2.0"])
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: received {len(stdout)} bytes (ipptool exit status 1).",
+            f"IPP /ipp/print 2.0: received {len(stdout)} bytes "
+            f"(ipptool exit status 1).",
         ] + self.pjl_lines() + self.end_lines(
             [f"Removed {json.dumps(uuid_value)} from IPP output."]))
 
@@ -442,9 +516,12 @@ class CaptureIppTest(CaptureTestBase):
             profile.ipp_output,
             IPP_ANSWER + f"    printer-uuid (uri) = {PLACEHOLDER}\n".encode("ascii"))
         self.assertEqual(profile.ipp_version, "2.0")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertIs(profile.ipp_layout_recognised, True)
-        self.assertEqual(profile.ipp_attempts,
-                         [IppAttempt(version="2.0", exit_status=1, stored=True)])
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=True),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.model, IPP_ANSWER_MODEL)
         self.assertEqual(profile.failures, [])
         self.assert_pjl_stored(profile)
@@ -452,135 +529,249 @@ class CaptureIppTest(CaptureTestBase):
     def test_exit_0_without_attribute_lines_is_not_an_answer(self) -> None:
         no_lines = b"synthetic text without attribute lines\n"
         fake_run = FakeRun({
-            "2.0": (0, no_lines, b""),
-            "1.1": (0, IPP_ANSWER, b""),
+            "/ipp/print 2.0": (0, no_lines, b""),
+            "/ipp/print 1.1": (0, IPP_ANSWER, b""),
         })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.calls, [(self.expected_args("2.0"), 30),
-                                          (self.expected_args("1.1"), 30)])
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30),
+                          (self.expected_args("/ipp/print", "1.1"), 30)])
         # stderr has no line, so the reason ends after "line".
         reason = "ipptool exited with status 0 and printed no status-code line"
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason}).",
-            f"IPP 1.1: received {len(IPP_ANSWER)} bytes (ipptool exit status 0).",
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: received {len(IPP_ANSWER)} bytes "
+            f"(ipptool exit status 0).",
         ] + self.pjl_lines() + self.end_lines())
 
         profile = load(self.output)
         self.assertEqual(profile.ipp_version, "1.1")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertEqual(profile.ipp_output, IPP_ANSWER)
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.failures,
-                         [Failure(part="ipp", query="2.0", reason=reason)])
+                         [Failure(part="ipp", query="/ipp/print 2.0", reason=reason)])
         self.assert_pjl_stored(profile)
 
     def test_2_0_without_layout_then_1_1_answers(self) -> None:
         fake_run = FakeRun({
-            "2.0": (1, IPP_NO_LAYOUT_A, b"\nsynthetic first line\nsynthetic last line\n\n"),
-            "1.1": (0, IPP_ANSWER, b""),
+            "/ipp/print 2.0": (1, IPP_NO_LAYOUT_A,
+                               b"\nsynthetic first line\nsynthetic last line\n\n"),
+            "/ipp/print 1.1": (0, IPP_ANSWER, b""),
         })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.versions(), ["2.0", "1.1"])
+        # 1.1 answered on /ipp/print, so /ipp is not tried.
+        self.assertEqual(fake_run.attempts(), ["/ipp/print 2.0", "/ipp/print 1.1"])
         reason = ("ipptool exited with status 1 and printed no status-code line: "
                   "synthetic last line")
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason}).",
-            f"IPP 1.1: received {len(IPP_ANSWER)} bytes (ipptool exit status 0).",
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: received {len(IPP_ANSWER)} bytes "
+            f"(ipptool exit status 0).",
         ] + self.pjl_lines() + self.end_lines())
 
         profile = load(self.output)
         self.assertEqual(profile.ipp_output, IPP_ANSWER)
         self.assertEqual(profile.ipp_version, "1.1")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertIs(profile.ipp_layout_recognised, True)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=1, stored=False),
-            IppAttempt(version="1.1", exit_status=0, stored=True),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=0, stored=True),
         ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.model, IPP_ANSWER_MODEL)
         self.assertEqual(profile.failures,
-                         [Failure(part="ipp", query="2.0", reason=reason)])
+                         [Failure(part="ipp", query="/ipp/print 2.0", reason=reason)])
         self.assert_pjl_stored(profile)
 
-    def test_both_versions_without_layout_store_the_2_0_output(self) -> None:
+    def test_ipp_2_0_answers_after_ipp_print_fails(self) -> None:
+        # Neither /ipp/print attempt answered, so /ipp is tried. /ipp 2.0
+        # answers, so /ipp 1.1 is not tried.
         fake_run = FakeRun({
-            "2.0": (0, IPP_NO_LAYOUT_A, b""),
-            "1.1": (0, IPP_NO_LAYOUT_B, b""),
+            "/ipp/print 2.0": (1, IPP_NO_LAYOUT_A, b""),
+            "/ipp/print 1.1": (1, IPP_NO_LAYOUT_B, b""),
+            "/ipp 2.0": (0, IPP_ANSWER, b""),
         })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.versions(), ["2.0", "1.1"])
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30),
+                          (self.expected_args("/ipp/print", "1.1"), 30),
+                          (self.expected_args("/ipp", "2.0"), 30)])
+        reason = "ipptool exited with status 1 and printed no status-code line"
+        self.assertEqual(out, [
+            f"Querying {self.host} over IPP with ipptool.",
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: no successful reply ({reason}).",
+            f"IPP /ipp 2.0: received {len(IPP_ANSWER)} bytes "
+            f"(ipptool exit status 0).",
+        ] + self.pjl_lines() + self.end_lines())
+
+        profile = load(self.output)
+        self.assertEqual(profile.ipp_output, IPP_ANSWER)
+        self.assertEqual(profile.ipp_version, "2.0")
+        self.assertEqual(profile.ipp_path, "/ipp")
+        self.assertIs(profile.ipp_layout_recognised, True)
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=0, stored=True),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
+        self.assertEqual(profile.model, IPP_ANSWER_MODEL)
+        self.assertEqual(profile.failures, [
+            Failure(part="ipp", query="/ipp/print 2.0", reason=reason),
+            Failure(part="ipp", query="/ipp/print 1.1", reason=reason),
+        ])
+        self.assert_pjl_stored(profile)
+
+    def test_all_four_without_layout_store_the_ipp_print_2_0_output(self) -> None:
+        fake_run = FakeRun({
+            "/ipp/print 2.0": (0, IPP_NO_LAYOUT_A, b""),
+            "/ipp/print 1.1": (0, IPP_NO_LAYOUT_B, b""),
+            "/ipp 2.0": (0, IPP_NO_LAYOUT_C, b""),
+            "/ipp 1.1": (0, IPP_NO_LAYOUT_D, b""),
+        })
+
+        status, out, err = self.run_capture(fake_run)
+
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30),
+                          (self.expected_args("/ipp/print", "1.1"), 30),
+                          (self.expected_args("/ipp", "2.0"), 30),
+                          (self.expected_args("/ipp", "1.1"), 30)])
+        self.assertNotIn("1.0", fake_run.versions())
         reason = "ipptool exited with status 0 and printed no status-code line"
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason}).",
-            f"IPP 1.1: no successful reply ({reason}).",
-            f"IPP: no version got a successful reply. Stored the IPP 2.0 output "
-            f"({len(IPP_NO_LAYOUT_A)} bytes). Check the profile by hand.",
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: no successful reply ({reason}).",
+            f"IPP /ipp 2.0: no successful reply ({reason}).",
+            f"IPP /ipp 1.1: no successful reply ({reason}).",
+            f"IPP: no attempt got a successful reply. Stored the IPP /ipp/print "
+            f"2.0 output ({len(IPP_NO_LAYOUT_A)} bytes). Check the profile by hand.",
         ] + self.pjl_lines() + self.end_lines())
 
         profile = load(self.output)
         self.assertEqual(profile.ipp_output, IPP_NO_LAYOUT_A)
         self.assertIsNone(profile.ipp_version)
+        self.assertIsNone(profile.ipp_path)
         self.assertIs(profile.ipp_layout_recognised, False)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=0, stored=True),
-            IppAttempt(version="1.1", exit_status=0, stored=False),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=0, stored=True),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=0, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=0, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=0, stored=False),
         ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertIsNone(profile.model)
         self.assertEqual(profile.failures, [
-            Failure(part="ipp", query="2.0", reason=reason),
-            Failure(part="ipp", query="1.1", reason=reason),
+            Failure(part="ipp", query=query, reason=reason) for query in ALL_FOUR
         ])
         self.assert_pjl_stored(profile)
 
-    def test_no_stdout_from_either_version_stores_no_ipp_output(self) -> None:
-        # The ipptool connection-failure form from design.md, with the host
-        # given to the capture: the listener's loopback host.
-        stderr = (f'ipptool: Unable to connect to "{self.host}" on port 631 - '
-                  f'synthetic connection failure\n').encode("ascii")
-        fake_run = FakeRun({"2.0": (1, b"", stderr), "1.1": (1, b"", stderr)})
+    def test_only_ipp_attempts_write_stdout_store_the_ipp_2_0_output(self) -> None:
+        # 1.11: the first attempt in the order that wrote stdout is stored.
+        fake_run = FakeRun({
+            "/ipp/print 2.0": (1, b"", b""),
+            "/ipp/print 1.1": (1, b"", b""),
+            "/ipp 2.0": (0, IPP_NO_LAYOUT_C, b""),
+            "/ipp 1.1": (0, IPP_NO_LAYOUT_D, b""),
+        })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.versions(), ["2.0", "1.1"])
+        self.assertEqual(fake_run.attempts(), ALL_FOUR)
+        nothing = "ipptool exited with status 1 and printed nothing on standard output"
+        no_line = "ipptool exited with status 0 and printed no status-code line"
+        self.assertEqual(out, [
+            f"Querying {self.host} over IPP with ipptool.",
+            f"IPP /ipp/print 2.0: no successful reply ({nothing}).",
+            f"IPP /ipp/print 1.1: no successful reply ({nothing}).",
+            f"IPP /ipp 2.0: no successful reply ({no_line}).",
+            f"IPP /ipp 1.1: no successful reply ({no_line}).",
+            f"IPP: no attempt got a successful reply. Stored the IPP /ipp 2.0 "
+            f"output ({len(IPP_NO_LAYOUT_C)} bytes). Check the profile by hand.",
+        ] + self.pjl_lines() + self.end_lines())
+
+        profile = load(self.output)
+        self.assertEqual(profile.ipp_output, IPP_NO_LAYOUT_C)
+        self.assertIsNone(profile.ipp_version)
+        self.assertIsNone(profile.ipp_path)
+        self.assertIs(profile.ipp_layout_recognised, False)
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=0, stored=True),
+            IppAttempt(version="1.1", path="/ipp", exit_status=0, stored=False),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
+        self.assertIsNone(profile.model)
+        self.assertEqual(profile.failures, [
+            Failure(part="ipp", query="/ipp/print 2.0", reason=nothing),
+            Failure(part="ipp", query="/ipp/print 1.1", reason=nothing),
+            Failure(part="ipp", query="/ipp 2.0", reason=no_line),
+            Failure(part="ipp", query="/ipp 1.1", reason=no_line),
+        ])
+        self.assert_pjl_stored(profile)
+
+    def test_no_stdout_from_any_attempt_stores_no_ipp_output(self) -> None:
+        # The ipptool connection-failure form from design.md, with the host
+        # given to the capture: the listener's loopback host.
+        stderr = (f'ipptool: Unable to connect to "{self.host}" on port 631 - '
+                  f'synthetic connection failure\n').encode("ascii")
+        fake_run = FakeRun({key: (1, b"", stderr) for key in ALL_FOUR})
+
+        status, out, err = self.run_capture(fake_run)
+
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(fake_run.attempts(), ALL_FOUR)
         printed = ("ipptool exited with status 1 and printed nothing on standard "
                    f'output: ipptool: Unable to connect to "{self.host}" on port '
                    "631 - synthetic connection failure")
         removed = f"Removed {json.dumps(self.host)} from metadata."
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({printed}).",
-            f"IPP 1.1: no successful reply ({printed}).",
+        ] + [f"IPP {query}: no successful reply ({printed})." for query in ALL_FOUR] + [
             "IPP: no output from ipptool. No IPP data was stored.",
-        ] + self.pjl_lines() + self.end_lines([removed, removed]))
+        ] + self.pjl_lines() + self.end_lines([removed] * 4))
 
         profile = load(self.output)
         self.assertIsNone(profile.ipp_output)
         self.assertIsNone(profile.ipp_version)
+        self.assertIsNone(profile.ipp_path)
         self.assertIsNone(profile.ipp_layout_recognised)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=1, stored=False),
-            IppAttempt(version="1.1", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=1, stored=False),
         ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         saved_reason = ("ipptool exited with status 1 and printed nothing on "
                         f'standard output: ipptool: Unable to connect to "{PLACEHOLDER}" '
                         "on port 631 - synthetic connection failure")
         self.assertEqual(profile.failures, [
-            Failure(part="ipp", query="2.0", reason=saved_reason),
-            Failure(part="ipp", query="1.1", reason=saved_reason),
+            Failure(part="ipp", query=query, reason=saved_reason) for query in ALL_FOUR
         ])
         self.assertNotIn(self.host, self.output.read_text(encoding="utf-8"))
         self.assert_pjl_stored(profile)
@@ -591,22 +782,23 @@ class CaptureIppTest(CaptureTestBase):
         # The 2.0 output has attribute lines (the request echo) but its
         # status-code is not successful-ok, so 1.1 must be tried and stored.
         fake_run = FakeRun({
-            "2.0": (1, IPP_REAL_REJECTED_2_0, b""),
-            "1.1": (0, IPP_REAL_SHAPE_ANSWER, b""),
+            "/ipp/print 2.0": (1, IPP_REAL_REJECTED_2_0, b""),
+            "/ipp/print 1.1": (0, IPP_REAL_SHAPE_ANSWER, b""),
         })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.calls, [(self.expected_args("2.0"), 30),
-                                          (self.expected_args("1.1"), 30)])
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30),
+                          (self.expected_args("/ipp/print", "1.1"), 30)])
         reason = ("ipptool exited with status 1 and the printer replied with "
                   "status-code server-error-version-not-supported")
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason}).",
-            f"IPP 1.1: received {len(IPP_REAL_SHAPE_ANSWER)} bytes "
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: received {len(IPP_REAL_SHAPE_ANSWER)} bytes "
             f"(ipptool exit status 0).",
         ] + self.pjl_lines() + self.end_lines([REMOVED_ECHO_HOST]))
 
@@ -615,37 +807,46 @@ class CaptureIppTest(CaptureTestBase):
             profile.ipp_output,
             IPP_REAL_SHAPE_ANSWER.replace(b"127.0.0.1", PLACEHOLDER.encode("ascii")))
         self.assertEqual(profile.ipp_version, "1.1")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertIs(profile.ipp_layout_recognised, True)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=1, stored=False),
-            IppAttempt(version="1.1", exit_status=0, stored=True),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=0, stored=True),
         ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.model, IPP_REAL_SHAPE_MODEL)
         self.assertEqual(profile.failures,
-                         [Failure(part="ipp", query="2.0", reason=reason)])
+                         [Failure(part="ipp", query="/ipp/print 2.0", reason=reason)])
         self.assert_pjl_stored(profile)
 
-    def test_real_shape_both_rejected_store_the_2_0_output(self) -> None:
+    def test_real_shape_all_four_rejected_store_the_ipp_print_2_0_output(self) -> None:
         fake_run = FakeRun({
-            "2.0": (1, IPP_REAL_REJECTED_2_0, b""),
-            "1.1": (1, IPP_REAL_REJECTED_OTHER, b"synthetic last line\n"),
+            "/ipp/print 2.0": (1, IPP_REAL_REJECTED_2_0, b""),
+            "/ipp/print 1.1": (1, IPP_REAL_REJECTED_OTHER, b"synthetic last line\n"),
+            "/ipp 2.0": (1, IPP_REAL_REJECTED_OTHER, b""),
+            "/ipp 1.1": (1, IPP_REAL_REJECTED_OTHER, b""),
         })
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.versions(), ["2.0", "1.1"])
-        reason_2_0 = ("ipptool exited with status 1 and the printer replied with "
-                      "status-code server-error-version-not-supported")
-        reason_1_1 = ("ipptool exited with status 1 and the printer replied with "
-                      "status-code client-error-bad-request: synthetic last line")
+        self.assertEqual(fake_run.attempts(), ALL_FOUR)
+        reason_first = ("ipptool exited with status 1 and the printer replied with "
+                        "status-code server-error-version-not-supported")
+        reason_second = ("ipptool exited with status 1 and the printer replied with "
+                         "status-code client-error-bad-request: synthetic last line")
+        reason_other = ("ipptool exited with status 1 and the printer replied with "
+                        "status-code client-error-bad-request")
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason_2_0}).",
-            f"IPP 1.1: no successful reply ({reason_1_1}).",
-            f"IPP: no version got a successful reply. Stored the IPP 2.0 output "
-            f"({len(IPP_REAL_REJECTED_2_0)} bytes). Check the profile by hand.",
+            f"IPP /ipp/print 2.0: no successful reply ({reason_first}).",
+            f"IPP /ipp/print 1.1: no successful reply ({reason_second}).",
+            f"IPP /ipp 2.0: no successful reply ({reason_other}).",
+            f"IPP /ipp 1.1: no successful reply ({reason_other}).",
+            f"IPP: no attempt got a successful reply. Stored the IPP /ipp/print "
+            f"2.0 output ({len(IPP_REAL_REJECTED_2_0)} bytes). Check the profile "
+            f"by hand.",
         ] + self.pjl_lines() + self.end_lines([REMOVED_ECHO_HOST]))
 
         profile = load(self.output)
@@ -653,64 +854,223 @@ class CaptureIppTest(CaptureTestBase):
             profile.ipp_output,
             IPP_REAL_REJECTED_2_0.replace(b"127.0.0.1", PLACEHOLDER.encode("ascii")))
         self.assertIsNone(profile.ipp_version)
+        self.assertIsNone(profile.ipp_path)
         self.assertIs(profile.ipp_layout_recognised, False)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=1, stored=True),
-            IppAttempt(version="1.1", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=True),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=1, stored=False),
         ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertIsNone(profile.model)
         self.assertEqual(profile.failures, [
-            Failure(part="ipp", query="2.0", reason=reason_2_0),
-            Failure(part="ipp", query="1.1", reason=reason_1_1),
+            Failure(part="ipp", query="/ipp/print 2.0", reason=reason_first),
+            Failure(part="ipp", query="/ipp/print 1.1", reason=reason_second),
+            Failure(part="ipp", query="/ipp 2.0", reason=reason_other),
+            Failure(part="ipp", query="/ipp 1.1", reason=reason_other),
         ])
         self.assert_pjl_stored(profile)
 
     def test_real_shape_successful_2_0_reply(self) -> None:
-        fake_run = FakeRun({"2.0": (0, IPP_REAL_SHAPE_ANSWER, b"")})
+        fake_run = FakeRun({"/ipp/print 2.0": (0, IPP_REAL_SHAPE_ANSWER, b"")})
 
         status, out, err = self.run_capture(fake_run)
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.calls, [(self.expected_args("2.0"), 30)])
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30)])
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: received {len(IPP_REAL_SHAPE_ANSWER)} bytes "
+            f"IPP /ipp/print 2.0: received {len(IPP_REAL_SHAPE_ANSWER)} bytes "
             f"(ipptool exit status 0).",
         ] + self.pjl_lines() + self.end_lines([REMOVED_ECHO_HOST]))
 
         profile = load(self.output)
         self.assertEqual(profile.ipp_version, "2.0")
+        self.assertEqual(profile.ipp_path, "/ipp/print")
         self.assertIs(profile.ipp_layout_recognised, True)
-        self.assertEqual(profile.ipp_attempts,
-                         [IppAttempt(version="2.0", exit_status=0, stored=True)])
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=0, stored=True),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
         self.assertEqual(profile.model, IPP_REAL_SHAPE_MODEL)
         self.assertEqual(profile.failures, [])
+
+    def real_printer_no_reply(self, path: str) -> bytes:
+        """The no-reply shape seen on the real printer (accepted point 2).
+
+        Only the RECEIVED and status-code lines are real-printer lines. The
+        request echo and the test name line are synthetic.
+        """
+        return (
+            b'"synthetic-request.test":\n'
+            b"    Get-Printer-Attributes:\n"
+            b"        attributes-charset (charset) = utf-8\n"
+            b"        attributes-natural-language (naturalLanguage) = en\n"
+            + f"        printer-uri (uri) = ipp://{self.host}:631{path}\n".encode("ascii")
+            + b"        requested-attributes (keyword) = all\n"
+            b"    Get printer attributes                                               [FAIL]\n"
+            b"        RECEIVED: 0 bytes in response\n"
+            b"        status-code = server-error-internal-error (No request sent.)\n"
+        )
+
+    def test_real_printer_shape_ipp_1_1_answers_after_no_request_sent(self) -> None:
+        # Observed: the /ipp/print 2.0 and 1.1 lines and their exit status 1
+        # (both /ipp/print attempts have exit_status 1 in the committed
+        # format 1 Brother profile), and /ipp 1.1 with [FAIL] and
+        # status-code successful-ok (accepted point 2).
+        # Assumed, not observed: the /ipp 2.0 result, and the exit statuses
+        # of both /ipp attempts. Accepted point 2 did not try 2.0 on /ipp.
+        # All attribute values and the request echo are synthetic.
+        ipp_1_1 = (
+            b'"synthetic-request.test":\n'
+            b"    Get-Printer-Attributes:\n"
+            + f"        printer-uri (uri) = ipp://{self.host}:631/ipp\n".encode("ascii")
+            + b"    Get printer attributes                                               [FAIL]\n"
+            b"        RECEIVED: 200 bytes in response\n"
+            b"        status-code = successful-ok (successful-ok)\n"
+            b"        synthetic-attribute (keyword) = synthetic-value\n"
+            b"        printer-device-id (textWithoutLanguage) = "
+            b"MFG:SyntheticMaker;MDL:SyntheticModel 3;CMD:SYNTHLANG;\n"
+        )
+        fake_run = FakeRun({
+            "/ipp/print 2.0": (1, self.real_printer_no_reply("/ipp/print"), b""),
+            "/ipp/print 1.1": (1, self.real_printer_no_reply("/ipp/print"), b""),
+            "/ipp 2.0": (1, self.real_printer_no_reply("/ipp"), b""),
+            "/ipp 1.1": (1, ipp_1_1, b""),
+        })
+
+        status, out, err = self.run_capture(fake_run)
+
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30),
+                          (self.expected_args("/ipp/print", "1.1"), 30),
+                          (self.expected_args("/ipp", "2.0"), 30),
+                          (self.expected_args("/ipp", "1.1"), 30)])
+        # The stdout has "RECEIVED: 0 bytes in response", so the reason
+        # does not claim that the printer replied.
+        reason = ("ipptool exited with status 1 and got no reply from the "
+                  "printer (No request sent.)")
+        self.assertEqual(out, [
+            f"Querying {self.host} over IPP with ipptool.",
+            f"IPP /ipp/print 2.0: no successful reply ({reason}).",
+            f"IPP /ipp/print 1.1: no successful reply ({reason}).",
+            f"IPP /ipp 2.0: no successful reply ({reason}).",
+            f"IPP /ipp 1.1: received {len(ipp_1_1)} bytes (ipptool exit status 1).",
+        ] + self.pjl_lines() + self.end_lines([REMOVED_ECHO_HOST]))
+
+        profile = load(self.output)
+        self.assertEqual(
+            profile.ipp_output,
+            ipp_1_1.replace(self.host.encode("ascii"), PLACEHOLDER.encode("ascii")))
+        self.assertEqual(profile.ipp_version, "1.1")
+        self.assertEqual(profile.ipp_path, "/ipp")
+        self.assertIs(profile.ipp_layout_recognised, True)
+        self.assertEqual(profile.ipp_attempts, [
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=1, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=1, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=1, stored=True),
+        ])
+        self.assert_attempt_paths(profile, fake_run.uris())
+        self.assertEqual(profile.model, "SyntheticMaker SyntheticModel 3")
+        self.assertEqual(profile.failures, [
+            Failure(part="ipp", query="/ipp/print 2.0", reason=reason),
+            Failure(part="ipp", query="/ipp/print 1.1", reason=reason),
+            Failure(part="ipp", query="/ipp 2.0", reason=reason),
+        ])
+        self.assert_pjl_stored(profile)
+
+    def test_no_reply_reason_forms(self) -> None:
+        # The parentheses part is left out when the status-code line has no
+        # parentheses text, and the last stderr line is added when there is one.
+        def result(stdout: bytes, stderr: bytes = b"") -> system.CommandResult:
+            return system.CommandResult(args=("ipptool",), returncode=1,
+                                        stdout=stdout, stderr=stderr)
+
+        received_0 = b"        RECEIVED: 0 bytes in response\n"
+        cases = [
+            (received_0 + b"        status-code = server-error-internal-error "
+                          b"(synthetic text)\n", b"",
+             "ipptool exited with status 1 and got no reply from the printer "
+             "(synthetic text)"),
+            (received_0 + b"        status-code = server-error-internal-error "
+                          b"(synthetic text)\n", b"synthetic last line\n",
+             "ipptool exited with status 1 and got no reply from the printer "
+             "(synthetic text): synthetic last line"),
+            (received_0 + b"        status-code = server-error-internal-error\n", b"",
+             "ipptool exited with status 1 and got no reply from the printer"),
+            (received_0 + b"        status-code = server-error-internal-error\n",
+             b"synthetic last line\n",
+             "ipptool exited with status 1 and got no reply from the printer: "
+             "synthetic last line"),
+            # Without the RECEIVED line, the status-code reason is used.
+            (b"        status-code = server-error-internal-error (synthetic text)\n",
+             b"",
+             "ipptool exited with status 1 and the printer replied with "
+             "status-code server-error-internal-error"),
+        ]
+        for stdout, stderr, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(
+                    fakeprinter.capture._no_answer_reason(result(stdout, stderr)),
+                    expected)
+
+    def test_no_reply_reason_without_status_code_line(self) -> None:
+        # Stdout has the request echo and the RECEIVED line but no
+        # status-code line: the no-reply reason is used without the
+        # parentheses part. All values are synthetic.
+        stdout = (
+            b'"synthetic-request.test":\n'
+            b"    Get-Printer-Attributes:\n"
+            b"        attributes-charset (charset) = utf-8\n"
+            b"        attributes-natural-language (naturalLanguage) = en\n"
+            b"        printer-uri (uri) = ipp://synthetic-host:631/ipp/print\n"
+            b"        requested-attributes (keyword) = all\n"
+            b"    Get printer attributes                                               [FAIL]\n"
+            b"        RECEIVED: 0 bytes in response\n"
+        )
+        cases = [
+            (b"", "ipptool exited with status 1 and got no reply from the printer"),
+            (b"synthetic last line\n",
+             "ipptool exited with status 1 and got no reply from the printer: "
+             "synthetic last line"),
+        ]
+        for stderr, expected in cases:
+            with self.subTest(expected=expected):
+                result = system.CommandResult(args=("ipptool",), returncode=1,
+                                              stdout=stdout, stderr=stderr)
+                self.assertEqual(fakeprinter.capture._no_answer_reason(result),
+                                 expected)
 
 
 class CaptureExampleBase(CaptureTestBase):
     """Helpers for the examples after 1.1. Has no tests of its own."""
 
     def answered(self) -> FakeRun:
-        """IPP 2.0 answers with IPP_ANSWER."""
-        return FakeRun({"2.0": (0, IPP_ANSWER, b"")})
+        """IPP /ipp/print 2.0 answers with IPP_ANSWER."""
+        return FakeRun({"/ipp/print 2.0": (0, IPP_ANSWER, b"")})
 
     def no_ipp_output(self) -> FakeRun:
-        """Neither IPP version writes anything to stdout."""
-        return FakeRun({"2.0": (1, b"", b""), "1.1": (1, b"", b"")})
+        """No IPP attempt writes anything to stdout."""
+        return FakeRun({key: (1, b"", b"") for key in ALL_FOUR})
 
     def ipp_answered_lines(self) -> list[str]:
         return [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: received {len(IPP_ANSWER)} bytes (ipptool exit status 0).",
+            f"IPP /ipp/print 2.0: received {len(IPP_ANSWER)} bytes "
+            f"(ipptool exit status 0).",
         ]
 
     def ipp_no_output_lines(self) -> list[str]:
         reason = "ipptool exited with status 1 and printed nothing on standard output"
         return [
             f"Querying {self.host} over IPP with ipptool.",
-            f"IPP 2.0: no successful reply ({reason}).",
-            f"IPP 1.1: no successful reply ({reason}).",
+        ] + [f"IPP {query}: no successful reply ({reason})." for query in ALL_FOUR] + [
             "IPP: no output from ipptool. No IPP data was stored.",
         ]
 
@@ -860,7 +1220,8 @@ class CaptureQueryTest(CaptureExampleBase):
         self.assertEqual(self.listener.received(),
                          [SENT_ID, SENT_STATUS, SENT_STATUS, SENT_PAGECOUNT])
         # The only other request is the one IPP attribute request.
-        self.assertEqual(fake_run.calls, [(self.expected_args("2.0"), 30)])
+        self.assertEqual(fake_run.calls,
+                         [(self.expected_args("/ipp/print", "2.0"), 30)])
         self.assert_pjl_stored(load(self.output))
 
     def test_identical_status_replies_are_both_stored_in_order(self) -> None:
@@ -1022,22 +1383,32 @@ class CaptureFailureTest(CaptureExampleBase):
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
-        self.assertEqual(fake_run.call_count, 2)
+        self.assertEqual(fake_run.call_count, 4)
+        calls = [call.args[0] for call in fake_run.call_args_list]
+        self.assertEqual(calls, [self.expected_args("/ipp/print", "2.0"),
+                                 self.expected_args("/ipp/print", "1.1"),
+                                 self.expected_args("/ipp", "2.0"),
+                                 self.expected_args("/ipp", "1.1")])
         self.assertEqual(out, [
             f"Querying {self.host} over IPP with ipptool.",
-            "IPP 2.0: no successful reply (synthetic command error).",
-            "IPP 1.1: no successful reply (synthetic command error).",
+        ] + [f"IPP {query}: no successful reply (synthetic command error)."
+             for query in ALL_FOUR] + [
             "IPP: no output from ipptool. No IPP data was stored.",
         ] + self.pjl_lines() + self.end_lines())
         profile = load(self.output)
         self.assertIsNone(profile.ipp_output)
+        self.assertIsNone(profile.ipp_version)
+        self.assertIsNone(profile.ipp_path)
         self.assertEqual(profile.ipp_attempts, [
-            IppAttempt(version="2.0", exit_status=None, stored=False),
-            IppAttempt(version="1.1", exit_status=None, stored=False),
+            IppAttempt(version="2.0", path="/ipp/print", exit_status=None, stored=False),
+            IppAttempt(version="1.1", path="/ipp/print", exit_status=None, stored=False),
+            IppAttempt(version="2.0", path="/ipp", exit_status=None, stored=False),
+            IppAttempt(version="1.1", path="/ipp", exit_status=None, stored=False),
         ])
+        self.assert_attempt_paths(profile, [args[6] for args in calls])
         self.assertEqual(profile.failures, [
-            Failure(part="ipp", query="2.0", reason="synthetic command error"),
-            Failure(part="ipp", query="1.1", reason="synthetic command error"),
+            Failure(part="ipp", query=query, reason="synthetic command error")
+            for query in ALL_FOUR
         ])
         self.assert_pjl_stored(profile)
 
@@ -1085,7 +1456,8 @@ class CaptureFailureTest(CaptureExampleBase):
 
                 self.assertEqual(status, 1)
                 self.assertEqual(err, NOTHING_RECEIVED + "\n")
-                self.assertEqual(out[:4], self.ipp_no_output_lines())
+                ipp_lines = self.ipp_no_output_lines()
+                self.assertEqual(out[:len(ipp_lines)], ipp_lines)
                 self.assertFalse(any(line.startswith("Saved profile") for line in out))
                 self.assertNotIn(REMINDER, out)
                 self.assertFalse(self.output.exists())
@@ -1106,7 +1478,8 @@ class CaptureSaveTest(CaptureExampleBase):
         ))
         self.assertEqual(self.host, "127.0.0.1")
 
-        status, out, err = self.run_args(FakeRun({"2.0": (0, ipp, b"")}), self.argv())
+        status, out, err = self.run_args(
+            FakeRun({"/ipp/print 2.0": (0, ipp, b"")}), self.argv())
 
         self.assertEqual(status, 0)
         self.assertEqual(err, "")
@@ -1179,11 +1552,11 @@ class CaptureSaveTest(CaptureExampleBase):
         self.assertEqual(sorted(os.listdir(path.parent)), [path.name])
 
     def model_reply(self, attribute_line: bytes) -> FakeRun:
-        """IPP 2.0 answers successfully with one printer attribute line."""
+        """IPP /ipp/print 2.0 answers successfully with one printer attribute line."""
         stdout = (b"    Get printer attributes [PASS]\n"
                   b"        status-code = successful-ok (successful-ok)\n"
                   + attribute_line)
-        return FakeRun({"2.0": (0, stdout, b"")})
+        return FakeRun({"/ipp/print 2.0": (0, stdout, b"")})
 
     def test_default_file_name_uses_the_redacted_model(self) -> None:
         cases = [
@@ -1337,6 +1710,60 @@ class CaptureMainTest(CaptureExampleBase):
             self.assertIn("Error: synthetic internal error\n", err)
         self.assertEqual(self.listener.accepted, 0)
         self.assertFalse(self.output.exists())
+
+
+class CaptureIppPortTest(CaptureExampleBase):
+    """Requirements 1.12, 6.4 and 6.6: the --ipp-port option."""
+
+    def test_default_ipp_port_is_631_in_every_uri(self) -> None:
+        self.assertEqual(build_parser().parse_args([self.host]).ipp_port, 631)
+        fake_run = self.no_ipp_output()
+
+        status, out, err = self.run_args(fake_run, self.argv())
+
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(fake_run.uris(), [
+            f"ipp://{self.host}:631/ipp/print",
+            f"ipp://{self.host}:631/ipp/print",
+            f"ipp://{self.host}:631/ipp",
+            f"ipp://{self.host}:631/ipp",
+        ])
+
+    def test_ipp_port_option_is_used_in_every_uri(self) -> None:
+        fake_run = self.no_ipp_output()
+
+        status, out, err = self.run_args(fake_run, self.argv("--ipp-port", "8631"))
+
+        self.assertEqual(status, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(fake_run.uris(), [
+            f"ipp://{self.host}:8631/ipp/print",
+            f"ipp://{self.host}:8631/ipp/print",
+            f"ipp://{self.host}:8631/ipp",
+            f"ipp://{self.host}:8631/ipp",
+        ])
+        # The port is not stored in the Profile.
+        self.assertNotIn("8631", self.output.read_text(encoding="utf-8"))
+
+    def test_invalid_ipp_port_exits_2_before_any_attempt(self) -> None:
+        for value in ("0", "65536", "abc"):
+            with self.subTest(value=value):
+                fake_run = self.answered()
+                status, out, err = self.run_main(
+                    fake_run, self.argv("--ipp-port", value))
+                self.assertEqual(status, 2)
+                self.assertIn("usage:", err)
+                self.assertIn("--ipp-port", err)
+                self.assertNotIn("Traceback", err)
+                self.assertEqual(fake_run.calls, [])
+        self.assertEqual(self.listener.accepted, 0)
+        self.assertFalse(self.output.exists())
+        # The ends of the port range are accepted.
+        for port in ("1", "65535"):
+            self.assertEqual(
+                build_parser().parse_args([self.host, "--ipp-port", port]).ipp_port,
+                int(port))
 
 
 if __name__ == "__main__":
