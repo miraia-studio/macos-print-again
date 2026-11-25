@@ -14,6 +14,18 @@ These are observations from one printer on one machine. Treat them as test cases
   `MFG:Brother;CMD:PJL,XL2HB;MDL:DCP-1600 series;CLS:PRINTER;CID:Brother Laser Type1;`
 - `XL2HB` in `CMD` means a host-based printer: the computer must send a rendered bitmap in Brother's own format. The printer has no text engine.
 
+## What the printer says about itself (captured 25 November 2026)
+
+Source: `fakeprinter/profiles/brother-dcp-1610w.json`, captured from the real printer over the network. Read that file for the exact bytes.
+
+- **IPP path.** No reply on `/ipp/print` (ipptool reports "No request sent."). The printer answers on `/ipp`.
+- **IPP version.** On `/ipp`, version 2.0 gets `server-error-version-not-supported`. Version 1.1 gets `successful-ok`, but the reply itself is IPP 1.0 (`ipp-version-supported = 1.0`), so ipptool marks the test as failed with "Bad version 1.0 in response" and exits with status 1.
+- **No device ID over IPP.** The reply has no `printer-device-id` attribute, so `MFG`, `MDL` and `CMD` are not available this way. The device ID in the section above comes from the brlaser driver file, not from the printer.
+- **What IPP does give.** `printer-make-and-model = Brother DCP-1610W series` and `document-format-supported = application/vnd.brother-hbp`. These two are what routing can use for this printer.
+- **PJL INFO ID.** `"Brother DCP-1610W series:8C5-G02:Ver.Z"`.
+- **PJL INFO STATUS, asked twice.** Both times `CODE=40000`, `DISPLAY="Sleep"`, `ONLINE=TRUE`.
+- **PJL INFO PAGECOUNT.** The reply has the form `PAGECOUNT=195`.
+
 ## Dead ends that cost hours
 
 1. **Sending PCL text or standard PCL raster.** The printer accepts the data, feeds a page, and prints nothing. No error is reported. A blank page from a host-based printer means "wrong language", not "broken printer".

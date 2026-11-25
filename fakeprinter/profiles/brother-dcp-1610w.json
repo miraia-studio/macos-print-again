@@ -1,32 +1,52 @@
 {
-  "format": 1,
+  "format": 2,
   "metadata": {
-    "model": null,
+    "model": "Brother DCP-1610W series",
     "captured": "2026-11-25",
     "failures": [
       {
         "part": "ipp",
-        "query": "2.0",
-        "reason": "ipptool exited with status 1 and the printer replied with status-code server-error-internal-error"
+        "query": "/ipp/print 2.0",
+        "reason": "ipptool exited with status 1 and got no reply from the printer (No request sent.)"
       },
       {
         "part": "ipp",
-        "query": "1.1",
-        "reason": "ipptool exited with status 1 and the printer replied with status-code server-error-internal-error"
+        "query": "/ipp/print 1.1",
+        "reason": "ipptool exited with status 1 and got no reply from the printer (No request sent.)"
+      },
+      {
+        "part": "ipp",
+        "query": "/ipp 2.0",
+        "reason": "ipptool exited with status 1 and the printer replied with status-code server-error-version-not-supported"
       }
     ],
-    "ipp_version": null,
-    "ipp_layout_recognised": false,
+    "ipp_version": "1.1",
+    "ipp_path": "/ipp",
+    "ipp_layout_recognised": true,
     "ipp_attempts": [
       {
         "version": "2.0",
+        "path": "/ipp/print",
         "exit_status": 1,
-        "stored": true
+        "stored": false
       },
       {
         "version": "1.1",
+        "path": "/ipp/print",
         "exit_status": 1,
         "stored": false
+      },
+      {
+        "version": "2.0",
+        "path": "/ipp",
+        "exit_status": 1,
+        "stored": false
+      },
+      {
+        "version": "1.1",
+        "path": "/ipp",
+        "exit_status": 1,
+        "stored": true
       }
     ]
   },
@@ -36,12 +56,39 @@
       "    Get-Printer-Attributes:\n",
       "        attributes-charset (charset) = utf-8\n",
       "        attributes-natural-language (naturalLanguage) = en\n",
-      "        printer-uri (uri) = ipp://<removed>:631/ipp/print\n",
+      "        printer-uri (uri) = ipp://<removed>:631/ipp\n",
       "        requested-attributes (keyword) = all\n",
       "    Get printer attributes                                               [FAIL]\n",
-      "        RECEIVED: 0 bytes in response\n",
-      "        status-code = server-error-internal-error (No request sent.)\n",
-      "        IPP request failed with status server-error-internal-error (No request sent.)\n"
+      "        RECEIVED: 1887 bytes in response\n",
+      "        status-code = successful-ok (successful-ok)\n",
+      "        attributes-charset (charset) = utf-8\n",
+      "        attributes-natural-language (naturalLanguage) = en-us\n",
+      "        generated-natural-language-supported (1setOf naturalLanguage) = en-us,da,nl,fi,fr,de,it,no,pt,sv,es,tr,pl,ja,ru,cs,hu\n",
+      "        printer-uri-supported (1setOf uri) = <removed>\n",
+      "        uri-security-supported (1setOf keyword) = none,none,none,none,none,none,none,none,none,none,none,none,none\n",
+      "        uri-authentication-supported (1setOf keyword) = none,none,none,none,none,none,none,none,none,none,none,none,none\n",
+      "        printer-name (nameWithoutLanguage) = <removed>\n",
+      "        printer-location (no-value) = <removed>\n",
+      "        printer-info (textWithoutLanguage) = <removed>\n",
+      "        printer-make-and-model (textWithoutLanguage) = Brother DCP-1610W series\n",
+      "        printer-state (enum) = idle\n",
+      "        printer-state-reasons (keyword) = none\n",
+      "        printer-state-message (textWithoutLanguage) = Sleep\n",
+      "        ipp-version-supported (keyword) = 1.0\n",
+      "        operations-supported (1setOf enum) = Print-Job,Validate-Job,Create-Job,Send-Document,Cancel-Job,Get-Job-Attributes,Get-Jobs,Get-Printer-Attributes\n",
+      "        multiple-document-jobs-supported (boolean) = true\n",
+      "        multiple-operation-time-out (integer) = 150\n",
+      "        natural-language-configured (naturalLanguage) = en-us\n",
+      "        charset-configured (charset) = utf-8\n",
+      "        charset-supported (charset) = utf-8\n",
+      "        document-format-supported (mimeMediaType) = application/vnd.brother-hbp\n",
+      "        document-format-default (mimeMediaType) = application/octet-stream\n",
+      "        printer-is-accepting-jobs (boolean) = true\n",
+      "        queued-job-count (integer) = 0\n",
+      "        pdl-override-supported (keyword) = not-attempted\n",
+      "        printer-up-time (integer) = 41494\n",
+      "        compression-supported (keyword) = none\n",
+      "        Bad version 1.0 in response - expected 1.1 (RFC 2911 section 3.1.8).\n"
     ]
   },
   "pjl": {
