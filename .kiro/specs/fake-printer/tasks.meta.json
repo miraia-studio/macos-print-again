@@ -14,7 +14,7 @@
     },
     "4.3 Write the property test for removal and idempotence": {
       "status": "passed",
-      "lastRunTimestamp": 1795556464856
+      "lastRunTimestamp": 1795563762873
     },
     "4.4 Write the property test for what redaction keeps": {
       "status": "passed",
@@ -317,6 +317,16 @@
         "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795556497828
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795563562944
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795563782627
       }
     ],
     "4.4 Write the property test for what redaction keeps": [
@@ -360,6 +370,139 @@
         "executionId": "16d37407-d515-4a0e-99ee-0bd984b9f161",
         "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
         "timestamp": 1795557059359
+      }
+    ],
+    "5.1 Create `fakeprinter/get-printer-attributes.test`": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561043088
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561101191
+      }
+    ],
+    "5.2 Implement the command line and the file-exists check in `fakeprinter/capture.py`": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561102030
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561779885
+      }
+    ],
+    "5.3 Implement the IPP part": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561780121
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561927507
+      },
+      {
+        "executionId": "98113628-db28-4f40-a2ee-263bf23e0d74",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795587801825
+      },
+      {
+        "executionId": "98113628-db28-4f40-a2ee-263bf23e0d74",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795588296900
+      }
+    ],
+    "5.4 Implement the PJL part": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795561928410
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795563787777
+      },
+      {
+        "executionId": "6c693666-ae8f-4741-95d7-e3ce9ef2a7a1",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795589860143
+      },
+      {
+        "executionId": "6c693666-ae8f-4741-95d7-e3ce9ef2a7a1",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795590162626
+      }
+    ],
+    "5.5 Implement profile building, redaction and saving": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795563788095
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564003537
+      }
+    ],
+    "5.6 Write the IPP example tests in `tests/test_capture.py`": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564004457
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564243178
+      }
+    ],
+    "5.7 Write the remaining Capture_Tool example tests in `tests/test_capture.py`": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564243757
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564398749
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564402646
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564743377
+      }
+    ],
+    "5.8 Run the tests": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564743794
+      },
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564812912
+      }
+    ],
+    "5. The Capture_Tool": [
+      {
+        "executionId": "dfdb4135-c1f4-4f19-ad0e-9ec2df27a8e8",
+        "chatSessionId": "sess_987cdd16-233d-4d4a-8f66-2bbd6923995b",
+        "timestamp": 1795564812944
       }
     ]
   }

@@ -231,7 +231,7 @@ class Profile:
     captured: str             # UTC date, YYYY-MM-DD
     failures: list[Failure]
     ipp_version: str | None   # the IPP version that answered, or None
-    ipp_layout_recognised: bool | None  # True: answered; False: output stored without a recognised line; None: no output
+    ipp_layout_recognised: bool | None  # True: answered; False: output stored, no attempt answered; None: no output
     ipp_attempts: list[IppAttempt]
     ipp_output: bytes | None  # None when no attempt wrote stdout; never empty bytes
     pjl_id: bytes | None
@@ -272,7 +272,7 @@ File names (3.1):
 
 - `DEFAULT_PROFILE_NAME = "brother-dcp-1610w.json"`. The name is the model the person owns. It is not derived from the device ID, because the device ID quoted in the lessons file names a series ("DCP-1600 series"), and the real reply is not yet captured. The Default_Profile is made with:
   `python3 -m fakeprinter.capture <address> --output fakeprinter/profiles/brother-dcp-1610w.json`
-- For other captures, `profile_file_name(model)` lowercases the model, replaces every run of characters outside `a-z` and `0-9` with one `-`, cuts the result to 64 characters, then strips `-` from both ends, and adds `.json`. Cutting first and stripping second means the name never ends in `-`. If the model is unknown or the result is empty, the name is `unknown-printer.json`. The address never appears in the file name.
+- For other captures, `profile_file_name(model)` lowercases the model, replaces every run of characters outside `a-z` and `0-9` with one `-`, cuts the result to 64 characters, then strips `-` from both ends, and adds `.json`. Cutting first and stripping second means the name never ends in `-`. If the model is unknown or the result is empty, the name is `unknown-printer.json`. The Capture_Tool passes the model after redaction, so an Identifying_Value that redaction removes from the model, such as the address or the user name, does not appear in the file name. For example, the model `SyntheticMaker synthuser 1` with user `synthuser` is saved as `SyntheticMaker <removed> 1` in `syntheticmaker-removed-1.json`.
 
 ### fakeprinter/redact.py
 
@@ -309,7 +309,7 @@ Rule 0b (user name) runs last. A user name can equal a serial key, a URI scheme 
    - Attributes proposed as holding addresses: `printer-uri-supported`, `printer-more-info`, `printer-icons`, `printer-supply-info-uri`, `printer-strings-uri`, `printer-xri-supported`.
    - `printer-device-id` is not on either list. Its MFG, MDL and CMD values must stay. Serial numbers, UUIDs and MAC addresses inside it are caught by rules 3 to 5.
    - Both lists are a proposal. This design does not claim which of them any printer returns.
-   - When the stored IPP output was not recognised (`ipp_layout_recognised` is false), no line has this form, so rule 1 finds nothing. Rules 0a, 2 to 6 and 0b still apply to that output.
+   - When no attempt answered (`ipp_layout_recognised` is false), the stored output of a rejected reply still has lines of this form: the request echo that `ipptool -tv` prints first, and any attribute lines of the reply. Rule 1 applies to them as to any other IPP output. Rules 0a, 2 to 6 and 0b apply as well.
 2. URI hosts (2.2). In any text, the host part of `<scheme>://[userinfo@]<host>[:port]`, where `<host>` is a bracketed IPv6 literal or a run of characters other than `/ : [ ] @ ? #` and whitespace.
 3. UUIDs (2.1). `8-4-4-4-12` hexadecimal digits, any case, not preceded or followed by a hexadecimal digit or `-`.
 4. MAC addresses (2.1). Six pairs of hexadecimal digits separated all by `:` or all by `-`, not preceded or followed by a hexadecimal digit, `:` or `-`.
@@ -337,7 +337,7 @@ Arguments (6.4):
 python3 -m fakeprinter.capture <address> [--pjl-port N] [--yes] [--output PATH] [--overwrite] [--debug]
 ```
 
-- `<address>` is a hostname, an IPv4 address or an IPv6 address. It is rejected with exit status 2 if it is empty, starts with `-`, or contains whitespace, `/`, `@`, `?` or `#`.
+- `<address>` is a hostname, an IPv4 address or an IPv6 address. It is rejected with exit status 2 if it is empty, starts with `-`, or contains whitespace, `/`, `@`, `?`, `#`, `[` or `]`. The Capture_Tool adds the brackets around an IPv6 address itself. For `[` or `]`, argparse prints the usage and `argument address: the address must not contain '[' or ']'; give an IPv6 address without brackets: '<address>'`.
 - `--pjl-port` defaults to 9100 and must be 1 to 65535.
 
 Order of work:
@@ -349,15 +349,16 @@ Order of work:
    - The path `/ipp/print` is an assumption, to confirm during the real capture. It is not in the lessons file.
    - `get-printer-attributes.test` is shipped in `fakeprinter/`. It is modeled on the file of the same name that macOS ships in `/usr/share/cups/ipptool/`: a `get-printer-attributes` request with `requested-attributes all` and `STATUS successful-ok`, but without the `EXPECT` lines and without a `VERSION` line. The shipped macOS file expects attributes such as `media-col-default` that an old printer may lack, which would make `ipptool` exit with status 1 although the printer answered. The path is computed from `__file__`.
    - The first attempt uses `-V 2.0`. Only if that attempt did not answer, a second attempt uses `-V 1.1`. Assumption to check at the real capture: `ipptool -V` sets the IPP version when the test file has no `VERSION` line.
-   - An attempt has answered when its stdout contains at least one attribute line in the `ipptool -tv` form `<spaces><name> (<type>) = <value>`. The exit status alone does not decide. This rule only decides whether `-V 1.1` is tried after `-V 2.0`, and which version is recorded as `ipp_version`. It does not decide whether output is kept.
+   - An attempt has answered when its stdout contains a status-code line, `<spaces>status-code = <value> (<value>)`, whose first `<value>` starts with `successful-ok`. Attribute lines alone do not count: `ipptool -tv` first prints the attributes of the request it sends (`attributes-charset`, `attributes-natural-language`, `printer-uri`, `requested-attributes`), so every run that connects has attribute lines, also when the printer rejects the request. The exit status alone does not decide, and the `[PASS]` or `[FAIL]` marker is not used. This rule only decides whether `-V 1.1` is tried after `-V 2.0`, and which version is recorded as `ipp_version`. It does not decide whether output is kept.
+   - The output layout is confirmed with real `ipptool` output that the user captured from a local stand-in IPP server: the request echo, then the test name with `[FAIL]`, `RECEIVED: <n> bytes in response`, the status-code line, the reply attribute lines in the form `<spaces><name> (<type>) = <value>`, and an `EXPECTED:` line. The request echo is indented by 8 spaces, like the reply attribute lines. Only a rejected reply (`server-error-version-not-supported` for `-V 2.0`) was seen. The layout is not yet confirmed with a real printer, and the successful layout is assumed to be the same with `status-code = successful-ok (successful-ok)` followed by the printer's attribute lines.
    - Each attempt is recorded in `ipp_attempts` with its version, its exit status (None for a `CommandError`), and `stored`. `stored` is true for exactly the one attempt whose stdout became the stored IPP output, and false for every other attempt.
    - When an attempt did not answer, a Failure with `part="ipp"` and `query=<version>` records the reason, see Error Handling. Then the next version is tried, if any.
    - Storing. The three cases:
      - An attempt answered. Its complete stdout bytes are stored as the IPP output. `ipp_version` is its version. `ipp_layout_recognised` is true. A non-zero exit status is kept in `ipp_attempts`; the output is still stored.
      - No attempt answered, but at least one attempt wrote one or more bytes to stdout. The stdout of the first such attempt, in the order tried (2.0, then 1.1), is stored unchanged. `ipp_version` is None. `ipp_layout_recognised` is false.
      - No attempt wrote anything to stdout. No IPP output is stored. `ipp_version` is None. `ipp_layout_recognised` is None. Only this case is an IPP failure with no stored output.
-   - Stored IPP output counts as an IPP reply for requirement 1.6, whether its layout was recognised or not.
-   - The answered rule depends on the assumed line form. If the real `ipptool` output uses another form, both attempts are made and the 2.0 output is stored with `ipp_layout_recognised` false. No output is lost.
+   - Stored IPP output counts as an IPP reply for requirement 1.6, whether an attempt answered or not.
+   - The answered rule depends on the status-code line form. If a real printer's `ipptool` output has no such line, or a value that does not start with `successful-ok`, both attempts are made and the 2.0 output is stored with `ipp_layout_recognised` false. No output is lost.
 
    Observed on this Mac (reported by the user). When `ipptool` cannot connect, it writes nothing to stdout and one line to stderr of the form `ipptool: Unable to connect to "<host>" on port 631 - <reason>`. The failure reason stored in metadata for that attempt then ends with this stderr line. The line contains the host, which rule 6 (the given address) replaces before saving. The fake `system.run` in tests uses this form with a synthetic host for the connection-failure example.
 3. PJL notice and confirmation (1.2). Print the notice. If `--yes` is not given, ask. Only `y` or `yes`, without regard to case, means yes. Anything else, including end of input, means no.
@@ -366,10 +367,10 @@ Order of work:
    then reads the reply, then closes.
    - One connection per query keeps each reply separate. A late byte of one reply cannot end up stored as part of the next. The lessons file records that two STATUS replies differed and that the cause is not known. Separate connections make no claim about that cause. This choice is listed under Open points.
    - If a connection cannot be made, a Failure is recorded for the PJL part and the remaining PJL queries are skipped, because the port is not reachable.
-5. If no IPP output was stored and no PJL reply was received, print the message and exit with status 1 without saving (1.6). Stored IPP output with an unrecognised layout counts as received.
-6. Build the Profile. The model comes from the IPP output: the MFG and MDL values of the `printer-device-id` line, joined by a space; otherwise the `printer-make-and-model` value; otherwise none. Both are read from attribute lines in the assumed form, so when `ipp_layout_recognised` is false, no model is read from IPP and the model is none. The capture date is today's UTC date. PJL replies are not parsed here.
-7. If `--output` is not given, the path is `fakeprinter/profiles/<profile_file_name(model)>`. Check it exists as in step 1.
-8. Redact with the address, `getpass.getuser()` and `str(Path.home())`, print each removal, warn if the PAGECOUNT reply does not contain exactly one number, save, print the path, print the reminder (2.3, 2.4, 6.4).
+5. If no IPP output was stored and no PJL reply was received, print the message and exit with status 1 without saving (1.6). Stored IPP output counts as received, also the stored output of an attempt that did not answer (`ipp_layout_recognised` false).
+6. Build the Profile. The model comes from the IPP output: the MFG and MDL values of the `printer-device-id` line, joined by a space; otherwise the `printer-make-and-model` value; otherwise none. Both are read from attribute lines in the assumed form, only in the output of the attempt that answered. When no attempt answered, no model is read, and the model is none. The capture date is today's UTC date. PJL replies are not parsed here.
+7. Redact with the address, `getpass.getuser()` and `str(Path.home())`. If `--output` is not given, the path is `fakeprinter/profiles/<profile_file_name(redacted model)>`, built from the model after redaction. Check it exists as in step 1. Nothing is printed about the removals yet, so when this path exists the output is the same as before redaction moved into this step: the "File exists" message and no `Removed ...` lines.
+8. Print each removal, warn if the PAGECOUNT reply does not contain exactly one number, save, print the path, print the reminder (2.3, 2.4, 6.4).
 
 End of a PJL reply (1.3). The Capture_Tool reads with a socket timeout and stops at the first of these:
 
@@ -378,8 +379,15 @@ End of a PJL reply (1.3). The Capture_Tool reads with a socket timeout and stops
 - At least one byte has been received, no form feed has been seen, and no more bytes arrive for `idle` seconds (default 2). This covers printers that do not follow the convention.
 - No byte has arrived within `first_byte` seconds (default 5). The query has no reply.
 - `total` seconds (default 15) have passed since the query was sent.
+- A connection error, such as a reset by the peer.
 
-Every byte received before the stop is stored unchanged. Zero bytes means no reply. Then the key is not stored and a Failure is recorded with reason `no reply within <first_byte> seconds`. The four timeouts are parameters of the capture function, so tests use short values.
+Every byte received before the stop is stored unchanged, also when a connection error stopped reading. Zero bytes means no reply. Then the key is not stored and a Failure is recorded. The reason is:
+
+- `connection error: <OS error text>` when sending the query failed, or reading stopped with a connection error. `<OS error text>` is made the same way as for the connect failure.
+- `the printer closed the connection without sending a reply` when reading stopped because the peer closed the connection cleanly.
+- `no reply within <first_byte> seconds` otherwise.
+
+The four timeouts are parameters of the capture function, so tests use short values.
 
 ## Data Models
 
@@ -567,6 +575,7 @@ General rules:
 - Exit status 0 means success, 1 means the work failed, 2 means invalid arguments (6.5).
 - Invalid arguments are reported by `argparse`, which prints the usage and the problem and exits with status 2. Port values are checked by an `argparse` type function, so a bad port also gives status 2.
 - Each `main` catches every exception. Without `--debug` it prints a short message and exits with status 1. With `--debug` it also prints the traceback.
+- The Capture_Tool's `main` also catches `KeyboardInterrupt` (Ctrl-C). It prints one line, `Stopped by Ctrl-C.`, and exits with status 1, without a traceback, also with `--debug`. When Ctrl-C comes at the PJL prompt, an empty line ends the prompt line first, as for end of input.
 - Values in `<angle brackets>` below are filled in at run time. All other text is exact and is tested.
 
 ### Fake_Printer messages
@@ -596,16 +605,18 @@ The Profile is loaded and checked before the server binds, so no profile error h
 | Situation | Stream | Exact text | Exit |
 |---|---|---|---|
 | IPP start | stdout | `Querying <address> over IPP with ipptool.` | |
-| IPP attempt did not answer, printed once per such attempt | stdout | `IPP <version>: no attribute lines (<reason>).` | |
+| IPP attempt did not answer, printed once per such attempt | stdout | `IPP <version>: no successful reply (<reason>).` | |
 | IPP result: an attempt answered | stdout | `IPP <version>: received <n> bytes (ipptool exit status <status>).` | |
-| IPP result: output stored, layout not recognised | stdout | `IPP: stored <n> bytes, but no line matched the expected attribute layout. Check the profile by hand.` | |
+| IPP result: output stored, no attempt answered | stdout | `IPP: no version got a successful reply. Stored the IPP <version> output (<n> bytes). Check the profile by hand.` `<version>` is the version of the stored attempt. | |
 | IPP result: no output | stdout | `IPP: no output from ipptool. No IPP data was stored.` | |
 | PJL notice | stdout | `Next: send read-only PJL queries (INFO ID, INFO STATUS twice, INFO PAGECOUNT) to <address> port <port>.` then `A printer that does not understand PJL may print the query text on paper.` | |
 | Prompt | stdout | `Send the PJL queries? [y/N] ` | |
 | `--yes` given | stdout | `Sending the PJL queries (--yes was given).` | |
 | Declined | stdout | `PJL queries skipped.` | |
 | Reply | stdout | `PJL INFO ID: received <n> bytes.` The two STATUS lines are labelled `PJL INFO STATUS 1:` and `PJL INFO STATUS 2:`. | |
-| No reply | stdout | `PJL <query label>: no reply (no reply within <seconds> seconds).` | |
+| No reply, no byte in time and no close or connection error | stdout | `PJL <query label>: no reply (no reply within <seconds> seconds).` | |
+| No reply, the peer closed without sending a byte | stdout | `PJL <query label>: no reply (the printer closed the connection without sending a reply).` | |
+| No reply, a connection error (reset or failed send) before any byte | stdout | `PJL <query label>: no reply (connection error: <OS error text>).` | |
 | Cannot connect | stdout | `PJL: cannot connect to <address> port <port> (<OS error text>). Skipping the PJL queries.` | |
 | Nothing received | stderr | `The printer did not answer over IPP or PJL. No profile was saved.` | 1 |
 | Value removed | stdout | `Removed <value as a JSON string> from <where>.` | |
@@ -615,16 +626,20 @@ The Profile is loaded and checked before the server binds, so no profile error h
 | Save failed | stderr | `Cannot save profile <path>: <OS error text>.` | 1 |
 | Saved | stdout | `Saved profile: <path>` | |
 | Reminder | stdout | `Read the profile before you commit it. Make sure it contains nothing that identifies your printer or your network.` | 0 |
+| Ctrl-C | stderr | `Stopped by Ctrl-C.` | 1 |
 | Unexpected error | stderr | `Error: <message>` then `Run again with --debug to see the details.` | 1 |
 
 Failure reasons stored in metadata use the same words as the printed reasons, and are redacted before saving:
 
-- `ipptool exited with status <status> and printed no attribute lines: <last stderr line>`. Used when the attempt wrote something to stdout. When stderr has no non-empty line, the text ends after `lines`.
+- `ipptool exited with status <status> and the printer replied with status-code <value>: <last stderr line>`. Used when stdout has a status-code line and no value starts with `successful-ok`. `<value>` is the first value of the first status-code line. When stderr has no non-empty line, the text ends after `<value>`.
+- `ipptool exited with status <status> and printed no status-code line: <last stderr line>`. Used when the attempt wrote something to stdout but no status-code line. When stderr has no non-empty line, the text ends after `line`.
 - `ipptool exited with status <status> and printed nothing on standard output: <last stderr line>`. Used when the attempt wrote nothing to stdout. When stderr has no non-empty line, the text ends after `output`.
 - `<CommandError message>`
 - `the person declined the PJL queries`
 - `cannot connect: <OS error text>`
 - `no reply within <seconds> seconds`
+- `the printer closed the connection without sending a reply`
+- `connection error: <OS error text>`. Used when a PJL query got zero bytes and reading or sending stopped with a connection error, such as a reset.
 
 A Profile with an unusable PAGECOUNT reply is still saved, with the warning above, so the person can look at what the printer sent. The Fake_Printer refuses it at load time (5.4).
 
@@ -683,17 +698,22 @@ with FakePrinter(profile, port=0) as fake:
 - `tests/test_server.py`: Properties 2, 3, 4, 5, 6 (server part). Example for 4.5: connection A stays open while connection B sends a query and gets its reply, then A sends a query and gets its reply. Example for `stop()` with an open connection: no job stored, and the open connection is closed.
 - `tests/test_capture.py`: Property 9. Examples for 1.1:
   - ipptool is called first with `-V 2.0` and the expected argument list, and `-V 1.1` is tried only when 2.0 did not answer.
-  - Output with attribute lines and a non-zero exit status is stored and the status recorded.
-  - Exit status 0 with no attribute lines counts as not answered.
-  - 2.0 writes output with no attribute line and 1.1 answers: the 1.1 output is stored, `ipp_version` is `"1.1"`, `ipp_layout_recognised` is true, and only the 1.1 attempt has `stored` true.
-  - Both attempts write output with no attribute line: the 2.0 output is stored, `ipp_version` is null, `ipp_layout_recognised` is false, only the 2.0 attempt has `stored` true, no model is read from IPP, and the `IPP: stored <n> bytes, ...` message is printed.
+  - A reply with `status-code = successful-ok` and a non-zero exit status is stored and the status recorded.
+  - Exit status 0 with no status-code line counts as not answered. The reason is `ipptool exited with status 0 and printed no status-code line`, and 1.1 is tried.
+  - 2.0 writes output with no status-code line and 1.1 answers: the 1.1 output is stored, `ipp_version` is `"1.1"`, `ipp_layout_recognised` is true, and only the 1.1 attempt has `stored` true.
+  - Both attempts write output with no status-code line: the 2.0 output is stored, `ipp_version` is null, `ipp_layout_recognised` is false, only the 2.0 attempt has `stored` true, no model is read, and the `IPP: no version got a successful reply. Stored the IPP 2.0 output (<n> bytes). Check the profile by hand.` message is printed.
+  - Examples in the real output shape. The rejected 2.0 output is the `ipptool -tv` output the user got from a local stand-in IPP server, verbatim: the request echo with attribute lines, then `status-code = server-error-version-not-supported`. The successful output is built in the same shape with `status-code = successful-ok (successful-ok)` and synthetic printer attribute lines. The echoed `printer-uri` host is removed by rule 2 in each example.
+    - Rejected 2.0, then successful 1.1: 1.1 is tried and its output is stored, `ipp_version` is `"1.1"`, `ipp_layout_recognised` is true, the model is read from the 1.1 output, and the 2.0 reason is `ipptool exited with status 1 and the printer replied with status-code server-error-version-not-supported`.
+    - Both rejected (2.0 with `server-error-version-not-supported`, 1.1 with `client-error-bad-request`): the 2.0 output is stored, `ipp_version` is null, `ipp_layout_recognised` is false, no model is read, each reason names its status-code value, and the `IPP: no version got a successful reply. ...` message is printed.
+    - Successful 2.0: only 2.0 is tried, its output is stored, `ipp_version` is `"2.0"`, `ipp_layout_recognised` is true, and the model is read.
   - Neither attempt writes stdout: no IPP output is stored, `ipp_layout_recognised` is null, both attempts are recorded as Failures, and the `IPP: no output from ipptool. ...` message is printed. The fake `system.run` returns empty stdout and the stderr line `ipptool: Unable to connect to "<host>" on port 631 - <synthetic reason>`. `<host>` is the address given to the capture, which is the host a test Fake_Printer on port 0 is bound to, so the PJL replies still make a Profile be saved. The saved failure reasons contain the placeholder instead of the host.
   - Then examples for 1.2 (no connection before yes; no connection after no or end of input; `--pjl-port` used), 1.5 (IPP failure, PJL connect failure, declined), 1.6, 2.3, 2.4, 3.1, 3.2 (no query sent when `--output` exists), 6.4. Capture timeouts in tests are short values passed to the capture function.
 - `tests/test_cli.py`: 6.1, 6.2 (run `fakeprinter.__main__.main(["--port", "0", "--profile", tmp])` in a thread, read the printed port, connect to it), 6.3 messages including the missing Default_Profile message, compared against `default_profile_path()` resolved to an absolute path, 6.5 (invalid arguments give 2; port in use gives 1, using the port of a running in-process Fake_Printer; an injected internal error prints a traceback only with `--debug`).
 
 ### What these tests cannot show
 
-- That the real Brother DCP-1610W answers as the Capture_Tool expects, that the ipptool URI is right, that `ipptool -V` sets the IPP version, that the real output uses the assumed attribute line form, and that the redaction lists fit its replies. Only the real capture by the person shows that.
+- That the real Brother DCP-1610W answers as the Capture_Tool expects, that the ipptool URI is right, that `ipptool -V` sets the IPP version, that the real output has the status-code line and the attribute line form seen from the stand-in server, and that the redaction lists fit its replies. Only the real capture by the person shows that.
+- That a successful reply looks like the successful examples. Only a rejected reply was seen from the stand-in server. The successful examples are built from that shape with `status-code = successful-ok (successful-ok)`, so the answered rule is tested only against that assumed form.
 - Criterion 3.5 stays unmet until the person runs the capture and reviews the Profile.
 
 ## Decisions and open points
@@ -720,10 +740,22 @@ The user accepted all 14 points below. Points marked "to check at the real captu
 ### New open points
 
 1. `ipptool -V` sets the IPP version when the test file has no `VERSION` line. To check at the real capture.
-2. "IPP answered" depends on the attribute line form `<name> (<type>) = <value>` assumed in accepted point 3. IPP output is now stored even when no line has that form, with `ipp_layout_recognised` false. The assumption can only affect whether `-V 1.1` is tried, which version is recorded, redaction rule 1, and the model name. It cannot lose data. The real capture must still check the form.
+2. "IPP answered" depends on the status-code line `<spaces>status-code = <value> (<value>)`, and redaction rule 1 and the model name depend on the attribute line form `<name> (<type>) = <value>` assumed in accepted point 3. Both forms are confirmed with real `ipptool` output from a local stand-in IPP server that rejected `-V 2.0`, not yet with a real printer (see step 2). IPP output is stored even when no attempt answered, with `ipp_layout_recognised` false. The forms can only affect whether `-V 1.1` is tried, which version is recorded, redaction rule 1, and the model name. They cannot lose data. The real capture must still check them.
 3. The user name is matched as a whole token, not as any substring, so that a short user name does not remove parts of unrelated words. If the user name appears inside an MFG, MDL or CMD value, it stays, because requirement 2.2 protects those values, except inside the value of a listed IPP attribute, which rule 1 replaces.
 4. Resolved. The requirements now list the home directory path and the user name as Identifying_Values, in the glossary and in criterion 2.1.
 5. The full test suite should finish in under 30 seconds on this Mac with `.venv/bin/python`. This is a target, not a measurement. It will be measured during implementation.
+
+### Accepted as coded
+
+The user accepted these details of the Capture_Tool as they are coded.
+
+1. The request file `fakeprinter/get-printer-attributes.test` sends these operation attributes: `attributes-charset` `utf-8`, `attributes-natural-language` `en`, `printer-uri` `$uri` (the URI given to `ipptool`), and `requested-attributes` `all`.
+2. When the `printer-device-id` value has only `MFG` or only `MDL`, that one value is the model.
+3. With `--debug`, the "Unexpected error" message leaves out the line `Run again with --debug to see the details.`
+4. End of input at the PJL prompt prints an empty line, which ends the prompt line.
+5. The second line of the "File exists" message prints `<path>` literally: `Use --overwrite to replace it, or --output <path> to choose another path.`
+6. The PJL Failures for "declined" and "cannot connect" have `query` null, because they apply to the whole PJL part.
+7. A `Removed ...` line can contain the placeholder when the removed text contains one, for example `Removed "<removed>/synthetic" from IPP output.`
 
 ### Known limits
 

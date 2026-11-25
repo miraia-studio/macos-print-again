@@ -44,7 +44,7 @@ class Profile:
     captured: str             # UTC date, YYYY-MM-DD
     failures: list[Failure]
     ipp_version: str | None   # the IPP version that answered, or None
-    ipp_layout_recognised: bool | None  # True: answered; False: output stored without a recognised line; None: no output
+    ipp_layout_recognised: bool | None  # True: answered; False: output stored, no attempt answered; None: no output
     ipp_attempts: list[IppAttempt]
     ipp_output: bytes | None  # None when no attempt wrote stdout; never empty bytes
     pjl_id: bytes | None

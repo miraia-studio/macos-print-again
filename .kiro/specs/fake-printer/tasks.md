@@ -103,39 +103,39 @@ Rules for every task:
   - [x] 4.6 Run the tests
     - Run `.venv/bin/python -m unittest tests.test_redact -v`, then `.venv/bin/python -m unittest -v`. Show both commands and their output.
 
-- [ ] 5. The Capture_Tool
-  - [ ] 5.1 Create `fakeprinter/get-printer-attributes.test`
+- [x] 5. The Capture_Tool
+  - [x] 5.1 Create `fakeprinter/get-printer-attributes.test`
     - A `get-printer-attributes` request with `requested-attributes all` and `STATUS successful-ok`, without `EXPECT` lines and without a `VERSION` line, as described in design.md. Write it from the description in design.md; do not copy the macOS file.
     - _Requirements: 1.1, 1.4_
-  - [ ] 5.2 Implement the command line and the file-exists check in `fakeprinter/capture.py`
+  - [x] 5.2 Implement the command line and the file-exists check in `fakeprinter/capture.py`
     - `argparse` with `<address>`, `--pjl-port` (default 9100, 1 to 65535, checked by a type function), `--yes`, `--output`, `--overwrite`, `--debug`. Address rejected with exit status 2 when empty, starting with `-`, or containing whitespace, `/`, `@`, `?` or `#`.
     - When `--output` names an existing file and `--overwrite` is not given, print the "File exists" message from design.md and exit with status 1 before any query.
     - `main` catches every exception: short message and status 1, traceback only with `--debug`. Add `if __name__ == "__main__":` so `python3 -m fakeprinter.capture` works.
     - _Requirements: 3.2, 6.4, 6.5_
-  - [ ] 5.3 Implement the IPP part
+  - [x] 5.3 Implement the IPP part
     - Call `system.run` through the module attribute with the argument list from design.md, `-V 2.0` first and `-V 1.1` only when 2.0 did not answer, `timeout=30`. Bracket the host when it contains `:`. The request file path comes from `__file__`.
     - Apply the "answered" rule, record every attempt in `ipp_attempts`, record Failures with the exact reason texts, and implement the three storing cases.
     - Read the model from the `printer-device-id` MFG and MDL values, otherwise `printer-make-and-model`, otherwise None.
     - Print the exact IPP messages from the Capture_Tool table.
     - _Requirements: 1.1, 1.4, 1.5_
-  - [ ] 5.4 Implement the PJL part
+  - [x] 5.4 Implement the PJL part
     - Print the notice. Ask with the exact prompt unless `--yes` is given. Only `y` or `yes`, any case, means yes. End of input means no. On no, record the failure `the person declined the PJL queries` and send nothing.
     - Send `INFO ID`, `INFO STATUS`, `INFO STATUS`, `INFO PAGECOUNT`, each on its own connection, with the exact bytes from design.md. Never send anything else.
     - Implement the reply end rule. `settle`, `idle`, `first_byte` and `total` are parameters of the capture function with defaults 0.5, 2, 5 and 15 seconds.
     - Store each reply unchanged. Record a Failure for no reply. On a connect failure, record it and skip the remaining PJL queries.
     - Print the exact PJL messages from the Capture_Tool table.
     - _Requirements: 1.2, 1.3, 1.4, 1.5_
-  - [ ] 5.5 Implement profile building, redaction and saving
+  - [x] 5.5 Implement profile building, redaction and saving
     - When nothing was received over IPP or PJL, print the message and exit with status 1 without saving.
     - Build the Profile with today's UTC date. Choose the path from `--output` or `profile_file_name(model)` and check it exists as in 5.2.
     - Redact with the address, `getpass.getuser()` and `str(Path.home())`. Print each removal or `No identifying values were found.` Print the PAGECOUNT warning when needed. Save, print `Saved profile: <path>`, then print the reminder.
     - _Requirements: 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 6.4, 6.5_
-  - [ ] 5.6 Write the IPP example tests in `tests/test_capture.py`
+  - [x] 5.6 Write the IPP example tests in `tests/test_capture.py`
     - Patch `resurrect.system.run`, `getpass.getuser` and `Path.home`. Write to a temporary directory through `--output`, or with the profiles directory patched to a temporary directory. Never write into `fakeprinter/profiles/`.
     - Add a small in-test TCP listener on localhost port 0 that answers with synthetic replies, for the PJL part. The Fake_Printer does not exist yet.
     - Cover every IPP example listed for `tests/test_capture.py` in design.md: argument list and version order; non-zero exit with attribute lines; exit 0 without attribute lines; 2.0 unrecognised and 1.1 answered; both unrecognised; neither writes stdout, with the `Unable to connect` stderr line and a synthetic host that is replaced by the placeholder in the saved reasons.
     - _Requirements: 1.1, 1.5, 2.1, 2.2_
-  - [ ] 5.7 Write the remaining Capture_Tool example tests in `tests/test_capture.py`
+  - [x] 5.7 Write the remaining Capture_Tool example tests in `tests/test_capture.py`
     - 1.2: no connection before yes; no connection after no or end of input (patch `builtins.input` to raise `EOFError`); `--pjl-port` is used.
     - 1.3 and 1.4: the exact bytes sent on each connection; both STATUS replies stored in order, also when identical; the form feed settle rule, the idle rule and the first-byte rule, with short timeouts.
     - 1.5: IPP failure, PJL connect failure, declined. 1.6: nothing received gives status 1 and no file.

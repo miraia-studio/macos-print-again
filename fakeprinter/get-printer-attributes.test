@@ -1,0 +1,19 @@
+# Get-Printer-Attributes request used by the capture tool.
+#
+# Asks the printer for all of its attributes. There are no EXPECT lines,
+# so a printer that lacks some attribute still counts as having answered.
+# There is no VERSION line; the capture tool sets the IPP version with -V.
+#
+# Usage: ipptool -tv -V 2.0 -T 10 ipp://<host>/ipp/print get-printer-attributes.test
+{
+	NAME "Get printer attributes"
+	OPERATION Get-Printer-Attributes
+
+	GROUP operation-attributes-tag
+	ATTR charset attributes-charset utf-8
+	ATTR naturalLanguage attributes-natural-language en
+	ATTR uri printer-uri $uri
+	ATTR keyword requested-attributes all
+
+	STATUS successful-ok
+}

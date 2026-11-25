@@ -188,14 +188,17 @@ def _mac_item(draw, doc):
 
 @st.composite
 def _serial_item(draw, doc):
+    # The check records where the value starts, not the value text: a short
+    # value can also occur inside the key, as "s" does in "sERN".
     key = _random_case(draw, draw(st.sampled_from(_SERIAL_KEYS)))
-    key += draw(st.sampled_from([":", "="]))
+    separator = draw(st.sampled_from([":", "="]))
     form = draw(st.sampled_from(["unquoted", "quoted", "quoted without end"]))
     if form == "unquoted":
         value = draw(st.text(alphabet=_LOWER + "ABCXYZ" + _DIGITS + "._-/+",
                              min_size=1, max_size=10))
-        line = draw(_left()) + key + value + draw(_right(_SERIAL_END))
-        return line, [("exact", value)]
+        left = draw(_left())
+        line = left + key + separator + value + draw(_right(_SERIAL_END))
+        return line, [("serial", (len(left), key, separator, "", form))]
     quote = draw(st.sampled_from(["\"", "'"]))
     other = "'" if quote == "\"" else "\""
     value = draw(
@@ -205,11 +208,13 @@ def _serial_item(draw, doc):
     )
     if form == "quoted":
         right = draw(_right(_TOKEN_END, key_direct=True))
-        line = draw(_left()) + key + quote + value + quote + right
+        left = draw(_left())
+        line = left + key + separator + quote + value + quote + right
     else:
         # Without a closing quote the value runs to the line end.
-        line = draw(_left()) + key + quote + value
-    return line, [("exact", value)]
+        left = draw(_left())
+        line = left + key + separator + quote + value
+    return line, [("serial", (len(left), key, separator, quote, form))]
 
 
 @st.composite
@@ -359,6 +364,28 @@ def _remaining(line: str, kind: str, needle: str) -> list:
     return found
 
 
+# What may follow a serial value that rule 5 replaced, by form of the value.
+_SERIAL_VALUE_END = {
+    "unquoted": r"(?=[\"';\s]|\Z)",
+    "quoted without end": r"\Z",
+}
+
+
+def _serial_replaced(line: str, needle: tuple) -> bool:
+    """True if the serial value at its place in line is exactly one
+    placeholder. needle is (start, key, separator, quote, form), where start
+    is the index of the key. The text before the key is never changed. The
+    key may have become the placeholder when it equals the user name."""
+    start, key, separator, quote, form = needle
+    if line.endswith("\r"):
+        line = line[:-1]
+    end = _SERIAL_VALUE_END.get(form, re.escape(quote))
+    pattern = re.compile(
+        "(?:" + re.escape(key) + "|" + re.escape(PLACEHOLDER) + ")"
+        + re.escape(separator + quote) + re.escape(PLACEHOLDER) + end)
+    return pattern.match(line, start) is not None
+
+
 class RedactionRemovesAndIsIdempotentPropertyTest(unittest.TestCase):
     # Feature: fake-printer, Property 10: Redaction removes every Identifying_Value and is idempotent
     # Validates: Requirements 2.1, 2.2
@@ -378,7 +405,14 @@ class RedactionRemovesAndIsIdempotentPropertyTest(unittest.TestCase):
         endings=["\r\n", "\r\n\x0c"],
         address="synth-host.example", user="synthuser", home="/synthetic/home/synthuser",
         ipp=False,
-        checks=[(0, "exact", "Q 9"), (1, "exact", "a;b\"c")],
+        checks=[(0, "serial", (0, "SERIAL-NUMBER", "=", "\"", "quoted")),
+                (1, "serial", (0, "sn", "=", "'", "quoted"))],
+    ))
+    # A one-character serial value that also occurs in the key.
+    @example(doc=_Doc(
+        lines=["sERN:s"], endings=[""],
+        address="2001:db8::0", user="a", home="/Users/a", ipp=False,
+        checks=[(0, "serial", (0, "sERN", ":", "", "unquoted"))],
     ))
     # A user name equal to a device ID key, and one equal to the placeholder word.
     @example(doc=_Doc(
@@ -409,7 +443,7 @@ class RedactionRemovesAndIsIdempotentPropertyTest(unittest.TestCase):
     @example(doc=_Doc(
         lines=["SN:Q123"], endings=[""],
         address="198.51.100.7", user="sn", home="/Users/sn", ipp=False,
-        checks=[(0, "exact", "Q123"), (0, "user", "sn")],
+        checks=[(0, "serial", (0, "SN", ":", "", "unquoted")), (0, "user", "sn")],
     ))
     @example(doc=_Doc(
         lines=["ipp://192.0.2.5/ipp/print"], endings=[""],
@@ -436,6 +470,10 @@ class RedactionRemovesAndIsIdempotentPropertyTest(unittest.TestCase):
                 match = _IPP_RESULT_LINE.fullmatch(line.rstrip("\r"))
                 self.assertIsNotNone(match, repr(line))
                 self.assertEqual(match.group("v"), PLACEHOLDER, repr(line))
+            elif kind == "serial":
+                self.assertTrue(_serial_replaced(line, needle),
+                                f"serial value after {needle[1]!r} at index "
+                                f"{needle[0]} is not {PLACEHOLDER!r} in {line!r}")
             else:
                 self.assertEqual(_remaining(line, kind, needle), [],
                                  f"{kind} {needle!r} remains in {line!r}")
