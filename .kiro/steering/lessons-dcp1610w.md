@@ -26,6 +26,18 @@ Source: `fakeprinter/profiles/brother-dcp-1610w.json`, captured from the real pr
 - **PJL INFO STATUS, asked twice.** Both times `CODE=40000`, `DISPLAY="Sleep"`, `ONLINE=TRUE`.
 - **PJL INFO PAGECOUNT.** The reply has the form `PAGECOUNT=195`.
 
+## What was verified on 26 November 2026 (real printer, macOS 26.5.2, Apple M4)
+
+These facts correct earlier assumptions. Each one was observed, not inferred.
+
+- **The vendor still offers a working driver.** Brother's download page for this model and macOS 26 has two items. "Full Software Package" 1.0.0 (29 September 2026) is listed first and recommended; its files were inspected and it holds a setup assistant, a scan tool and a USB bridge, and no printer driver. "Printer Driver" 1.5.0 (21 January 2022), further down under "Drivers", holds the real driver. The 22 November session never tried it.
+- **The vendor driver prints.** Installed by the person, added as a new queue at `lpd://<address>/`, it printed a one-page test: page counter 195 to 196, text and frame on the paper. Its filter is built for Intel only and ran through Rosetta without errors. It rendered at 300 dpi.
+- **The open-source driver prints too.** `brlaser` built from source for Apple silicon, installed under its own file names next to the existing files, printed the same test page at 600 dpi, and printed from an ordinary application's File > Print.
+- **What the owner actually suffered.** In October the recommended package was installed. It added no printer driver, macOS used its generic PCL driver, and applications printed blank pages with no error. Printing worked only from the vendor's own app.
+- **A driver name can contain spaces.** macOS lists the vendor driver as `Library/Printers/PPDs/Contents/Resources/Brother DCP-1610W series CUPS.gz`. `lpinfo -m` prints "name description" on one line, so the name cannot be split at the first space. `lpinfo -l -m` prints the name on its own line; use that.
+- **A not-ready printer makes every driver look broken.** With the cover not fully closed the printer answered `CODE=40021`, `DISPLAY="Cover is Open"`, `ONLINE=FALSE`, twice. It accepted two jobs and printed nothing; the counter stayed at 195. Closing the cover was not enough: it kept answering the same until it was switched off and on. Never send a test page to a printer that says twice it is not ready.
+- **Words matter for a non-expert.** "Pages printed 195 → 195" was read as "195 pages will be printed". The number is the printer's lifetime page counter and must be labelled so.
+
 ## Dead ends that cost hours
 
 1. **Sending PCL text or standard PCL raster.** The printer accepts the data, feeds a page, and prints nothing. No error is reported. A blank page from a host-based printer means "wrong language", not "broken printer".
