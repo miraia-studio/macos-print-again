@@ -2,77 +2,91 @@
 
 ## What it is
 
-`resurrect` is an open-source project that makes obsolete printers print again on macOS when the vendor no longer ships a working driver. It reuses existing open-source drivers.
+`resurrect` makes old printers print again on macOS when the vendor offers no working driver. It reuses existing open-source drivers. The maintainers build one macOS installer package per driver and publish it on a website, with one page per printer model.
 
 ## Who it is for
 
-Two people:
+One person: a non-technical owner of an old printer who has a new Mac and connects the printer for the first time. Printing fails without an error: macOS picked a generic driver, pages come out blank, and the vendor's recommended download holds no printer driver. This person never opens Terminal.
 
-- A volunteer who owns an unsupported printer and uses Kiro. They install the resurrect Power. Kiro finds, builds, installs and checks a driver. The volunteer chooses the printer, approves installs, and says what is on the paper. The run ends with a solution file and a redacted profile, ready to send for review.
-- A non-technical printer owner. They use a website with a list of reviewed solutions and an owner app that applies a reviewed solution file without an AI. This is the next feature after the Power.
+Their path:
 
-## What the Power does
+1. They search for "<model> does not print on Mac" and land on the page for their model.
+2. They download one installer package and open it.
+3. They add the printer in Printers & Scanners. macOS picks the installed driver by itself.
+4. They print.
 
-Kiro, guided by the Power, does these steps:
+## Rules of the product
 
-1. **Identify** – query the printer over IPP and PJL with the capture tool. Do not rely on a device ID being present.
-2. **Route** – decide which path applies:
-   - driverless (AirPrint / IPP Everywhere): no driver needed, say so and stop;
-   - standard language (PCL, PostScript): use a generic PPD that macOS ships;
-   - an open-source driver is named for the model or its language by one of the listed driver sources: use it;
-   - unknown: save a fingerprint and stop with a clear message.
-3. **Fetch, build and install** – show the source URL and fetch only after a yes, fetch the driver at a pinned commit, build it without `sudo`, show every `sudo` and queue command and run it only after a yes. Offer exact undo commands for everything installed.
-4. **Verify** – one test page after a yes, page counter before and after, and the person's answer. Success needs both.
-5. **Hand over** – write the solution file and the redacted profile, show them in full, and print where to send them. Nothing is uploaded. A maintainer reviews every submission.
+- Only the maintainers build and publish installers. The website never hosts a file that somebody else built. Other people can only ask for a model and, later, rate.
+- Drivers come only from a short list of open-source projects that the maintainers keep. We never redistribute a vendor's own driver.
+- An installer package has no scripts. It only places files: one filter program under a name of its own, printer settings files (PPD), and the driver's licence with a note that names the source, the commit and every installed path. Exact package rules are in `tech.md`.
+- The installer never touches files it did not install, including a vendor's settings file.
+- No status labels or badges per model. Each model page carries one plain sentence of fact:
+  - a model printed on paper by a maintainer: "Printed on paper with macOS 26 on <date>.";
+  - every other model: "Nobody has reported a print with this model yet. It is on the list of the driver's authors."
+  Star ratings replace this sentence later.
+- Every model page shows:
+  - the exact name to expect in the "Use" field, and how to choose it by hand if macOS picked something else;
+  - the "Open Anyway" steps for an unsigned package, with the exact button names;
+  - the source archive of the pinned commit, hosted next to the installer, and a link to the upstream commit;
+  - that the package supports macOS 13 and later and that only macOS 26 was tested.
+- macOS support: 13 and later. Only macOS 26 is tested.
 
-## Scope for the hackathon (deadline 4 December 2026)
+## What this repository builds, in build order
 
-In scope:
-- A fake printer and a capture tool (feature 1).
-- The volunteer Power, with general knowledge only (feature 2).
-- A solution file format: the recipe format plus the check result, exact enough for a program without an AI to apply it.
-- Three checks: the Brother DCP-1610W from zero in an empty workspace; `ippeveprinter`, where the answer is "no driver needed"; an unknown printer, where the answer is to stop.
-- The website and the owner app (feature 3), after the Power is done.
+Each feature has a spec in `.kiro/specs/<feature>/`. Every spec includes automated tests of the text the tool prints.
 
-Out of scope:
-- Linux and Windows.
-- Scanning.
-- Writing new printer drivers. We reuse existing open-source drivers and credit them.
-- Automatic upload of submissions.
+### 1. installer-builder
 
-## Features, in build order
+A program that takes a recipe for one open-source driver (source URL, pinned commit, licence, how to build, models) and produces one installer package for all models the driver lists that the package can serve, plus a source archive and a data file with the facts a web page needs. First recipe: brlaser. Run as `python3 -m resurrect.builder`.
 
-Every spec includes automated tests of the text the tool prints.
+### 2. website
 
-### 1. fake-printer
-**Covers:** TCP listener on configurable port (default 9100) that responds to PJL queries (`@PJL INFO ID`, `@PJL INFO STATUS`, `@PJL INFO PAGECOUNT`) and captures print jobs. Command to capture profiles: with user permission, send read-only identity queries (IPP via `ipptool` and PJL via raw socket) to one real printer at a time, save both replies as a profile file for use in tests.  
-**Does not cover:** IPP protocol responses (fake printer only speaks PJL). No print jobs sent to real printers. Test replay of IPP responses happens through the system wrapper.  
-**Depends on:** Nothing.  
-**Command to run:** `python3 -m fakeprinter --port 9100` starts the listener. `python3 -m fakeprinter.capture <address>` queries one real printer and saves profile.
+Static pages generated from the builder's data file and the recipe's reports: one page per model with the download and the steps. Built to a local folder first and viewed in a browser. Published to GitHub Pages, with the package and the source archive in a GitHub Release, only when the human says so. Run as `python3 -m resurrect.site`.
 
-### 2. volunteer-power
-**Covers:** A Kiro Power in `power/` (Agent Plugins format) with general rules and a list of driver sources, a hand-written MCP server over stdio with read-only tools, the approval and undo rules, the solution file and the redacted profile. An optional custom agent, outside the Power, with `ask` rules for `sudo`, `lp` and `lpadmin`. The three checks.  
-**Does not cover:** The website, the owner app, a command-line tool, driver knowledge for any single printer.  
-**Depends on:** `fake-printer`.  
-**How to run:** install the Power in Kiro from the local `power/` folder and ask Kiro for help with a printer.
+### 3. power
 
-### 3. solutions-website-and-owner-app
-**Covers:** A website that lists reviewed solution files, and an owner app that applies a reviewed solution file without an AI.  
-**Does not cover:** Making new solutions; that is the volunteer's job with the Power.  
-**Depends on:** `volunteer-power` (the solution file format and reviewed solution files).  
-**How to run:** to be decided in its spec.
+A Kiro power with one skill that packages the builder, so a Kiro user can build an installer for another open-source driver on their own Mac. The power ships no recipes. Nothing such a user builds goes onto the website. Checked by Kiro writing a splix recipe in an empty workspace from the skill alone, compared with the maintainers' splix recipe. Automatic checks only, nothing printed.
 
-## Product experience
+### Earlier work
 
-- For the volunteer, Kiro says in plain words what each step is doing and what it found.
-- When a run stops, it says why and what the person can do next.
-- A blank page is explained, not just reported: the likely causes are named from general rules.
-- The non-technical owner never needs Terminal knowledge beyond what the owner app asks for.
+- `fake-printer` is finished test tooling. Its spec and code do not change. Its capture tool (`python3 -m fakeprinter.capture`) is used unchanged to read printer status and the page counter in the real check.
+- `volunteer-power` is superseded by this direction. Its requirements file is kept for history.
+
+## Scope until 4 December 2026
+
+In:
+- The builder with the brlaser recipe, checked on the real Brother DCP-1610W. The human installs the package and says what is on the paper.
+- The website, generated locally, then published.
+- The power, checked with splix.
+
+Minimum for a submission: the builder, the real check, the local site and publishing. The hackathon needs a public GitHub repository with an open-source licence and a working URL. The splix recipe and the power are not part of the minimum and do not wait for the real check or publishing.
+
+Later: star ratings with login, a "request my model" button, signing the package with an Apple Developer ID, printing from an iPhone, building splix with JBIG.
+
+Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishing installers built by anyone other than the maintainers.
+
+## The real check
+
+- The human's existing print queues stay. Only queues the human names may be removed, and the human removes them.
+- Before a page is sent, the printer must say it is ready in both of two status queries.
+- Read the page counter before the job is sent, and again only after the job has left the queue. Wait up to about three minutes for the rise.
+- Success needs both a page counter rise and the human's answer about the paper.
+- Record whether macOS filled "Use" with our driver by itself or the human chose it by hand.
+- The package checked on paper is the very file that is published: same SHA-256, no rebuild in between.
+- The developer's Mac is not a clean Mac: vendor files and years of printer history remain. The report lists what was removed before the check and never calls the state clean.
+
+## Open points, decided by the human
+
+- The licence for our own code.
+- The GitHub repository and its name.
+
+Both are needed before the build that goes to the real check, because the final package identifier comes from the repository. If they are missing when that build is due, remind the human and do not build with the placeholder.
 
 ## Honest description of the origin
 
-The first printer was fixed in a long manual session on 22 November 2026 by installing the existing `brlaser` driver with a PPD that forces 600 DPI. Nobody reverse-engineered the Brother format in that session; `brlaser` (by Peter De Wachter, GPLv2) already supported the printer. This product automates the path that session found. Never describe it as reverse engineering.
+The first printer was fixed in a long manual session on 22 November 2026 by installing the existing `brlaser` driver with a PPD that forces 600 DPI. Nobody reverse-engineered the Brother format; `brlaser` (by Peter De Wachter, GPLv2) already supported the printer. This product packages existing open-source drivers. Never describe it as reverse engineering.
 
 ## Definition of done
 
-A feature is done when its automated tests pass and, for anything that touches a real printer, the human has confirmed the result. For volunteer-power, the Brother check counts only if it starts from an empty workspace and ends with a page counter rise and the human's confirmation.
+A feature is done when its automated tests pass and, for anything that touches a real printer, the human has confirmed the result. For the installer-builder, the real check counts only with a page counter rise and the human's confirmation, on the same file that is published.

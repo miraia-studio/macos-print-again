@@ -1,3 +1,5 @@
+> Superseded on 28 November 2026 by the new direction in `.kiro/steering/product.md`. Kept for history; do not build from it.
+
 # Requirements Document
 
 ## Introduction

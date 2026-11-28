@@ -3,47 +3,80 @@
 ## Stack
 
 - Python 3.9+ (the version macOS provides with the Xcode Command Line Tools).
-- Standard library only for all shipped code, including the Power's MCP server. No pip dependencies outside the tests.
-- Tests: `.venv/bin/python -m unittest`. Tests must not need a real printer, network access, or `sudo`. The MCP server is tested by starting it and talking to it over stdio.
-- Test environment: create it with `/usr/bin/python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-dev.txt`.
-- Property-based tests: the `hypothesis` library, as a test-only dependency listed in `requirements-dev.txt`. Use it for parsing, routing and file formats, where inputs vary widely: device ID strings, PJL replies, IPP attributes, solution files. Shipped code must still run without it.
-- Solution files and profiles: JSON files (the standard library has no YAML parser).
+- Standard library only for all shipped code: the builder, the site generator, and the copy of the builder inside the power. No pip dependencies outside the tests.
+- Tests: `.venv/bin/python -m unittest`. Tests must not need a real printer, network access, or `sudo`. Tests that need a local tool (for example `clang` or `pkgbuild`) are skipped with a clear reason when it is missing.
+- Test environment: `/usr/bin/python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-dev.txt`.
+- Property-based tests: `hypothesis`, test-only, listed in `requirements-dev.txt`. Use it where inputs vary widely: recipe files, PPD lines, model names, page file names, HTML escaping.
+- Recipes, reports and the data file: JSON (the standard library has no YAML parser).
 
-## The Power
+## External commands
 
-- Format: Agent Plugins 1.0.0, as described in https://kiro.dev/docs/powers/create/ and https://agent-plugins.org/specification. A `plugin.json` manifest, `skills/<name>/SKILL.md`, and an `mcp.json`. Nothing else is a portable component.
-- Every path the Power uses stays inside `power/`. The MCP server is started with a `./` relative command or a bare executable name. It gets `PLUGIN_ROOT` and `PLUGIN_DATA` from Kiro.
-- The MCP server speaks JSON-RPC over stdio, written by hand.
-- MCP tools are read-only. Anything that changes the machine (fetch, build, `sudo`, `lpadmin`, `lp`) is a shell command the agent shows and runs only after the person says yes.
-- A Power cannot ship permission rules. Approval rules are written as instructions in the Power. The optional custom agent, kept outside the Power, adds `ask` rules for `sudo`, `lp` and `lpadmin` as extra protection.
-- Reused code has one source of truth outside `power/`. A copy inside `power/` must be checked by a test that fails when the copy differs from the source.
+Every external command run by our code goes through `resurrect/system.py`, so tests can replace it with a fake. No shell: argument lists only.
 
-## macOS printing commands the code and the agent use
+Commands the builder uses: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil`, `shasum` or the `hashlib` module.
 
-- `lpstat`, `lpinfo`, `lpadmin`, `lp`, `cancel` – CUPS queue management.
-- `ipptool` – IPP queries, including `printer-device-id`.
-- `ippfind` – network printer discovery (present at `/usr/bin/ippfind`; use `-T seconds` to limit the browse time).
-- A raw TCP socket to port 9100 for PJL queries (`@PJL INFO ID`, `@PJL INFO STATUS`, `@PJL INFO PAGECOUNT`).
+Commands used only in the real check, shown to the human first: `lpstat`, `lpinfo -l -m`, `pkgutil --forget`, `rm`, `lp`. Use `lpinfo -l -m`, not `lpinfo -m`: a driver name can contain spaces.
 
-Every external command run by our code goes through one small wrapper module so tests can replace it with a fake.
+## Recipes
 
-Discovery output contains identifying values: `lpinfo -v` lists a UUID and a MAC address. Pass any discovery output through the redaction code before saving it to a file. Showing it in the conversation is allowed.
+A recipe describes one open-source driver: source URL, pinned 40-character commit, licence, credit, build steps as argument lists, where the settings files come from, rules that exclude settings files, and hand-written settings files. The exact format is fixed in the installer-builder design.
 
-## Install locations on macOS
+- A new driver is a new recipe, not new code. If the format cannot express a driver, change the format in the installer-builder spec first.
+- Driver source is fetched at build time into the cache and checked out at the pinned commit. Never copy driver source into this repository or into the power.
+- Default cache: `$HOME/Library/Caches/resurrect-builder`, overridable with `--cache`. Never read or write `$HOME/Library/Caches/resurrect`; it holds earlier manual work.
+- Ask before fetching. Show the source URL first.
 
-- CUPS filters: `/usr/libexec/cups/filter/` (owner `root:wheel`, mode 755).
-- PPD files: `/Library/Printers/PPDs/Contents/Resources/`.
+## The package
 
-Both need `sudo`. The agent shows the exact command and asks before running anything with `sudo`. For everything it installs, it also offers the exact command to remove it.
+- Built with `pkgbuild`, one component per destination folder, each with that folder as `--install-location` (not `/`). The component information given with `--info` has `overwrite-permissions="false"`.
+- Joined with `productbuild`, starting from the distribution file that `productbuild --synthesize` writes, with a minimum of macOS 13.0 added. The builder checks that `hostArchitectures` includes `arm64` and that `require-scripts="false"`.
+- No scripts of any kind. The builder checks the expanded package for scripts and fails if there are any.
+- Installed files, all owned by `root:wheel`:
+  - the filter in `/usr/libexec/cups/filter/`, under its own name that contains `resurrect` and differs from the upstream name, mode 755;
+  - settings files in `/Library/Printers/PPDs/Contents/Resources/` as `Resurrect-<driver>-<model>.ppd.gz`, mode 644;
+  - the driver's licence and `SOURCE.txt` in `/Library/Printers/Resurrect/<driver>/`, mode 644. `SOURCE.txt` names the source URL, the commit and every installed path, so a person can remove the driver by hand.
+- The filter is universal (`arm64` and `x86_64`), with a deployment target (`minos`) of 11.0 for both halves, and links only against libraries under `/usr/lib/` and `/System/`.
+- Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final identifier is based on the GitHub account and is set before the build that goes to the real check. It never changes after that build.
+- The package is unsigned for now. Signing is later.
+- `._` entries in the payload are reported, not treated as an error (see the installer lessons file).
 
-## Third-party drivers
+## Settings files (PPD)
 
-- Never copy driver source code into this repository or into the Power. Fetch it at install time into a cache directory, after the person says yes, and pin the commit in the solution file.
-- Credit every driver a reviewed solution uses in the README. `brlaser` is GPLv2.
+- Generated or upstream settings files keep every line, except the program name in `*cupsFilter` and the `*NickName`.
+- `*NickName` is `<Manufacturer> <ModelName> (Resurrect)`. The manufacturer is added only when `*ModelName` does not already start with it.
+- Hand-written settings files live in `recipes/<id>/ppd/` and are added beside the generated ones, never in place of them. A hand-written file carries the values the printer announces over Bonjour: `ty` in `*ModelName`, `product` in `*Product`, and `usb_MFG` and `usb_MDL` in `*1284DeviceID`. Which of these macOS matches on is not known (see the installer lessons file).
+- Each settings file is checked with `cupstestppd -W filters`.
+- Output is gzipped with a fixed modification time, so the same input gives the same bytes.
+
+## The data file
+
+The builder writes `data.json` next to the package. It holds every fact the website needs: driver, source, commit, licence, package and archive names with SHA-256, installed paths with modes, models with their "Use" name and identity lines, excluded models with reasons, and the macOS and builder versions. The exact format is fixed in the installer-builder design. The website reads only this file and `recipes/<id>/reports.json`.
+
+## The website
+
+- Static HTML and CSS, no JavaScript. Every value from a data file is escaped.
+- Generated into `build/site/`. Viewed locally with `python3 -m http.server -d build/site`.
+- Published to GitHub Pages, with the package and the source archive in a GitHub Release, only after the human says so. The agent shows each `git push`, `gh` and Pages command and runs it only after a yes.
+- `reports.json` holds only facts the human confirmed. The agent never writes a report the human did not give.
+
+## The power
+
+- Format: Agent Plugins 1.0.0, as in the official Power Builder (`power-builder` in https://github.com/kirodotdev/powers).
+- `power/plugin.json` with `$schema` `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json` and only these fields: `$schema`, `name`, `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`.
+- One skill: `power/skills/<name>/SKILL.md` with frontmatter `name` (equal to the folder name) and `description` (starts with a verb, contains "Use when"). The builder copy goes in `power/skills/<name>/scripts/`.
+- No MCP server.
+- Size limits for code the power copies: each script under 500 lines, SKILL.md 400 to 800 lines, the skill folder under 2 MB. Builder modules must stay within these limits.
+- No path outside `power/` is referenced from inside it.
+- The copy in `power/` has one source of truth outside it. A test fails when the copy differs from the source.
+- No driver-specific answers in the power: a test checks the power against a ban list of driver-specific words, values and model names.
+- The power's skill tells the agent to ask before fetching source and before any `sudo` command, and never to use vendor drivers.
 
 ## Things that are not allowed in code
 
 - No hardcoded IP addresses, user names, or absolute paths from the developer's machine. The printer address is always an argument or a discovered value.
-- MCP tools make no network calls other than to the printer.
-- The agent may search the web for a driver, starting from the short list of general driver sources written in the Power. It fetches driver source only from the source URL it showed the person.
-- No printer-specific answers in the Power: no driver name, model name, resolution or build option for one printer. A test checks the Power against a ban list.
+- No network calls in tests.
+- No `sudo` in the builder. Building and packaging run as the normal user.
+
+## Credits
+
+Credit every driver a published package uses in the README. `brlaser` is by Peter De Wachter, GPLv2. `splix` is by Aurelien Croc with contributions from Till Kamppeter, GPLv2, upstream https://github.com/OpenPrinting/splix.
