@@ -24,6 +24,11 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** Everything was owned by `root:wheel`, the filter with mode 755, the rest 644.
 - **Observed.** Right after the install, `lpinfo -m` listed the new settings files.
 - **Observed.** The receipts of that test package are `resurrect-printers.brlaser.filter`, `resurrect-printers.brlaser.ppds` and `resurrect-printers.brlaser.docs`. Its note is at `/Library/Printers/Resurrect/brlaser/SOURCE.txt`. This package is still installed until the real check removes it.
+- **Observed.** In the built component, `PackageInfo` still had `overwrite-permissions="false"`, so `pkgbuild --info` with a template works.
+- **Observed.** The components were built with `--ownership recommended`, and the Bom listed every entry as 0/0.
+- **Observed.** `ppdc` found its include files without any `-I`.
+- **Observed.** `installer -volinfo -pkg <file>` prints the volumes a package can be installed on, without installing anything.
+- **Observed.** The Mac also has `/usr/libexec/cups/filter/rastertobrlaser-resurrect`, without a version, from earlier manual work. One of the human's working queues uses it. No package of ours may replace it.
 - **Observed.** The distribution file that `productbuild` wrote by itself already had `hostArchitectures="x86_64,arm64"` and `require-scripts="false"`.
 
 ## Folder permissions
@@ -40,6 +45,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** Files on this Mac carry the extended attribute `com.apple.provenance`, which cannot be removed.
 - **Observed.** `pkgbuild` then adds a `._<name>` entry beside each file in the payload.
 - **Observed.** `COPYFILE_DISABLE=1` on `pkgbuild` together with `xattr -c` on the staging folder did not remove the `._` entries.
+- **Observed.** The Bom lists the `._` entries, each with size 0.
 - **Observed.** After the install there was no `._` file on disk.
 
 ## Universal filter build (brlaser)

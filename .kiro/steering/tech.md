@@ -22,7 +22,7 @@ Commands used only in the real check, shown to the human first: `lpstat`, `lpinf
 A recipe describes one open-source driver: source URL, pinned 40-character commit, licence, credit, build steps as argument lists, where the settings files come from, rules that exclude settings files, and hand-written settings files. The exact format is fixed in the installer-builder design.
 
 - A new driver is a new recipe, not new code. If the format cannot express a driver, change the format in the installer-builder spec first.
-- Driver source is fetched at build time into the cache and checked out at the pinned commit. Never copy driver source into this repository or into the power.
+- Driver source is cloned at build time into the cache without a checkout. The builder makes the source archive of the pinned commit with `git archive` and builds from that archive, unpacked in a work folder. Never copy driver source into this repository or into the power.
 - Default cache: `$HOME/Library/Caches/resurrect-builder`, overridable with `--cache`. Never read or write `$HOME/Library/Caches/resurrect`; it holds earlier manual work.
 - Ask before fetching. Show the source URL first.
 
@@ -32,7 +32,7 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
 - Joined with `productbuild`, starting from the distribution file that `productbuild --synthesize` writes, with a minimum of macOS 13.0 added. The builder checks that `hostArchitectures` includes `arm64` and that `require-scripts="false"`.
 - No scripts of any kind. The builder checks the expanded package for scripts and fails if there are any.
 - Installed files, all owned by `root:wheel`:
-  - the filter in `/usr/libexec/cups/filter/`, under its own name that contains `resurrect` and differs from the upstream name, mode 755;
+  - the filter in `/usr/libexec/cups/filter/`, as `<base>-<package version>`, where the base contains `resurrect` and differs from the upstream name, mode 755. The version in the name means a package never replaces a filter of another version, ours or anybody's (a file `rastertobrlaser-resurrect` without a version exists on the developer's Mac and is in use);
   - settings files in `/Library/Printers/PPDs/Contents/Resources/` as `Resurrect-<driver>-<model>.ppd.gz`, mode 644;
   - the driver's licence and `SOURCE.txt` in `/Library/Printers/Resurrect/<driver>/`, mode 644. `SOURCE.txt` names the source URL, the commit and every installed path, so a person can remove the driver by hand.
 - The filter is universal (`arm64` and `x86_64`), with a deployment target (`minos`) of 11.0 for both halves, and links only against libraries under `/usr/lib/` and `/System/`.
@@ -42,7 +42,7 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
 
 ## Settings files (PPD)
 
-- Generated or upstream settings files keep every line, except the program name in `*cupsFilter` and the `*NickName`.
+- Generated or upstream settings files keep every line, except the program name in `*cupsFilter` and `*cupsFilter2` and the `*NickName`.
 - `*NickName` is `<Manufacturer> <ModelName> (Resurrect)`. The manufacturer is added only when `*ModelName` does not already start with it.
 - Hand-written settings files live in `recipes/<id>/ppd/` and are added beside the generated ones, never in place of them. A hand-written file carries the values the printer announces over Bonjour: `ty` in `*ModelName`, `product` in `*Product`, and `usb_MFG` and `usb_MDL` in `*1284DeviceID`. Which of these macOS matches on is not known (see the installer lessons file).
 - Each settings file is checked with `cupstestppd -W filters`.
