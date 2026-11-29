@@ -23,7 +23,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - brlaser's `COPYING` and a source note in a new folder `/Library/Printers/Resurrect/brlaser/`. The note names the source URL, the commit and every installed path.
 - **Observed.** Everything was owned by `root:wheel`, the filter with mode 755, the rest 644.
 - **Observed.** Right after the install, `lpinfo -m` listed the new settings files.
-- **Observed.** The receipts of that test package are `resurrect-printers.brlaser.filter`, `resurrect-printers.brlaser.ppds` and `resurrect-printers.brlaser.docs`. Its note is at `/Library/Printers/Resurrect/brlaser/SOURCE.txt`. This package is still installed until the real check removes it.
+- **Observed.** The receipts of that test package are `resurrect-printers.brlaser.filter`, `resurrect-printers.brlaser.ppds` and `resurrect-printers.brlaser.docs`. Its note is at `/Library/Printers/Resurrect/brlaser/SOURCE.txt`. The human removed this package, its files and receipts, before the real check (website task 13.3).
 - **Observed.** In the built component, `PackageInfo` still had `overwrite-permissions="false"`, so `pkgbuild --info` with a template works.
 - **Observed.** The components were built with `--ownership recommended`, and the Bom listed every entry as 0/0.
 - **Observed.** `ppdc` found its include files without any `-I`.
@@ -38,6 +38,17 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - `<allowed-os-versions><os-version min="99.0"/>` directly under `installer-gui-script`: nothing;
   - the same with `min="13.0"`: `/` and `/System/Volumes/Update/mnt1`.
   So both placements removed the volumes with `min="99.0"` and kept them with `min="13.0"`. With the `volume-check` placement, `productbuild` wrote `minSpecVersion="2"` in the `Distribution`, where the other cases had `minSpecVersion="1"`. The mounted disk images under `/Volumes/` were not listed in any case. What Installer.app shows for either placement was not seen.
+
+## Installer windows (website task 13.5, package SHA-256 880ec2a5...d1b9)
+
+- **Observed** (macOS 26, British English, so "Bin" where a US English Mac says "Trash"):
+  - Double-click: "\"resurrect-brlaser-6.2.8.pkg\" Not Opened". Text: "Apple could not verify \"resurrect-brlaser-6.2.8.pkg\" is free of malware that may harm your Mac or compromise your privacy." Buttons: Done, Move to Bin.
+  - Privacy & Security, Security: "\"resurrect-brlaser-6.2.8.pkg\" was blocked to protect your Mac." Button: Open Anyway.
+  - After Open Anyway: "Open \"resurrect-brlaser-6.2.8.pkg\"?" with three buttons, top to bottom: Move to Bin, Open Anyway, Done. Move to Bin is the blue default button.
+  - Then a Privacy & Security window: an administrator's Touch ID or password is required. Buttons: Use Password…, Cancel.
+  - Installer: Introduction, then Installation Type: Standard Install on "Macintosh HD", 433 KB, no disk choice. After Install: "Installer is trying to install new software. Touch ID or enter your password to allow this." Last page: "The installation was successful. The software was installed." Button: Close.
+  - After Close: a question whether to move the installer to the Bin. Buttons: Keep, Move to Bin.
+- **Known flaw, fix in the next package version.** The installer has no name. The first page says "Welcome to the  Installer" with a gap, and the last question says: Do you want to move the "" Installer to the Bin? The distribution file has no `<title>`. This package is kept as it is, because the file checked on paper is the file that is published.
 
 ## Folder permissions
 
