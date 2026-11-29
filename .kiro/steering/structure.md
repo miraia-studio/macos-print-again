@@ -36,6 +36,7 @@ resurrect/
 - `fakeprinter/` and `.kiro/specs/fake-printer/` do not change.
 - `.kiro/specs/volunteer-power/` is superseded and kept for history. Do not build from it.
 - Nothing generated is committed: packages, archives, `data.json` and the site live in `build/` and are published from there.
+- One exception: the `gh-pages` branch holds the generated site. Committing to it counts as publishing, so it happens only in the publishing procedure of the website spec, after the human says yes. The branch is never merged into `main`.
 - `power/` holds only general knowledge and the builder copy. No recipes, no profiles, no lessons files, no fake printer.
 - Synthetic test inputs (profiles, settings files, a tiny driver) live only under `tests/`.
 - A new printer driver is a new recipe folder, not new code.
