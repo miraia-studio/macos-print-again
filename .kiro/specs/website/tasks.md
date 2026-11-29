@@ -116,7 +116,7 @@ Rules for every task:
     - **Property 10, Property 11, Property 12** (command-line part)
     - **Validates: Requirements 1.13, 6.4**
 
-- [ ] 10. The new pages, first look (a run of several tasks ends after 10.11)
+- [x] 10. The new pages, first look (a run of several tasks ends after 10.11)
   - [x] 10.1 `texts.py`: the new Fixed_Texts, NOT_DONE reworded, SITE_NAME, SITE_LINE, the labels, INSTALL_STEPS with the comment `# Not verified on macOS 26. Confirm in the real check.`, and `format_size`. Remove HOME_INTRO, OPEN_ANYWAY_STEPS and ADD_PRINTER_STEPS. Update the existing tests in `tests/test_site_texts.py` that these changes break. No new property tests. Run the tests.
     - _Requirements: Fixed texts, 2.10, 3.2, 3.7, 3.20_
   - [x] 10.2 `pages.py`, the new `script.py` with `SEARCH_SCRIPT`, the new `STYLESHEET` as in the design's "Look", the common head with the CSP line, and the Home_Page and Model_Page outlines. `check_page` with the new script and CSP rules. `output.py` and `__main__.py` write `search.js`. Update the existing tests in `tests/test_site_pages.py`, `tests/test_site_checks.py`, `tests/test_site_main.py` and `tests/test_site_output.py` that the new outline breaks, keeping each test's purpose. Write no new tests here. Run the whole suite.
@@ -146,9 +146,9 @@ Rules for every task:
     - In `pages.py`: one helper that writes every `<a>`, as in the design's "Pages" (Links).
     - In `checks.py`: the link rule of `check_page`, with the reason texts of "Error Handling".
     - _Requirements: 2.8, 2.12, 3.9, 3.20, 3.24, 4.13, 5.3, 9.2_
-  - [ ] 10.9 After the human's development build with the updated recipe (installer-builder task 13.6), regenerate the local site as in 10.6 with `--repository https://github.com/miraia-studio/macos-print-again`, from the Data_File of that build, `build/dist/brlaser-6.2.8-format2/data.json`. If the Generator stops, the agent reports the stop and changes no check.
+  - [x] 10.9 After the human's development build with the updated recipe (installer-builder task 13.6), regenerate the local site as in 10.6 with `--repository https://github.com/miraia-studio/macos-print-again`, from the Data_File of that build, `build/dist/brlaser-6.2.8-format2/data.json`. If the Generator stops, the agent reports the stop and changes no check.
     - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6, 9.2_
-  - [ ] 10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.9, and asks again. 10.4 is done only when she says the look is right.
+  - [x] 10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.9, and asks again. 10.4 is done only when she says the look is right.
 
 - [ ] 11. Tests for the new pages (starts only after 10.4 is done)
   - [ ] 11.1 Tests in `tests/test_site_texts.py`: each Fixed_Text as a literal string equals its constant; `format_size` examples (0, 1, 1024, 1025, 1048575, 1048576, and the brlaser package size 244904 bytes, which gives "240 KB"); the property for `format_size`. Run the tests.

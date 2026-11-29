@@ -262,7 +262,7 @@ Each line below is one Fixed_Text, word for word.
 - HOME_BUILD_LINK: "How to build it yourself"
 - MODEL_BUILD_LINK: "Build this installer yourself on your own Mac"
 - FAMILIAR_HEADING: "Does this look familiar?"
-- FAMILIAR_NOTE: "These are other people's reports. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26."
+- FAMILIAR_NOTE: "These are reports from people with printers like yours. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26."
 - BUILD_HEADING: "Build the installer yourself"
 - BUILD_INTRO: "You can build the same installer on your own Mac. Everything on this site is made from public code."
 - BUILD_FOR_HEADING: "This is for you if"

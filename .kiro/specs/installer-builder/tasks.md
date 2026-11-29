@@ -134,7 +134,7 @@ Rules for every task:
     - _Requirements: 1.9_
   - [x] 12.3 The human builds from the fork herself. The Cache still holds a clone with the pdewacht origin, which stops the build (Requirement 2.3); the human moves it aside or gives another `--cache`.
 
-- [ ] 13. Maker_Fixes, the `printer` flag and Data_File format 2
+- [x] 13. Maker_Fixes, the `printer` flag and Data_File format 2
   - [x] 13.1 In `recipe.py`: the optional `maker_fixes` list and the required `printer` flag on every Exclude_Rule, with the rules and stop texts of design.md ("Recipe format"), and the `check` text with the `printer` flags and the Maker_Fixes. `recipe.py` is at 427 lines; if it would pass 500, split it and say so. Update the existing tests in `tests/test_builder_recipe.py` and the synthetic recipes these changes break. Tests: each new stop with its exact text, and the `check` text with a Maker_Fix and both `printer` values. Run the tests.
     - _Requirements: 1.2, 1.7, 1.10, 1.11, 7.5_
   - [x] 13.2 In `ppd.py`: the Maker_Fix check (step 3 of "Settings files") and the `*Manufacturer`, `*ModelName` and `*ShortNickName` rewrite (step 5), with the `printer` flag kept on each `Excluded` entry. Example tests in `tests/test_builder_ppd.py` as in design.md "Maker_Fix examples". Run the tests.
@@ -145,12 +145,12 @@ Rules for every task:
     - _Requirements: 5.6, 6.6, 6.12_
   - [x] 13.5 Change `recipes/brlaser/recipe.json` as planned in design.md: remove the `model_name_in` rule for "Brother DocuPrint P265 dw" and "Brother LJ2650DN"; give the Test Driver rule `"printer": false`; add the two `maker_fixes` entries for `fxp265d.ppd` (Fuji Xerox) and `lnj2650d.ppd` (Lenovo), each with the reason "The driver lists this printer under Brother. Its own name and maker are in the driver's NickName and device ID." Update `tests/test_recipe_brlaser.py`. Show `/usr/bin/python3 -m resurrect.builder check recipes/brlaser` and its output. Run the whole suite.
     - _Requirements: 1.9_
-  - [ ] 13.6 The development build (the human runs it). The agent shows the command and what it will do, and runs nothing itself:
+  - [x] 13.6 The development build (the human runs it). The agent shows the command and what it will do, and runs nothing itself:
     ```
     /usr/bin/python3 -m resurrect.builder build recipes/brlaser --out build/dist/brlaser-6.2.8-format2 --keep-work
     ```
     A new `--out` is needed because `build/dist/brlaser-6.2.8` exists. The pinned commit is already in the Cache, so the builder may not ask the fetch question. If it asks, the human answers it herself; no `--yes`. The human pastes the output. Expected, from design.md (not results): "Left out (2):" with the two test entries; "Fuji Xerox DocuPrint P265 dw  ->  Fuji Xerox DocuPrint P265 dw (Resurrect)" and "Lenovo LJ2650DN  ->  Lenovo LJ2650DN (Resurrect)" among the models; the development-build line. If anything differs, the agent reports the difference and does not change the expectation to match.
-  - [ ] 13.7 Read-only checks after 13.6, each shown before it runs: `check recipes/brlaser`; in `build/dist/brlaser-6.2.8-format2/data.json`, `format`, the two models' entries and the `excluded` list; in the kept work folder, the two staged files `stage/ppds/Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz` and `stage/ppds/Resurrect-brlaser-LJ2650DN.ppd.gz`, read with Python's `gzip` module without writing anything. The agent reports, for each of the two files, the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName`, `*Product` and `*1284DeviceID` lines as read. The expected `*Product` values, "(DocuPrint P265 dw)" and "(LJ2650DN)", are worked out from the pattern, not seen; report what the files hold. Do not install the package. If a check failed in the build, report it; do not change a check to make it pass.
+  - [x] 13.7 Read-only checks after 13.6, each shown before it runs: `check recipes/brlaser`; in `build/dist/brlaser-6.2.8-format2/data.json`, `format`, the two models' entries and the `excluded` list; in the kept work folder, the two staged files `stage/ppds/Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz` and `stage/ppds/Resurrect-brlaser-LJ2650DN.ppd.gz`, read with Python's `gzip` module without writing anything. The agent reports, for each of the two files, the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName`, `*Product` and `*1284DeviceID` lines as read. The expected `*Product` values, "(DocuPrint P265 dw)" and "(LJ2650DN)", are worked out from the pattern, not seen; report what the files hold. Do not install the package. If a check failed in the build, report it; do not change a check to make it pass.
     - _Requirements: 4.12, 6.12_
 
 ## Notes
