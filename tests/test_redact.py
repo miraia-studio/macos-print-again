@@ -104,7 +104,11 @@ def _homes(draw, user: str):
         st.just("/Users/" + user),
         st.just("/synthetic/home/" + user),
         st.sampled_from(list(_TOKEN_END)).map(lambda end: "/Users/" + user + end),
-        st.text(alphabet=_HOME_CHARS, min_size=1, max_size=15).map(lambda rest: "/" + rest),
+        # Known limit 5 in design.md: a home path that starts with "//" can
+        # match the "//" of "<scheme>://", and the URI host may then stay.
+        st.text(alphabet=_HOME_CHARS, min_size=1, max_size=15)
+        .filter(lambda rest: not rest.startswith("/"))
+        .map(lambda rest: "/" + rest),
     ))
 
 
@@ -217,17 +221,44 @@ def _serial_item(draw, doc):
     return line, [("serial", (len(left), key, separator, quote, form))]
 
 
+# Characters that end the userinfo of a URI, as rule 2 defines it.
+_NOT_USERINFO = re.compile(r"[/\s@?#\[\]]")
+
+
 @st.composite
 def _uri_item(draw, doc):
     scheme = _random_case(draw, draw(st.sampled_from(_URI_SCHEMES)))
-    userinfo = draw(st.sampled_from(["", "synth@", doc.user + "@"]))
+    # The userinfo may hold the user name, a password, or the home path
+    # without its first "/", which is then the second "/" of "://".
+    userinfo_kinds = ["none", "synth", "user", "user password"]
+    # Known limit 4 in design.md: a home path that does not fit in the
+    # userinfo (it has "/" or whitespace after its first "/") may stay in
+    # part or in whole after "<scheme>:/". Such a home is not inserted here.
+    if _NOT_USERINFO.search(doc.home[1:]) is None:
+        userinfo_kinds += ["home", "home password"]
+    userinfo_kind = draw(st.sampled_from(userinfo_kinds))
+    userinfo = {
+        "none": "",
+        "synth": "synth@",
+        "user": doc.user + "@",
+        "user password": doc.user + ":synth-secret@",
+        "home": doc.home[1:] + "@",
+        "home password": doc.home[1:] + ":" + doc.user + "@",
+    }[userinfo_kind]
     host = draw(st.one_of(st.just(doc.address), _ADDRESSES))
     host_text = "[" + host + "]" if ":" in host else host
     tail = draw(st.sampled_from(["", ":631", "/ipp/print", ":631/ipp/print", "/"]))
     # Without a port or path, only whitespace or the line end ends the host.
     right = draw(_right(_WHITESPACE if tail == "" else _TOKEN_END))
     line = draw(_left()) + scheme + "://" + userinfo + host_text + tail + right
-    return line, [("exact", host)]
+    checks = [("exact", host)]
+    if userinfo_kind in ("user", "user password", "home password"):
+        checks.append(("user", doc.user))
+    if userinfo_kind == "user password":
+        checks.append(("exact", "synth-secret"))
+    if userinfo_kind in ("home", "home password"):
+        checks.append(("exact", doc.home))
+    return line, checks
 
 
 @st.composite
@@ -454,6 +485,19 @@ class RedactionRemovesAndIsIdempotentPropertyTest(unittest.TestCase):
         lines=["  ssid (nameWithoutLanguage) = synth-net"], endings=[""],
         address="198.51.100.7", user="ssid", home="/Users/ssid", ipp=True,
         checks=[(0, "ipp", None), (0, "user", "ssid")],
+    ))
+    # A skipped URI match over a device ID entry does not hide a later URI.
+    @example(doc=_Doc(
+        lines=["MFG://0;ipp://192.0.2.0"], endings=[""],
+        address="a.example", user="a", home="/Users/a", ipp=False,
+        checks=[(0, "exact", "192.0.2.0")],
+    ))
+    # A home path whose first "/" is the second "/" of "://" sits in the
+    # userinfo. Rule 0a must not break "://" before rule 2 runs.
+    @example(doc=_Doc(
+        lines=["ipp://f@192.0.2.0:631"], endings=[""],
+        address="192.0.2.0", user="f", home="/f", ipp=False,
+        checks=[(0, "exact", "192.0.2.0"), (0, "exact", "/f"), (0, "user", "f")],
     ))
     def test_removes_every_inserted_value_and_is_idempotent(self, doc):
         text = doc.text()
@@ -822,6 +866,45 @@ class RedactEdgeCaseExampleTest(unittest.TestCase):
         self.assertEqual(result, "  <removed> (nameWithoutLanguage) = <removed>")
         self.assertEqual(removals, [Removal(value="synth-net", where=_WHERE),
                                     Removal(value="ssid", where=_WHERE)])
+
+    def test_uri_after_device_id_value_that_looks_like_a_uri(self):
+        # "MFG://0;ipp" looks like a URI whose host "0;ipp" overlaps the
+        # protected MFG entry. Skipping it must not use up "ipp://".
+        result, removals = redact("MFG://0;ipp://192.0.2.0", "a.example", "a",
+                                  "/Users/a", _WHERE, False)
+        self.assertEqual(result, "MFG://0;ipp://<removed>")
+        self.assertEqual(removals, [Removal(value="192.0.2.0", where=_WHERE)])
+
+    def test_home_path_in_uri_userinfo(self):
+        # Rule 0a skips "/f" at the second "/" of "ipp://". Rule 2 replaces
+        # the userinfo, "@" and host as one placeholder.
+        result, removals = redact("ipp://f@192.0.2.0:631", "192.0.2.0", "f",
+                                  "/f", _WHERE, False)
+        self.assertEqual(result, "ipp://<removed>:631")
+        self.assertEqual(removals, [Removal(value="f@192.0.2.0", where=_WHERE)])
+
+    def test_uri_userinfo_that_starts_with_home_path(self):
+        result, removals = redact("ipp://fred@192.0.2.0/ipp/print",
+                                  "192.0.2.0", "a", "/f", _WHERE, False)
+        self.assertEqual(result, "ipp://<removed>/ipp/print")
+        self.assertEqual(removals,
+                         [Removal(value="fred@192.0.2.0", where=_WHERE)])
+
+    def test_uri_userinfo_with_password(self):
+        result, removals = redact("ipp://user:secret@printer.example:631/ipp",
+                                  "192.0.2.9", "a", "/Users/a", _WHERE, False)
+        self.assertEqual(result, "ipp://<removed>:631/ipp")
+        self.assertEqual(
+            removals,
+            [Removal(value="user:secret@printer.example", where=_WHERE)])
+
+    def test_uri_userinfo_up_to_a_device_id_entry(self):
+        # The protected ";MFG:x@192.0.2.0" starts inside the rule 2 match,
+        # so the match ends before it.
+        result, removals = redact("ipp://a;MFG:x@192.0.2.0", "198.51.100.1",
+                                  "b", "/a", _WHERE, False)
+        self.assertEqual(result, "ipp://<removed>;MFG:x@192.0.2.0")
+        self.assertEqual(removals, [Removal(value="a", where=_WHERE)])
 
 
 _FAILURE_REASON = ("could not reach ipp://192.0.2.10/ipp/print using "

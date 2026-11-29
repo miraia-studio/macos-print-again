@@ -30,6 +30,14 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** `installer -volinfo -pkg <file>` prints the volumes a package can be installed on, without installing anything.
 - **Observed.** The Mac also has `/usr/libexec/cups/filter/rastertobrlaser-resurrect`, without a version, from earlier manual work. One of the human's working queues uses it. No package of ours may replace it.
 - **Observed.** The distribution file that `productbuild` wrote by itself already had `hostArchitectures="x86_64,arm64"` and `require-scripts="false"`.
+- **Observed (installer-builder task 8.2, synthetic package).** `productbuild --distribution <file> --package-path <folder> <out>.pkg` wrote a `Distribution` whose only versions were `version="2.1"` on the component `pkg-ref` elements, from `pkgbuild --version 2.1`. It had no `<product>` element. With `--version 2.1` added, the `Distribution` also had `<product version="2.1"/>`. `man productbuild` lists `--version product-version`. The builder passes `--version`.
+- **Observed (installer-builder task 8.3, synthetic package, macOS 26.5.2, build 25F84).** Five synthetic packages were made with the builder's `package.py`, each with a different `allowed-os-versions` element added to the distribution file before `productbuild --distribution`. Nothing was installed and `sudo` was not used. For each, `installer -volinfo -pkg <file>` was run as the normal user and exited 0. Volumes listed:
+  - no element (control): `/` and `/System/Volumes/Update/mnt1`;
+  - `<volume-check script="true"><allowed-os-versions><os-version min="99.0"/>` …: nothing;
+  - the same with `min="13.0"`: `/` and `/System/Volumes/Update/mnt1`;
+  - `<allowed-os-versions><os-version min="99.0"/>` directly under `installer-gui-script`: nothing;
+  - the same with `min="13.0"`: `/` and `/System/Volumes/Update/mnt1`.
+  So both placements removed the volumes with `min="99.0"` and kept them with `min="13.0"`. With the `volume-check` placement, `productbuild` wrote `minSpecVersion="2"` in the `Distribution`, where the other cases had `minSpecVersion="1"`. The mounted disk images under `/Volumes/` were not listed in any case. What Installer.app shows for either placement was not seen.
 
 ## Folder permissions
 
@@ -65,7 +73,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - 300 and 600 dpi, 600 as default;
   - one bit, not a colour device;
   - `*cupsFilter: "application/vnd.cups-raster 0 <our filter>"`;
-  - identity lines copied from how the vendor's file names the model: `*ModelName "Brother DCP-1610W series"`, `*Product "(DCP-1610W series)"`, `*1284DeviceID "MFG:Brother;MDL:DCP-1610W series"`.
+  - identity lines copied from how the vendor's file names the model: `*ModelName "Brother DCP-1610W series"`, two `*Product` lines in this order, `*Product "(Brother DCP-1610W series)"` then `*Product "(DCP-1610W series)"`, and `*1284DeviceID "MFG:Brother;MDL:DCP-1610W series"`. The first `*Product` line equals the `product` value the printer announces over Bonjour.
 - **Not known.** brlaser's generated file for "DCP-1600 series" has more paper sizes and other resolutions. It was not compared line by line with the hand-written file and was never printed with.
 - **Observed.** `cupstestppd -W filters` accepted the files on the building Mac, where the filter is not installed.
 - **Observed.** The NickName was written in two forms that day: " (Resurrect)" appended for generated files, and "Brother DCP-1610W series, ready installer (brlaser v6, Resurrect)" for the hand-written one. The builder uses one form for all; see `tech.md`.
@@ -79,7 +87,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - a third hand-made file from 26 November was moved to the same backup folder.
   Apart from ours, no settings file for this model was in the folder.
 - **Observed.** In that state the Add Printer dialog filled "Use" with our driver by itself, and the page printed.
-- **Observed.** The printer's Bonjour record says `ty` "Brother DCP-1610W series", `product` "(Brother DCP-1610W series)", `usb_MFG` "Brother" and `usb_MDL` "DCP-1610W series". Our hand-written file carried the same values in `*ModelName`, `*Product` and `*1284DeviceID`, and the dialog picked it. The printer sends no IPP device ID (see `lessons-dcp1610w.md`). brlaser's own list calls the model "DCP-1600 series".
+- **Observed.** The printer's Bonjour record says `ty` "Brother DCP-1610W series", `product` "(Brother DCP-1610W series)", `usb_MFG` "Brother" and `usb_MDL` "DCP-1610W series". Our hand-written file carried the same values in `*ModelName` and `*1284DeviceID`. Its first `*Product` line, "(Brother DCP-1610W series)", equals `product`; its second, "(DCP-1610W series)", does not. The dialog picked this file. The printer sends no IPP device ID (see `lessons-dcp1610w.md`). brlaser's own list calls the model "DCP-1600 series".
 - **Observed.** With both our generated "DCP-1600 series" file and the hand-written "Brother DCP-1610W series" file installed, the dialog picked the hand-written file.
 - **Observed.** The queue the dialog made used a dnssd address of the printer's `_pdl-datastream._tcp` service.
 - **Not known.** What macOS matched on: the name (`ty` against `*ModelName`), the product (`product` against `*Product`), or the manufacturer and model pair (`usb_MFG` and `usb_MDL` against `*1284DeviceID`). Whether it also looks at `*NickName`. Anything about the other 33 brlaser models.

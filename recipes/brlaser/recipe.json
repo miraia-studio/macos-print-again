@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "brlaser",
+  "name": "brlaser",
+  "credit": "Peter De Wachter",
+  "source": "https://github.com/pdewacht/brlaser.git",
+  "commit": "2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa",
+  "commit_url": "https://github.com/pdewacht/brlaser/commit/{commit}",
+  "package_version": "6",
+  "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
+  "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
+  "build": [
+    ["cmake", "-S", "{src}", "-B", "{work}",
+     "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64",
+     "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0",
+     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"],
+    ["make", "-C", "{work}", "-j", "{jobs}", "rastertobrlaser"]
+  ],
+  "ppds": {"kind": "ppdc", "drv": "brlaser.drv"},
+  "exclude_rules": [],
+  "hand_written": ["ppd/Brother-DCP-1610W-series.ppd"]
+}

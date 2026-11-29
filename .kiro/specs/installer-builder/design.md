@@ -63,7 +63,7 @@ In the power, the copy keeps the same layout under `scripts/` (`scripts/resurrec
   "commit": "2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa",
   "commit_url": "https://github.com/pdewacht/brlaser/commit/{commit}",
   "package_version": "6",
-  "licence": {"spdx": "GPL-2.0", "file": "COPYING"},
+  "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
   "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
   "build": [
     ["cmake", "-S", "{src}", "-B", "{work}",
@@ -91,7 +91,7 @@ Fields, all required:
 | `commit` | 40 lowercase hexadecimal characters |
 | `commit_url` | `https://` URL containing `{commit}`; the website links to it |
 | `package_version` | whole numbers separated by dots |
-| `licence.spdx` | non-empty text; for brlaser it starts as `GPL-2.0` (from `tech.md`) and is confirmed from the source files after the first real fetch |
+| `licence.spdx` | non-empty text; for brlaser it is `GPL-2.0-or-later`, confirmed from the source file headers |
 | `licence.file` | relative path in `{src}` |
 | `filter.built` | relative path in `{work}`; its file name is the upstream program name |
 | `filter.install_base` | a file name containing `resurrect`, different from the upstream program name |
@@ -178,25 +178,19 @@ pkgbuild --root <root> --install-location <location> --identifier <prefix>.<id>.
 productbuild --synthesize --package <filter.pkg> --package <ppds.pkg> --package <docs.pkg> <work>/distribution.xml
 ```
 
-`package.py` parses `distribution.xml` with `xml.etree.ElementTree`, adds the minimum macOS element, writes it back, and runs:
+`package.py` parses `distribution.xml` with `xml.etree.ElementTree`, adds the minimum macOS element directly under `installer-gui-script`, writes it back, and runs:
 
 ```
-productbuild --distribution <work>/distribution.xml --package-path <work>/components <tmp-out>/resurrect-<id>-<version>.pkg
+productbuild --distribution <work>/distribution.xml --package-path <work>/components --version <package_version> <tmp-out>/resurrect-<id>-<version>.pkg
 ```
 
-**Unverified: where the minimum macOS element sits.** Apple's Distribution XML reference puts `allowed-os-versions` inside `volume-check`, whose `script` attribute is required; with `require-scripts="false"` that attribute must be the literal `true`:
+The minimum macOS element, with no `volume-check` around it:
 
 ```xml
-<volume-check script="true">
-  <allowed-os-versions><os-version min="13.0"/></allowed-os-versions>
-</volume-check>
+<allowed-os-versions><os-version min="13.0"/></allowed-os-versions>
 ```
 
-Other projects put `allowed-os-versions` directly under `installer-gui-script`. Before `package.py` adds the element, a separate task tries both placements on a synthetic package with `min="99.0"` and runs `installer -volinfo -pkg <file>`: the placement that makes the current volume disappear from the list is the one that works. It records the result in the installer lessons file, and an integration test repeats the check (see Testing).
-
-If neither placement can be shown to work without `sudo` and without installing, the first version leaves the element out: `package.py` adds nothing, the minimum check in `pkgcheck.py` is not made, Requirements 5.7 and the minimum part of 5.8 are removed from requirements.md, and the human is told. The website then says "macOS 13 and later" in words only.
-
-**Unverified: the package version on the joined Package.** Whether `productbuild` needs `--version` is checked in the same task; a test reads the version back.
+Both this placement and one inside `<volume-check script="true">` worked with `installer -volinfo -pkg`; the human chose this one (installer-builder task 8.3 in the installer lessons file). A distribution file that already has `allowed-os-versions` is a stop. `--version` is passed because without it the `Distribution` has no `<product version>` (task 8.2 in the lessons file).
 
 `SOURCE.txt` is plain text:
 
@@ -204,7 +198,7 @@ If neither placement can be shown to work without `sudo` and without installing,
 Driver: brlaser
 Source: https://github.com/pdewacht/brlaser.git
 Commit: 2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa
-Licence: GPL-2.0 (COPYING)
+Licence: GPL-2.0-or-later (COPYING)
 Package version: 6
 Source archive: brlaser-2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa.tar.gz SHA-256 <hex>
 Package identifiers: <prefix>.brlaser.filter <prefix>.brlaser.ppds <prefix>.brlaser.docs
@@ -227,7 +221,7 @@ and Resurrect-brlaser-*.ppd.gz files that this version does not list.
 2. Components: stop if any path in `expanded` is named `Scripts`, or a component `PackageInfo` has a `<scripts>` element with children. Each `PackageInfo` must have `install-location` as staged and `overwrite-permissions="false"`.
 3. Distribution, the file `expanded/Distribution`, which is what `productbuild` actually wrote:
    - `options/@hostArchitectures` contains `arm64`; `options/@require-scripts` is `false`; `options/@allow-external-scripts` is absent or `false`;
-   - the minimum macOS element is present with `min="13.0"`, in the placement chosen above;
+   - `allowed-os-versions/os-version` directly under the root, once, with `min="13.0"`;
    - no `script` element; no `search` with `type="script"`; no `onConclusionScript` attribute;
    - the attributes that may hold a script (`script`, `enabled`, `selected`, `visible`, `active`, `enable_anywhere`, `enable_currentUserHome`, `enable_localSystem`) are absent or exactly `true` or `false`.
 4. `lsbom -p fmug <component>/Bom`. Folders (mode `40…`) are skipped. Entries whose last part starts with `._` are counted and skipped. Every other entry must have uid 0, gid 0, and the mode from the staging table.
@@ -244,7 +238,7 @@ and Resurrect-brlaser-*.ppd.gz files that this version does not list.
   "development_build": true,
   "driver": {"id": "brlaser", "name": "brlaser", "credit": "Peter De Wachter",
              "source": "...", "commit": "...", "commit_url": "...",
-             "licence": {"spdx": "GPL-2.0", "file": "COPYING"}},
+             "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"}},
   "package": {"file": "resurrect-brlaser-6.pkg", "sha256": "...", "size": 0,
               "version": "6", "identifier_prefix": "invalid.resurrect",
               "identifiers": ["invalid.resurrect.brlaser.filter", "..."]},
@@ -253,7 +247,7 @@ and Resurrect-brlaser-*.ppd.gz files that this version does not list.
   "models": [{"model_name": "Brother DCP-1610W series", "manufacturer": "Brother",
               "use_name": "Brother DCP-1610W series (Resurrect)",
               "settings_file": "Resurrect-brlaser-DCP-1610W-series.ppd.gz",
-              "product": "(DCP-1610W series)", "device_id": "MFG:Brother;MDL:DCP-1610W series",
+              "product": "(Brother DCP-1610W series)", "device_id": "MFG:Brother;MDL:DCP-1610W series",
               "hand_written": true}],
   "excluded": [{"model_name": "...", "source_file": "...", "reason": "..."}],
   "built_with": {"macos": "26.5.2", "builder": "1"}
@@ -281,12 +275,12 @@ The `check` text, on stdout, exit 0:
 Recipe brlaser is valid.
   Source: https://github.com/pdewacht/brlaser.git
   Commit: 2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa
-  Licence: GPL-2.0 (COPYING)
+  Licence: GPL-2.0-or-later (COPYING)
   Package version: 6
   Filter: rastertobrlaser, installed as rastertobrlaser-resurrect-6
   Build steps:
-    1. cmake -S {src} -B {work} ...
-    2. make -C {work} -j {jobs} rastertobrlaser
+    1. cmake -S '{src}' -B '{work}' '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    2. make -C '{work}' -j '{jobs}' rastertobrlaser
   Settings files: made by ppdc from brlaser.drv
   Exclude rules: none
   Hand-written settings files: ppd/Brother-DCP-1610W-series.ppd

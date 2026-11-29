@@ -13,12 +13,17 @@ from __future__ import annotations
 # - every placeholder in the text. A match may contain a whole placeholder,
 #   but it may not start or end inside one.
 #
-# A match that overlaps a protected span is skipped, with two exceptions: a
-# home path match (rule 0a) whose last character is the boundary character
-# of a protected span is shortened by that character, and rule 1 ignores
+# A match that overlaps a protected span is skipped, with three exceptions:
+# a home path match (rule 0a) whose last character is the boundary character
+# of a protected span is shortened by that character; a rule 2 match ends
+# before the first protected span that starts inside it; and rule 1 ignores
 # protected spans. The value of a listed IPP attribute is free text set by
 # the owner, not a device ID, so rule 1 replaces it whole. Every protected
 # span that a rule 1 replacement overlaps is dropped.
+#
+# Rule 0a skips a match that starts at the second "/" of "<scheme>://".
+# Rule 2 replaces the userinfo, its "@" and the host there as one
+# placeholder, so a home path or user name in the userinfo goes with it.
 #
 # The rules run in this order: 0a home path, 1 IPP attribute values (IPP
 # output only), 2 URI hosts, 3 UUIDs, 4 MAC addresses, 5 keyed serial
@@ -93,11 +98,20 @@ IPP_ADDRESS_ATTRIBUTES = frozenset((
 
 _IPP_NAME_PARTS = ("ssid", "serial", "uuid")
 
-# Rule 2: the host of "<scheme>://[userinfo@]<host>[:port]".
+# A URI scheme, shared by rule 0a and rule 2.
+_SCHEME = r"[A-Za-z][A-Za-z0-9+.\-]*"
+
+# Rule 0a: text that ends in "<scheme>:/". A home path match that starts
+# right after it starts at the second "/" of "<scheme>://".
+_SCHEME_SLASH_END = re.compile(_SCHEME + r":/\Z")
+
+# Rule 2: the userinfo with its "@", when present, and the host of
+# "<scheme>://[userinfo@]<host>[:port]", replaced together. The userinfo can
+# hold a user name or a password.
 _URI_HOST = re.compile(
-    r"[A-Za-z][A-Za-z0-9+.\-]*://"
-    r"(?:[^/\s@?#\[\]]*@)?"
-    r"(?P<v>\[[^\]\s/]*\]|[^/:\[\]@?#\s]+)"
+    _SCHEME + r"://"
+    r"(?P<v>(?:[^/\s@?#\[\]]*@)?"
+    r"(?:\[[^\]\s/]*\]|[^/:\[\]@?#\s]+))"
 )
 
 # Rule 3: 8-4-4-4-12 hexadecimal digits.
@@ -167,6 +181,44 @@ def _acceptable(text: str, start: int, end: int,
     return True
 
 
+def _end_before_span(start: int, end: int,
+                     spans: list[tuple[int, int]]) -> int:
+    """Rule 2 only. Return the end moved back to the start of the first
+    protected span that starts inside the match, if there is one."""
+    for span_start, _span_end in spans:
+        if start < span_start < end:
+            end = span_start
+    return end
+
+
+def _not_after_scheme(match: re.Match) -> bool:
+    """Rule 0a only. False for a match that starts at the second "/" of
+    "<scheme>://". Rule 2 replaces the userinfo and host there; replacing the
+    home path would break "://" and stop rule 2."""
+    return _SCHEME_SLASH_END.search(match.string, 0, match.start()) is None
+
+
+def _uri_host_matches(text: str, spans: list[tuple[int, int]]):
+    """Rule 2 only. Yield the matches finditer would yield, except after a
+    match whose userinfo and host overlap a protected span: the search then
+    goes on at the end of the first such span, if that is before the end of
+    the match. In "MFG://0;ipp://192.0.2.0" the host "0;ipp" overlaps
+    "MFG://0", and the search goes on at ";ipp://192.0.2.0" instead of after
+    "ipp"."""
+    position = 0
+    while True:
+        match = _URI_HOST.search(text, position)
+        if match is None:
+            return
+        yield match
+        position = match.end()
+        start, end = match.span("v")
+        for span_start, span_end in spans:
+            if start < span_end and span_start < end:
+                position = min(span_end, position)
+                break
+
+
 def _apply(text: str, spans: list[tuple[int, int]], pattern: re.Pattern,
            where: str, removals: list[Removal],
            accept: Callable[[re.Match], bool] | None = None,
@@ -178,7 +230,11 @@ def _apply(text: str, spans: list[tuple[int, int]], pattern: re.Pattern,
     overlap protected spans, and every span a replacement overlaps is
     dropped."""
     chosen = []
-    for match in pattern.finditer(text):
+    if pattern is _URI_HOST:
+        matches = _uri_host_matches(text, spans)
+    else:
+        matches = pattern.finditer(text)
+    for match in matches:
         if accept is not None and not accept(match):
             continue
         if "v" in pattern.groupindex:
@@ -187,6 +243,8 @@ def _apply(text: str, spans: list[tuple[int, int]], pattern: re.Pattern,
             start, end = match.span()
         if trim:
             end = _trim_end(text, start, end, spans)
+        if pattern is _URI_HOST:
+            end = _end_before_span(start, end, spans)
         if _acceptable(text, start, end, spans, ignore_spans):
             chosen.append((start, end))
     if not chosen:
@@ -228,8 +286,10 @@ def _rules(address: str, user: str, home: str, ipp: bool) -> list[_Rule]:
     trims. Only rule 1 ignores protected spans."""
     rules: list[_Rule] = []
     # 0a. The home directory path, matched exactly. Skipped for "" and "/".
+    # A match at the second "/" of "<scheme>://" is left to rule 2.
     if home not in ("", "/"):
-        rules.append((re.compile(re.escape(home)), None, True, False))
+        rules.append((re.compile(re.escape(home)), _not_after_scheme, True,
+                      False))
     # 1. Values of listed IPP attributes. IPP output only.
     if ipp:
         rules.append((_IPP_LINE, _ipp_name_matches, False, True))

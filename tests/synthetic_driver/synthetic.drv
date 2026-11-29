@@ -1,0 +1,25 @@
+// Synthetic ppdc source for tests. Not a real printer driver.
+#include <font.defs>
+#include <media.defs>
+
+Manufacturer "Synthetic"
+Version 1.0
+Copyright "Synthetic test file."
+Filter application/vnd.cups-raster 0 synthetic-filter
+Font *
+ColorDevice No
+ColorModel Gray/Grayscale k chunky 0
+Resolution k 1 0 0 0 "600dpi/600 DPI"
+HWMargins 18 18 18 18
+*MediaSize Letter
+MediaSize A4
+
+{
+  ModelName "SyntheticModel One"
+  PCFileName "synthone.ppd"
+}
+
+{
+  ModelName "SyntheticModel Two"
+  PCFileName "synthtwo.ppd"
+}

@@ -1,0 +1,4 @@
+[
+  ["clang", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=11.0",
+   "-o", "{work}/synthetic-filter", "{src}/synthetic-filter.c"]
+]

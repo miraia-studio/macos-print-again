@@ -79,4 +79,4 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 
 ## Credits
 
-Credit every driver a published package uses in the README. `brlaser` is by Peter De Wachter, GPLv2. `splix` is by Aurelien Croc with contributions from Till Kamppeter, GPLv2, upstream https://github.com/OpenPrinting/splix.
+Credit every driver a published package uses in the README. `brlaser` is by Peter De Wachter, GPL-2.0-or-later. `splix` is by Aurelien Croc with contributions from Till Kamppeter, GPLv2, upstream https://github.com/OpenPrinting/splix.

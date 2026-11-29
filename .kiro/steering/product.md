@@ -85,7 +85,7 @@ Both are needed before the build that goes to the real check, because the final 
 
 ## Honest description of the origin
 
-The first printer was fixed in a long manual session on 22 November 2026 by installing the existing `brlaser` driver with a PPD that forces 600 DPI. Nobody reverse-engineered the Brother format; `brlaser` (by Peter De Wachter, GPLv2) already supported the printer. This product packages existing open-source drivers. Never describe it as reverse engineering.
+The first printer was fixed in a long manual session on 22 November 2026 by installing the existing `brlaser` driver with a PPD that forces 600 DPI. Nobody reverse-engineered the Brother format; `brlaser` (by Peter De Wachter, GPL-2.0-or-later) already supported the printer. This product packages existing open-source drivers. Never describe it as reverse engineering.
 
 ## Definition of done
 
