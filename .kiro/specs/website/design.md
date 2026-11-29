@@ -710,7 +710,7 @@ Who runs what:
 | Who | Commands |
 |---|---|
 | The human, in the human's own terminal or in Finder | anything with `sudo`, installing the Package, `pkgutil --forget`, `rm`, removing or adding a print queue, `lp` |
-| The agent, after showing the command and getting a yes for it | `lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `grep cupsFilter /etc/cups/ppd/<queue>.ppd`, `python3 -m fakeprinter.capture <address> --output <file in a temporary folder>` |
+| The agent, after showing the command and getting a yes for it | `lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `grep cupsFilter /etc/cups/ppd/<queue>.ppd`, `ipptool -tv -d job-id=<n> ipp://localhost/jobs/<n> /usr/share/cups/ipptool/get-job-attributes.test`, `python3 -m fakeprinter.capture <address> --output <file in a temporary folder>` |
 
 `fakeprinter.capture` asks before it sends its PJL queries; the agent does not pass `--yes` unless the human says so. Its output goes to a temporary folder, never into `fakeprinter/profiles/`.
 

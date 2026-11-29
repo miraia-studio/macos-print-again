@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "print_reports": [
+    {
+      "model_name": "Brother DCP-1610W series",
+      "date": "2026-11-30",
+      "macos": "26.5.2",
+      "package_sha256": "880ec2a5d57ebe9b8c25fc9d303ee1c61c746935eee6583d2a57d639b140d1b9",
+      "use_filled_by": "macos",
+      "job": "Brother_DCP_1610W_series-52",
+      "page_counter_before": null,
+      "page_counter_after": null,
+      "not_checked": [
+        "No status query was made before the page was sent: the printer had left the network, and the capture tool could not reach it. The page was sent while the printer was offline and printed after the printer was turned off and on.",
+        "The page counter was not read: the printer could not be reached over the network, and the counter is not something an owner reads from the printer's menu.",
+        "Job Brother_DCP_1610W-51 on another queue for this printer was a first try sent to the wrong queue. CUPS lists it as canceled by the user at 23:53 on 29 November, while the printer was unreachable. It printed nothing."
+      ],
+      "paper": "The model page of this site, printed from Chrome. The text is sharp and black, the whole page is there, and nothing is cut off or missing.",
+      "removed_before": [
+        "Two test print queues for this printer, test1__Brother_DCP_1610W_series and test2_Brother_DCP_1610W_series.",
+        "The earlier test package with the receipts resurrect-printers.brlaser.filter, resurrect-printers.brlaser.ppds and resurrect-printers.brlaser.docs, and its files."
+      ]
+    }
+  ],
+  "vendor_notes": [],
+  "removal_reports": []
+}
