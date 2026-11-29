@@ -1,6 +1,6 @@
 # resurrect
 
-`resurrect` makes old printers print again on macOS when the vendor offers no working driver. It packages existing open-source drivers as macOS installer packages. It does not write new drivers and never uses a vendor's driver.
+`resurrect` makes old printers print on macOS. It packages existing open-source drivers, built for Apple silicon and Intel, as macOS installer packages. It does not write new drivers and never uses a vendor's driver.
 
 ## The installer builder
 

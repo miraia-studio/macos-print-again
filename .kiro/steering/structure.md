@@ -14,7 +14,7 @@ resurrect/
 │   └── <id>/            one folder per driver, e.g. brlaser, splix
 │       ├── recipe.json  source, pinned commit, licence, build, settings files, exclusions
 │       ├── ppd/         hand-written settings files for this driver
-│       └── reports.json prints confirmed on paper by a maintainer
+│       └── reports.json prints on paper and vendor notes, only from the maintainer's own words
 ├── power/               the Kiro power (Agent Plugins format), general knowledge only
 │   ├── plugin.json      manifest
 │   └── skills/<name>/   SKILL.md and scripts/ with the copy of the builder

@@ -2,11 +2,13 @@
 
 ## What it is
 
-`resurrect` makes old printers print again on macOS when the vendor offers no working driver. It reuses existing open-source drivers. The maintainers build one macOS installer package per driver and publish it on a website, with one page per printer model.
+`resurrect` makes old printers print on macOS with an existing open-source driver, built for Apple silicon and Intel and installed by one package. The maintainers build one macOS installer package per driver and publish it on a website, with one page per printer model.
+
+Do not say the vendor offers no working driver. For the Brother DCP-1610W that is false. Brother's recommended download, the "Full Software Package", holds no printer driver. The real printer driver is further down the same page. It is from January 2022 and built for Intel only. Details are in the DCP-1610W lessons file.
 
 ## Who it is for
 
-One person: a non-technical owner of an old printer who has a new Mac and connects the printer for the first time. Printing fails without an error: macOS picked a generic driver, pages come out blank, and the vendor's recommended download holds no printer driver. This person never opens Terminal.
+One person: a non-technical owner of an old printer who has a new Mac and connects the printer for the first time. Printing fails without an error: macOS picked a generic driver, pages come out blank, and the vendor's recommended download holds no printer driver. The real printer driver may be further down the download page, older and built for Intel only. This person never opens Terminal.
 
 Their path:
 
@@ -29,7 +31,8 @@ Their path:
   - the exact name to expect in the "Use" field, and how to choose it by hand if macOS picked something else;
   - the "Open Anyway" steps for an unsigned package, with the exact button names;
   - the source archive of the pinned commit, hosted next to the installer, and a link to the upstream commit;
-  - that the package supports macOS 13 and later and that only macOS 26 was tested.
+  - that the package supports macOS 13 and later and that only macOS 26 was tested;
+  - what the installer does not do: it does not make the printer visible to an iPhone, and it does nothing for scanning.
 - macOS support: 13 and later. Only macOS 26 is tested.
 
 ## What this repository builds, in build order
