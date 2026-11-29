@@ -1,12 +1,12 @@
 # printagain
 
-printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website.
+printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website. The installer is not signed yet, and only macOS 26 was tested.
 
 The website is not published yet. Its address is added here when it is.
 
 This repository holds the code that builds the installers and the website. Inside the code and the packages, the project is called resurrect.
 
-`resurrect` makes old printers print on macOS. It packages existing open-source drivers, built for Apple silicon and Intel, as macOS installer packages. It does not write new drivers and never uses a vendor's driver.
+It does not write new drivers and never uses a vendor's driver.
 
 ## The installer builder
 

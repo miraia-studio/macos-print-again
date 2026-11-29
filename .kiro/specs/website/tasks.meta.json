@@ -1,0 +1,1381 @@
+{
+  "pbtResults": {
+    "5.2 Property test in `tests/test_site_checks.py`. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795948691414
+    },
+    "4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795948702283
+    },
+    "2.3 Property test in `tests/test_site_datafile.py`, at module level, because `main` does not exist yet: for any valid Data_File and any field path from the design's table, removing the field or giving it a value outside its rule makes `load_data_files` raise `Stop` with the step `data file` and a message that names the file and that field path. Exit status 1 and the printed stop line are tested in 9.6.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795948719659
+    },
+    "3.4 Property test in `tests/test_site_reports.py`, at module level: for any valid Reports_File, any entry and any key, removing the key, giving it a value outside its rule, or adding an unknown key makes `load_reports` raise `Stop` with the step `reports` and a message that names the file, the list, the position and the key. Exit status 1 and the printed stop line are tested in 9.6.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949084514
+    },
+    "3.5 Property test in `tests/test_site_privacy.py`, at module level: for any free-text field holding a synthetic example of each kind of Private_Text, `check_reports` raises `Stop` with the step `reports` and a message that names the file, the entry position, the field and the kind, and does not contain the matched text. For model names such as \"DCP-1610W\" or \"ML-2010\" and plain sentences with dates and macOS versions, `find_private` returns `None`. Exit status 1 and the printed stop line are tested in 9.6.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949107631
+    },
+    "6.4 Property test in `tests/test_site_pages.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949654144
+    },
+    "7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949714177
+    },
+    "7.4 Property test in `tests/test_site_checks.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949988048
+    },
+    "6.5 Property test in `tests/test_site_pages.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795975387728
+    },
+    "9.3 Property test in `tests/test_site_main.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795950376597
+    },
+    "9.4 Property test in `tests/test_site_main.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795950599123
+    },
+    "9.5 Property test in `tests/test_site_main.py`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795980162499
+    },
+    "11.1 Tests in `tests/test_site_texts.py`: each Fixed_Text as a literal string equals its constant; `format_size` examples (0, 1, 1024, 1025, 1048575, 1048576, and the brlaser package size 244904 bytes, which gives \"240 KB\"); the property for `format_size`. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795978625006
+    },
+    "11.7 Property test in `tests/test_site_main.py`, Property 13 as updated: the models sit in closed brand Folds with their counts. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795978700461
+    },
+    "11.25 Data_File format 2 in `tests/test_site_datafile.py`: `format` 1 stops naming `format`; a missing, empty or non-text `maker_fix_reason` and a missing or non-boolean `excluded[].printer` each stop naming the field path, with the exact reason text. Extend the Property 10 generator of 2.3 with these fields. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795979550676
+    },
+    "11.10 Tests in `tests/test_site_main.py`: `search.js` is written and equals `SEARCH_SCRIPT` byte for byte. The design's success summary lists pages only, so the test checks that `search.js` is not listed there. Property 6 (Determinism) still covers `search.js`. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795980162669
+    },
+    "11.9 Property test in `tests/test_site_texts.py` for `format_size`, if 11.1 did not already write it. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795980287595
+    },
+    "11.6 Property test in `tests/test_site_pages.py`, Property 8 as updated. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795980535496
+    },
+    "11.8 Property test in `tests/test_site_pages.py`, Property 1 as updated, with the maker-fix reason among the values. Run the tests.": {
+      "status": "passed",
+      "lastRunTimestamp": 1795981146343
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `resurrect/site/__init__.py` with `__version__ = \"1\"`, and `resurrect/site/checks.py` with `is_https(value)` (the builder's rule), `BANNED` and `find_banned(text)` as in design.md. Create `tests/site_inputs.py`: a synthetic Data_File as a dict, written with `resurrect.builder.data.dumps`, small synthetic byte strings as the Package and the Source_Archive with their real SHA-256, and a writer for a Reports_File, all in a temporary folder.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947196884
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947205591
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947345371
+      }
+    ],
+    "1.2 Tests in `tests/test_site_checks.py`: `is_https` accepts and rejects; `find_banned` on each entry and on \"needs no driver\"; each file in `resurrect/site/` is under 500 lines. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947196927
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947395455
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947548707
+      }
+    ],
+    "2.1 Implement `resurrect/site/datafile.py`: `Driver`, `load_data_files(paths, release_base)` with every rule of the design's Data_File table, field paths such as `models[2].use_name`, two files for one driver id, a development build with a Release_Base, and `check_files(driver)` for presence and SHA-256. Each stop is `Stop(\"data file\", ...)` with the reason text from \"Error Handling\".": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947196950
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947397449
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947550703
+      }
+    ],
+    "2.2 Example tests in `tests/test_site_datafile.py`: missing file, bad JSON, each bad `driver.commit`, `driver.source` and `driver.commit_url` case, same driver id twice, development build with a Release_Base, a changed Package byte, a missing Source_Archive, with exact reason texts. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947196973
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947600916
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947904700
+      }
+    ],
+    "2.3 Property test in `tests/test_site_datafile.py`, at module level, because `main` does not exist yet: for any valid Data_File and any field path from the design's table, removing the field or giving it a value outside its rule makes `load_data_files` raise `Stop` with the step `data file` and a message that names the file and that field path. Exit status 1 and the printed stop line are tested in 9.6.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947196994
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948626441
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948893061
+      }
+    ],
+    "3.1 Implement `resurrect/site/reports.py`: `load_reports(driver, recipes_dir)` with the design's field rules, unknown keys, the line for a missing file, a model not served by the package (excluded models do not count), the banned phrase in a Vendor_Note, `shown(reports, sha256)` and the lines for left-out reports.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197017
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947602464
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947905457
+      }
+    ],
+    "3.2 Implement `resurrect/site/privacy.py`: `PATTERNS` in the design's order, `find_private(text)`, and `check_reports(driver)` over the free-text fields only. The stop names file, list, position, field and kind, never the matched text.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197039
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947603920
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948578146
+      }
+    ],
+    "3.3 Example tests in `tests/test_site_reports.py` and `tests/test_site_privacy.py`: missing Reports_File line, bad JSON, a report for an excluded model, a banned phrase in a Vendor_Note, the left-out lines, each kind of Private_Text stopping without the matched text, and \"DCP-1610W\", \"ML-2010\" and a plain sentence with a date and a macOS version passing. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197069
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948628528
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948894946
+      }
+    ],
+    "3.4 Property test in `tests/test_site_reports.py`, at module level: for any valid Reports_File, any entry and any key, removing the key, giving it a value outside its rule, or adding an unknown key makes `load_reports` raise `Stop` with the step `reports` and a message that names the file, the list, the position and the key. Exit status 1 and the printed stop line are tested in 9.6.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197097
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948953460
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949177405
+      }
+    ],
+    "3.5 Property test in `tests/test_site_privacy.py`, at module level: for any free-text field holding a synthetic example of each kind of Private_Text, `check_reports` raises `Stop` with the step `reports` and a message that names the file, the entry position, the field and the kind, and does not contain the matched text. For model names such as \"DCP-1610W\" or \"ML-2010\" and plain sentences with dates and macOS versions, `find_private` returns `None`. Exit status 1 and the printed stop line are tested in 9.6.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197116
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948955505
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949181345
+      }
+    ],
+    "4.1 Implement `resurrect/site/texts.py`: every constant in design.md (\"Fixed texts\", \"Step texts\", \"Removal steps\"), `MONTHS`, `format_date`, `major`, and the comment `# Not verified on macOS 26. Confirm in the real check.` above each step list.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197134
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947398433
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947551504
+      }
+    ],
+    "4.2 Tests in `tests/test_site_texts.py`: the sentences fixed in Requirements 2.10, 3.5, 3.7, 3.17 and 5.6 as literal strings equal the constants; `format_date` and `major` examples. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197156
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947605460
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947907008
+      }
+    ],
+    "4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197176
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948629409
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948895931
+      }
+    ],
+    "5.1 Add to `checks.py`: `slug(name)` and `check_slugs(drivers)` with the stops for an empty slug, `index`, and a clash over all drivers.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197199
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947606266
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947907915
+      }
+    ],
+    "5.2 Property test in `tests/test_site_checks.py`. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197221
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948630914
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948896937
+      }
+    ],
+    "6.1 Implement `removal_steps(driver)` in `resurrect/site/pages.py` as in \"Removal steps\": the printer step, one step per folder in order of first appearance, the settings-folder step with its count and the stop for a wrong prefix, the `/Library/Printers/Resurrect/<id>/` step, the file-name lists.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197244
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948632045
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948898187
+      }
+    ],
+    "6.2 Add `home_page(drivers, links)`, `model_page(driver, model, links)` and `STYLESHEET` as in \"Pages\": sections in the design's order, every value through `html.escape(value, quote=True)`, the classes `model-name`, `use-name`, `reason`, `path`, `vendor-note`, no `<img>`, `lang=\"en\"`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197267
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948956955
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949182322
+      }
+    ],
+    "6.3 Example tests in `tests/test_site_pages.py`, reading pages back with `html.parser`: home page groups, links and excluded models; each model page section; each step its own `<li>`; no `<img>`; the commit link as written; the removal section for a brlaser-like `installed` list; the development line. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197291
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949237460
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949448258
+      }
+    ],
+    "6.4 Property test in `tests/test_site_pages.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197310
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949509046
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949827171
+      }
+    ],
+    "6.5 Property test in `tests/test_site_pages.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197337
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949884938
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950152837
+      }
+    ],
+    "7.1 Add to `checks.py`: `page_text(html)` and `check_page(name, html)`, which stops on a banned phrase in the page text, a `script` start tag, an `on` attribute in any case, and a `javascript:` value after leading whitespace.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197360
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948958491
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949175580
+      }
+    ],
+    "7.2 Example tests in `tests/test_site_checks.py`: each stop of `check_page` with its exact reason; a phrase split over two elements is found; a page with \"needs no driver\" passes. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197383
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949238457
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949449169
+      }
+    ],
+    "7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197405
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949510109
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949826220
+      }
+    ],
+    "7.4 Property test in `tests/test_site_checks.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197426
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949885938
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950153809
+      }
+    ],
+    "8.1 Implement `resurrect/site/output.py`: `MARK_NAME`, `MARK_TEXT`, `check_out(out)` and `write_site(out, files, copies)` as in \"Output folder\", with the partial folder in the same parent, the second `check_out`, the rename swap and its rollback, and removal of the partial folder on any stop.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197453
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948959823
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949179453
+      }
+    ],
+    "8.2 Tests in `tests/test_site_output.py`: missing, empty, marked (replaced, old files gone), unmarked non-empty (stop, unchanged), a file instead of a folder; `--out` a symbolic link and the partial folder a symbolic link each stop and change nothing; `os.rename` failing on the second call leaves `--out` as before and no partial folder. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197497
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949240056
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949450606
+      }
+    ],
+    "9.1 Implement `resurrect/site/__main__.py`: argparse with `--out`, `--recipes`, `--release-base` (type function as in \"Release links\") and `--debug`; the links map; the order of work in design.md; `Stopped at <step>: <reason>.` on one line; the traceback only with `--debug`; `Stopped by Ctrl-C.`; exit 0, 1 and 2; the success summary.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197517
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949511550
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949825426
+      }
+    ],
+    "9.2 Tests in `tests/test_site_main.py` calling `main([...])` with `--out` and `--recipes` in a temporary folder: every stop and printed line in \"Error Handling\" with exact text and exit status, and the output folder byte for byte unchanged after each stop; no Data_File, unknown option and bad Release_Base exit 2 with nothing read or written; only the given Data_Files are read (a broken `reports.json` in another recipe folder does not stop); the files written; default `--out` with the working folder set to a temporary folder; with a Release_Base no copies and `socket.socket` patched to fail; the banned-phrase check over every generated page; `--debug` and no `--debug`; Ctrl-C. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197538
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949888404
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950156107
+      }
+    ],
+    "9.3 Property test in `tests/test_site_main.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197560
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950218410
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950392642
+      }
+    ],
+    "9.4 Property test in `tests/test_site_main.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197582
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950456213
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950618085
+      }
+    ],
+    "9.5 Property test in `tests/test_site_main.py`.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197601
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950676500
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950855703
+      }
+    ],
+    "9.6 Property test in `tests/test_site_main.py`, the command-line part of Properties 10, 11 and 12: for cases drawn as in 2.3, 3.4 and 3.5, written to a temporary folder, `main([...])` exits 1 and prints exactly one line on standard error, `Stopped at <step>: <message>.`, where step and message are those of the module's `Stop`. For Private_Text the line does not contain the matched text. Run the tests.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197624
+      },
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950918971
+      },
+      {
+        "executionId": "356a5330-268c-44ed-9636-5260cc6a2f23",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795951461764
+      },
+      {
+        "executionId": "356a5330-268c-44ed-9636-5260cc6a2f23",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795952142161
+      }
+    ],
+    "10. Checkpoint": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197644
+      }
+    ],
+    "11.1 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. That build is a development build, so every page carries \"Development build. Do not publish.\" If `recipes/brlaser/reports.json` does not exist, the \"No reports\" line is expected. If the Generator stops, the agent reports the stop and does not change a check to make it pass. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197667
+      },
+      {
+        "executionId": "356a5330-268c-44ed-9636-5260cc6a2f23",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795952205122
+      },
+      {
+        "executionId": "356a5330-268c-44ed-9636-5260cc6a2f23",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795952306764
+      }
+    ],
+    "11.2 Only when the human starts it, one step at a time. The agent gives the human the command `python3 -m http.server -d build/site` and does not start it. The human runs it in her own terminal, opens the site in a browser, and says what she sees. The agent reports what she said and changes nothing without her word.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197688
+      }
+    ],
+    "12.1 Before the build: the agent checks that `product.md` holds the licence of our own code (MIT) and the final identifier prefix `io.github.marie0901.resurrect`. If either is missing, it reminds the human and stops. It does not build with the placeholder prefix. The repository name is not needed for this build.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197710
+      }
+    ],
+    "12.2 The agent shows the build command with `--identifier-prefix io.github.marie0901.resurrect` and a new `--out`. The human runs it and answers the fetch question herself. The agent then runs the Generator on that Data_File into `build/site` and shows the output. This Data_File and Package are the ones that are published, with no rebuild in between.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197735
+      }
+    ],
+    "12.3 The agent shows `lpstat -p -v` and runs it after a yes. The human names and removes any queue she wants removed, and removes the earlier test package with commands the agent shows. The agent writes down the human's words about what was removed, for `removed_before`. The agent removes or changes no queue.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197756
+      }
+    ],
+    "12.4 The human downloads the Package from the local site. The agent runs `shasum -a 256` on the downloaded file after a yes and compares it with `package.sha256`. If they differ, the check stops and no Print_Report is written.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197780
+      }
+    ],
+    "12.5 The human opens the Package and adds the printer. For each \"Open Anyway\" and \"Use\" window, the agent asks her to compare each button and menu name with the Model_Page and notes every difference. The agent asks whether macOS filled \"Use\" by itself or she chose it.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197799
+      }
+    ],
+    "12.6 Two status queries with `python3 -m fakeprinter.capture`, output in a temporary folder, without `--yes` unless the human says so. Both must say ready; otherwise no page is sent. The second gives the page counter before. The agent asks before any page is sent, and the human runs `lp`. The agent runs `lpstat -o` after a yes until the job has left the queue, then one more query for the counter, within about three minutes.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197822
+      }
+    ],
+    "12.7 The human says what is on the paper. With a counter rise and her answer, the agent shows the exact Print_Report text it will write and each part it leaves out as Private_Text, then writes it to `recipes/brlaser/reports.json` after her yes. Without both, it writes nothing and says in plain words that the check is not done. A Vendor_Note is written only from her words, with the date she gives.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197843
+      }
+    ],
+    "12.8 The human follows the removal steps of the Model_Page. The agent runs `ls -l` on each installed path after a yes. If every path is gone, it shows and then writes one Removal_Report from her words. Otherwise it writes none and names the paths that remain. If a step needs Terminal, the agent tells her and changes the step only with wording she agrees to.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197866
+      }
+    ],
+    "12.9 The agent changes the constants in `texts.py` to the names and wording the human gave, runs `.venv/bin/python -m unittest` and shows the output, and regenerates the site. The Package is not rebuilt.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197890
+      }
+    ],
+    "13.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197921
+      }
+    ],
+    "13.2 Update the README: replace \"The licence of our own code is not chosen yet\" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options, and viewing the site with `python3 -m http.server -d build/site`. No other README change.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197957
+      }
+    ],
+    "13.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947197976
+      }
+    ],
+    "14.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947198000
+      }
+    ],
+    "14.2 GitHub commands, only after all checks pass: `git push` of the main branch; per Release_Tag, create, skip, stop or upload only the missing file as in the design, never `--clobber` and never `gh release delete`; replace the whole `gh-pages` content with the folder from 14.1 in one new commit and push without force; set the Pages source the first time.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947198022
+      }
+    ],
+    "14.3 The agent downloads the Package and the Source_Archive from each Release, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes nothing on GitHub until the human says what to do.": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947198042
+      }
+    ],
+    "1. Package skeleton and test inputs": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795947548749
+      }
+    ],
+    "2. Reading the Data_File": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948893098
+      }
+    ],
+    "4. Fixed texts": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948895967
+      }
+    ],
+    "5. Slugs": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795948896975
+      }
+    ],
+    "3. Reading the Reports_File and the privacy check": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949181375
+      }
+    ],
+    "8. Output folder and swap": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795949450636
+      }
+    ],
+    "6. Pages": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950152937
+      }
+    ],
+    "7. Page checks": [
+      {
+        "executionId": "0d3d6fde-9c39-425b-9ab4-9b0470d6ee10",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795950153878
+      }
+    ],
+    "9. The command line and messages": [
+      {
+        "executionId": "356a5330-268c-44ed-9636-5260cc6a2f23",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795952142208
+      }
+    ],
+    "10.1 `texts.py`: the new Fixed_Texts, NOT_DONE reworded, SITE_NAME, SITE_LINE, the labels, INSTALL_STEPS with the comment `# Not verified on macOS 26. Confirm in the real check.`, and `format_size`. Remove HOME_INTRO, OPEN_ANYWAY_STEPS and ADD_PRINTER_STEPS. Update the existing tests in `tests/test_site_texts.py` that these changes break. No new property tests. Run the tests.": [
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795955981681
+      },
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795956171686
+      }
+    ],
+    "10.2 `pages.py`, the new `script.py` with `SEARCH_SCRIPT`, the new `STYLESHEET` as in the design's \"Look\", the common head with the CSP line, and the Home_Page and Model_Page outlines. `check_page` with the new script and CSP rules. `output.py` and `__main__.py` write `search.js`. Update the existing tests in `tests/test_site_pages.py`, `tests/test_site_checks.py`, `tests/test_site_main.py` and `tests/test_site_output.py` that the new outline breaks, keeping each test's purpose. Write no new tests here. Run the whole suite.": [
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795956236457
+      },
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795957214736
+      }
+    ],
+    "10.3 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. If the Generator stops, the agent reports the stop and changes no check. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.": [
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795957277848
+      },
+      {
+        "executionId": "c1cfe4e7-5f5f-4439-90b6-7ad3f98a316d",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795957436117
+      }
+    ],
+    "10.5 Implement the changes of the second look: the new Look (`style.py` STYLESHEET: the window card, the CSS logo mark, the accent colour), the tested line outside the FOR_YOU box with the Vendor_Notes, the credits (no footer credit, the Home_Page sources block, credit only in the Model_Page technical Fold), the source link next to the download button, the image rule and the new CSP line with `img-src 'self'`, `check_assets`, `--repository`, the Build_Page `build-it-yourself.html` and the BUILD_LINK from the Home_Page and each Model_Page, the familiar section with FAMILIAR_ITEMS and FAMILIAR_NOTE, and the reserved slug `build-it-yourself`. Add the new Fixed_Texts to `texts.py`. Update the existing tests in `tests/test_site_*.py` that these changes break, keeping each test's purpose; write no new tests here. Run the whole suite. Then regenerate the local site as in 10.3.": [
+      {
+        "executionId": "c79345e8-c636-4266-9c43-959b40f2f5d6",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795960258753
+      },
+      {
+        "executionId": "c79345e8-c636-4266-9c43-959b40f2f5d6",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795960911043
+      }
+    ],
+    "10.6 Implement the third look: the exact colours, the four-bar mark, `icon.svg` and `icon.png` with the icon links, the asset check for `icon.svg`, SITE_NAME printagain, the folded brands and the search that opens them, the Kiro block and the model-page Kiro button, the Build_Page text, and removal of BUILD_LINK. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.3 with `--repository https://github.com/miraia/macos-print-again`. The repository link may not resolve until the repository is public; the agent says so when it shows the output.": [
+      {
+        "executionId": "39b3d64e-f346-49dd-b6df-47640ddabe19",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795964990509
+      },
+      {
+        "executionId": "39b3d64e-f346-49dd-b6df-47640ddabe19",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795969524603
+      }
+    ],
+    "10.7 Name Kiro once: the Build_Block on the Home_Page, the plain build link on the Model_Page, the new Build_Page texts, removal of the Kiro texts and classes. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.6.": [
+      {
+        "executionId": "8d073957-24cf-4ebe-8596-afb835b808cf",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795970669822
+      },
+      {
+        "executionId": "8d073957-24cf-4ebe-8596-afb835b808cf",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795970881736
+      }
+    ],
+    "10.7 Name Kiro once: the Build_Block on the Home_Page, the plain build link on the Model_Page, the new Build_Page texts, removal of the Kiro texts and classes. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.6, with `--repository https://github.com/miraia-studio/macos-print-again`.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795973729031
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795973991562
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974062813
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975138002
+      }
+    ],
+    "10.8 Read data format 2: `maker_fix_reason`, `excluded[].printer`, the excluded fold with printers only, the maker-fix line in the technical fold. Update the existing tests and test inputs (`tests/site_inputs.py`) these changes break; write no new tests. Run the whole suite.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974069519
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975139141
+      }
+    ],
+    "10.10 The short Build_Page, the one-body-size rule in the stylesheet, and the Model_Page download area with only the file line. Update the existing tests these changes break; write no new tests. Run the whole suite.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975145039
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975430766
+      }
+    ],
+    "10.11 External links open in a new tab: `target=\"_blank\"` and `rel=\"noopener noreferrer\"` on every `https://` link, none on site links, and the page check for it. Update the existing tests these changes break; write no new tests. Run the whole suite.": [
+      {
+        "executionId": "783636e5-2169-46ab-a85e-232d9b7757fb",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795976077164
+      },
+      {
+        "executionId": "783636e5-2169-46ab-a85e-232d9b7757fb",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795976319954
+      }
+    ],
+    "10.9 After the human's development build with the updated recipe (installer-builder task 13.6), regenerate the local site as in 10.6 with `--repository https://github.com/miraia-studio/macos-print-again`, from the Data_File of that build, `build/dist/brlaser-6.2.8-format2/data.json`. If the Generator stops, the agent reports the stop and changes no check.": [
+      {
+        "executionId": "34c86df7-cc9d-4715-ad73-362208d0c355",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795976892780
+      },
+      {
+        "executionId": "34c86df7-cc9d-4715-ad73-362208d0c355",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795977960065
+      }
+    ],
+    "10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.9, and asks again. 10.4 is done only when she says the look is right.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978487398
+      }
+    ],
+    "10. The new pages, first look (a run of several tasks ends after 10.11)": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978487457
+      }
+    ],
+    "11.1 Tests in `tests/test_site_texts.py`: each Fixed_Text as a literal string equals its constant; `format_size` examples (0, 1, 1024, 1025, 1048575, 1048576, and the brlaser package size 244904 bytes, which gives \"240 KB\"); the property for `format_size`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978562899
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979092668
+      }
+    ],
+    "11.2 Home_Page example tests in `tests/test_site_pages.py`: heading and problem first; the search block has `hidden` and SEARCH_HINT is shown in the HTML; the order brand Folds, Build_Block, familiar section, excluded Fold, sources last; the excluded Fold with its count; the development line once. The brand Folds themselves are tested in 11.19. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978564566
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979094173
+      }
+    ],
+    "11.4 `check_page` example tests in `tests/test_site_checks.py`: a script on a Model_Page; zero, two, or a changed script element on the Home_Page; a missing or changed CSP line; `http:`, `https:`, `url(`, `@import` or `@font-face` in the stylesheet or the script; the banned API names in the script. Exact reason texts. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978566059
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979096177
+      }
+    ],
+    "11.7 Property test in `tests/test_site_main.py`, Property 13 as updated: the models sit in closed brand Folds with their counts. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978567085
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979097156
+      }
+    ],
+    "11.15 Colours in the new `tests/test_site_style.py`: the set of hex colour values in `STYLESHEET`, compared without regard to case, is exactly the colour table of the design's \"Look\" plus `#00A3D9`, `#D6247F` and `#F2C200`; the stylesheet holds none of `rgb(`, `rgba(`, `hsl(`, `hsla(`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795978568559
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979098626
+      }
+    ],
+    "11.16 `icon.svg` in the new `tests/test_site_icon.py`: the written `icon.svg` equals `ICON_SVG` byte for byte; it holds the four bars in the design's order and colours and the dark-mode rule for the fourth bar; `check_assets` passes on it and stops, with its exact reason, on `https:`, `http://example.invalid/`, the namespace URL outside the exact `xmlns` attribute, `url(`, `@import`, `@font-face`, `<script` and `href` added to it. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979107308
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979393602
+      }
+    ],
+    "11.17 `icon.png` in the new `tests/test_site_icon_png.py`: parse the bytes with `struct`: the PNG signature, then `IHDR` (64 by 64, bit depth 8, colour type 6, compression 0, filter 0, interlace 0), `IDAT`, and `IEND` last; the CRC of every chunk equals `zlib.crc32` of its type and data; `zlib.decompress` of the `IDAT` data gives 64 rows of one filter byte 0 and 64 RGBA pixels; the bar pixels have the design's colours with alpha 255 and every other pixel has alpha 0; two calls of `icon_png()` and two runs of `main` give the same bytes. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979109902
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979396058
+      }
+    ],
+    "11.18 Icon links in the new `tests/test_site_head.py`: every generated page (Home_Page, Build_Page, each Model_Page) holds, after the stylesheet link, exactly `<link rel=\"icon\" href=\"icon.svg\" type=\"image/svg+xml\">` and `<link rel=\"icon\" href=\"icon.png\" type=\"image/png\">`, and no other `<link>`; `check_page` stops with its exact reason on a page with a missing icon link or an extra `<link>`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979111808
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979398066
+      }
+    ],
+    "11.19 Brand folds in the new `tests/test_site_brands.py`, with the `<script>` element removed: one `details.brand` per manufacturer, in alphabetical order with case ignored, over two drivers; no `open` attribute; each summary is BRAND_SUMMARY with the manufacturer and its count of served models; the models inside in `model_name` order; every served model linked once as `a.model-name` to `<slug>.html`; no `hidden` on a Fold or an item. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979113835
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979400057
+      }
+    ],
+    "11.20 Build_Block, build link and Kiro once, in the new `tests/test_site_build.py`: on the Home_Page the `section.build-block` comes after the last brand Fold and before the familiar section, and holds HOME_BUILD_HEADING, HOME_BUILD_TEXT and one `a.build-link` to `build-it-yourself.html` with HOME_BUILD_LINK, and no `a.download`; on each Model_Page one `a.build-link` to `build-it-yourself.html` with MODEL_BUILD_LINK is the last item of the technical Fold. Kiro once: over the site generated by `main` from test inputs whose values do not contain \"Kiro\", the text `checks.page_text` reads from all pages together contains \"Kiro\", in any letter case, exactly once, on `build-it-yourself.html`, inside BUILD_POWER; no class name in any page and no file name of the site contains \"kiro\" in any letter case; no constant in `texts` other than BUILD_POWER contains \"kiro\" in any letter case. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979116414
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979402884
+      }
+    ],
+    "11.23 Excluded-model filter in the new `tests/test_site_excluded.py`, as in the design's \"Excluded-model filter\" test: the Fold lists only entries with `printer` `true`, with their reasons and count; no Fold with only `printer` `false` entries or with none; the model name and reason of each `printer` `false` entry are on no generated page. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979410467
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979653943
+      }
+    ],
+    "11.24 Maker-fix line in the new `tests/test_site_maker.py`, as in the design's \"Maker-fix line\" test: one `p.maker-fix-line` in the technical Fold after the driver credit and before the commit link, MAKER_FIX_LABEL in `span.maker-fix-label`, the reason read back from `span.maker-fix`; no line for a model with `null`; the model in the brand Fold of its corrected manufacturer. MAKER_FIX_LABEL as a literal string equals its constant. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979413017
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979655955
+      }
+    ],
+    "11.25 Data_File format 2 in `tests/test_site_datafile.py`: `format` 1 stops naming `format`; a missing, empty or non-text `maker_fix_reason` and a missing or non-boolean `excluded[].printer` each stop naming the field path, with the exact reason text. Extend the Property 10 generator of 2.3 with these fields. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979414458
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979657941
+      }
+    ],
+    "11.27 External links in the new `tests/test_site_links.py`, as in the design's \"External links\" test: over a site generated by `main` with local copies, and one generated with a Release_Base and `--repository`, every `<a>` whose `href` starts with `https://` has `target=\"_blank\"` and `rel=\"noopener noreferrer\"`, and every `<a>` with a relative `href` has neither; `check_page` stops, with its exact reason, on an `https://` link without `target`, one without `rel`, and a site link with `target`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979415966
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979659882
+      }
+    ],
+    "11.3 Model_Page example tests in `tests/test_site_pages.py`: the order of parts of 3.19; FOR_YOU; `p.macos-support` with MACOS_SUPPORT right after the tested line and before the button; one download button with class `download`, followed by DOWNLOAD_LINE as the only line before the install steps; the technical Fold starts with the `a.source-link` and ends with the `a.build-link`; INSTALL_STEPS with each sub-step its own `<li>`; WHY_BLOCKED; the by-hand Fold; NOT_DONE; the removal heading with its sentence outside the Fold and the steps inside it; the settings step with its count and no path list; the technical Fold with sizes from `format_size` and SHA-256, and no byte counts; each installed path once as a `path` element. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979668725
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980247041
+      }
+    ],
+    "11.5 Property test in `tests/test_site_checks.py`, Property 2 as updated. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979670247
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980248538
+      }
+    ],
+    "11.10 Tests in `tests/test_site_main.py`: `search.js` is written and equals `SEARCH_SCRIPT` byte for byte. The design's success summary lists pages only, so the test checks that `search.js` is not listed there. Property 6 (Determinism) still covers `search.js`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979671721
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980244613
+      }
+    ],
+    "11.21 SITE_NAME in `tests/test_site_head.py`: SITE_NAME is \"printagain\"; it is in the top row and in the `<title>` of every page, and is the window title of the Home_Page. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979673322
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980250019
+      }
+    ],
+    "11.22 Old texts gone, in `tests/test_site_build.py`: `texts` has no `BUILD_LINK`, `KIRO_HEADING`, `KIRO_TEXT`, `KIRO_BUTTON`, `KIRO_BUTTON_MODEL` or `BUILD_KIRO`; no link to `build-it-yourself.html` sits outside the technical Fold of a Model_Page; the only links to `build-it-yourself.html` are the `a.build-link` of the Build_Block and the `a.build-link` at the end of the technical Fold of each Model_Page. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795979674862
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980251586
+      }
+    ],
+    "11.9 Property test in `tests/test_site_texts.py` for `format_size`, if 11.1 did not already write it. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980258237
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980384406
+      }
+    ],
+    "11.26 Font sizes in `tests/test_site_style.py`: the set of `font-size` values in `STYLESHEET` is exactly `26px`, `21px`, `17px` and `15px`, and the only `font:` shorthand is `font: inherit`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980259131
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980385945
+      }
+    ],
+    "11.6 Property test in `tests/test_site_pages.py`, Property 8 as updated. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980453024
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980725080
+      }
+    ],
+    "11.12 `--repository` and the Build_Page in `tests/test_site_main.py`: `build-it-yourself.html` is written and listed in the summary; a good `--repository` value is accepted; a bad value exits 2 with the argparse message, nothing read or written; `--release-base` without `--repository` exits 2 with `--repository is required with --release-base`; a model whose slug is `build-it-yourself` stops. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980455022
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980723626
+      }
+    ],
+    "11.14 Image rule, CSP and asset check in `tests/test_site_checks.py`: the CSP line holds `img-src 'self'`; `check_page` accepts an `<img>` with a relative site file and a non-empty `alt`, and stops on a `src` with a scheme, a leading `//`, a leading `/`, a `..` segment, a file not in the site, and on a missing or empty `alt`, each with its exact reason; `check_assets` stops on `http:`, `https:`, `url(`, `@import`, `@font-face` in the stylesheet or the script and on each banned API name in the script, each with its exact reason. The `icon.svg` part of `check_assets` is tested in 11.16. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980456924
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980726972
+      }
+    ],
+    "11.8 Property test in `tests/test_site_pages.py`, Property 1 as updated, with the maker-fix reason among the values. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795980733023
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981166981
+      }
+    ],
+    "11.11 Build_Page and familiar section in `tests/test_site_pages.py`: `build_page` holds, in the design's order, BUILD_HEADING, BUILD_INTRO, the `h2` BUILD_FOR_HEADING with a `<ul>` of BUILD_CASE_OWN and BUILD_CASE_NEW, the `h2` BUILD_HOW_HEADING with an `<ol>` of two steps, and BUILD_POWER, and has no script; with a Repository_URL the first step is BUILD_STEP_REPO with a link whose href and text are the Repository_URL, without one the first step is BUILD_NO_REPO; the second step is BUILD_STEP_README; `texts` has no BUILD_OWN_MAC, BUILD_README, BUILD_ASSISTANT or BUILD_NOT_PUBLISHED; the familiar section is after the Build_Block and before the excluded Fold, with FAMILIAR_HEADING, one item per FAMILIAR_ITEMS entry, a link for items with a URL and plain text for the item with none, then FAMILIAR_NOTE; every FAMILIAR_ITEMS URL passes `is_https`. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981238365
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981432820
+      }
+    ],
+    "11.13 Tested line, credits and source link in `tests/test_site_pages.py`: the tested line has class `tested`, holds TESTED_LABEL in its own element and then the sentence of 3.4 or 3.5, and sits outside the FOR_YOU box; the Vendor_Notes follow it, outside the box; no footer holds a driver credit; the Home_Page `sources` block shows each driver's name, credit, licence and source once; the Vendor_Notes come after the `p.macos-support` line; the source link has class `source-link`, text SOURCE_LINK and the Source_Archive size from `format_size`, with the Source_Archive href, is the first item of the technical Fold, and is the only link to the Source_Archive on the page. Run the tests.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981504145
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981747120
+      }
+    ],
+    "11. Tests for the new pages (starts only after 10.4 is done)": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981747158
+      }
+    ],
+    "12.1 Run `.venv/bin/python -m unittest` and show the output, then regenerate the local site as in 10.9. A run of several tasks ends here.": [
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981817608
+      },
+      {
+        "executionId": "37714ae6-a8ac-4d86-84e7-260ea95b79d4",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795981941228
+      }
+    ],
+    "12.2 Only when the human starts it: she looks at the site again as in 10.4.": [
+      {
+        "executionId": "906fd4f4-26ed-4277-8f2b-3cd13989bfc1",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795982195205
+      }
+    ],
+    "12. Checkpoint and second look": [
+      {
+        "executionId": "906fd4f4-26ed-4277-8f2b-3cd13989bfc1",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795982195243
+      }
+    ],
+    "14.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.": [
+      {
+        "executionId": "60eeeac6-e2d7-4af7-b8da-62769fb32a09",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795982666387
+      },
+      {
+        "executionId": "60eeeac6-e2d7-4af7-b8da-62769fb32a09",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795982773610
+      }
+    ],
+    "14.2 Update the README: replace \"The licence of our own code is not chosen yet\" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options (including `--repository`), the one script `search.js` for the model search on the home page, and viewing the site with `python3 -m http.server -d build/site`. Ensure the README documents building an installer from a recipe yourself, so that the Build_Page `build-it-yourself.html` can point to it; the builder's `check` and `build` sections already cover this, so add only what is missing. No other README change.": [
+      {
+        "executionId": "6acddf7f-e7bd-44ee-89f3-a9c67dffa048",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795983364532
+      },
+      {
+        "executionId": "36e4a573-9b55-4adb-9209-a15dc8422d28",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795983681797
+      }
+    ],
+    "14.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.": [
+      {
+        "executionId": "36e4a573-9b55-4adb-9209-a15dc8422d28",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795983756935
+      }
+    ],
+    "14. LICENSE, README and checkpoint": [
+      {
+        "executionId": "36e4a573-9b55-4adb-9209-a15dc8422d28",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795983756982
+      }
+    ]
+  }
+}
