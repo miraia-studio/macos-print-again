@@ -36,7 +36,7 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
   - settings files in `/Library/Printers/PPDs/Contents/Resources/` as `Resurrect-<driver>-<model>.ppd.gz`, mode 644;
   - the driver's licence and `SOURCE.txt` in `/Library/Printers/Resurrect/<driver>/`, mode 644. `SOURCE.txt` names the source URL, the commit and every installed path, so a person can remove the driver by hand.
 - The filter is universal (`arm64` and `x86_64`), with a deployment target (`minos`) of 11.0 for both halves, and links only against libraries under `/usr/lib/` and `/System/`.
-- Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final prefix is `io.github.marie0901.resurrect`, from the GitHub account, giving `io.github.marie0901.resurrect.<driver>.<part>`. It is used from the build that goes to the real check on and never changes after that build.
+- Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final prefix is `io.github.miraia-studio.resurrect`, from the GitHub organisation `miraia-studio` where the package is published, giving `io.github.miraia-studio.resurrect.<driver>.<part>`. It is used from the build that goes to the real check on and never changes after that build.
 - The package is unsigned for now. Signing is later.
 - `._` entries in the payload are reported, not treated as an error (see the installer lessons file).
 
@@ -55,7 +55,7 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 ## The website
 
 - Static HTML and CSS. One script of our own, `search.js`, for the model search on the home page: a fixed text in the generator, never built from data, loading nothing from outside. Every page works without it, and every page carries a Content-Security-Policy that allows only files from the site itself. Every value from a data file is escaped.
-- Generated into `build/site/`. Viewed locally with `python3 -m http.server -d build/site`.
+- Generated into `build/site/`. Viewed locally with `python3 -m http.server --bind 127.0.0.1 -d build/site`, so other devices on the network cannot see it.
 - Published to GitHub Pages, with the package and the source archive in a GitHub Release, only after the human says so. The agent shows each `git push`, `gh` and Pages command and runs it only after a yes.
 - `reports.json` holds only facts the human confirmed. The agent never writes a report the human did not give.
 

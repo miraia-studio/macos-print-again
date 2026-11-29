@@ -20,11 +20,11 @@ The real check and publishing (Requirements 7 and 8) are agent procedures, descr
 
 The site is called printagain: `SITE_NAME = "printagain"`, shown next to the mark, in every page title and as the window title of the Home_Page (Requirement 2.15). The GitHub repository is `https://github.com/miraia-studio/macos-print-again`; it is the Repository_URL for publishing and for the local run of task 10.9, so the human sees the link on the Build_Page. The link may not resolve until the repository is public.
 
-The name inside the package stays resurrect. Do not rename: the Python package and the commands `python3 -m resurrect.site` and `python3 -m resurrect.builder`, the package file names and identifiers (`io.github.marie0901.resurrect`), the settings files `Resurrect-<driver>-<model>.ppd.gz`, the folder `/Library/Printers/Resurrect/`, the filter name, and the "(Resurrect)" Use name.
+The name inside the package stays resurrect. Do not rename: the Python package and the commands `python3 -m resurrect.site` and `python3 -m resurrect.builder`, the package file names and identifiers (`io.github.miraia-studio.resurrect`), the settings files `Resurrect-<driver>-<model>.ppd.gz`, the folder `/Library/Printers/Resurrect/`, the filter name, and the "(Resurrect)" Use name.
 
-### Open point
+### Owners
 
-The repository owner is the organisation `miraia-studio`. The package identifier prefix and the licence holder name `marie0901` (`product.md`). The human decides whether anything changes. Until then the prefix, the licence holder and the noreply-address step of publishing stay as they are.
+The package identifier prefix is `io.github.miraia-studio.resurrect` (`product.md`); the licence holder of our own code is `marie0901`.
 
 ## Architecture
 
