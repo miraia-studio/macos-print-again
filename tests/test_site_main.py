@@ -33,6 +33,7 @@ from resurrect.site import reports as reports_module
 from resurrect.site.__main__ import main
 from resurrect.site.output import MARK_NAME, MARK_TEXT
 from resurrect.site.reports import LISTS as REPORT_LISTS
+from resurrect.site.script import SEARCH_SCRIPT
 from tests.test_site_datafile import _broken
 from tests.test_site_privacy import _FIELDS as _PRIVATE_FIELDS
 from tests.test_site_privacy import _private_case
@@ -366,6 +367,14 @@ class PagesStopTest(MainTestCase):
                          f'Stopped at pages: the model "Index" ({DRIVER_ID}) '
                          "gives the slug index, which is reserved.")
 
+    def test_slug_build_it_yourself(self) -> None:
+        # The Build_Page name is reserved too (Requirement 2.5).
+        self.with_models("Synthetic One", "Build It Yourself")
+        self.assert_stop(self.args(),
+                         'Stopped at pages: the model "Build It Yourself" '
+                         f"({DRIVER_ID}) gives the slug build-it-yourself, "
+                         "which is reserved.")
+
     def test_settings_file_without_prefix(self) -> None:
         data = synthetic_data()
         path = f"{SETTINGS_FOLDER}Other-Synthetic.ppd.gz"
@@ -456,11 +465,11 @@ def _spelling(draw, tokens: List[str]) -> str:
 @st.composite
 def clashing_names(draw) -> Tuple[str, str, str]:
     """Two different model names with the same slug, and that slug. The
-    slug is not empty, not index and not the slug of a fixed name; neither
-    name holds Private_Text or a Banned_Phrase."""
+    slug is not empty, not reserved and not the slug of a fixed name;
+    neither name holds Private_Text or a Banned_Phrase."""
     tokens = draw(_TOKENS)
     value = "-".join(tokens)
-    assume(value != "index")
+    assume(value != "" and value not in checks.RESERVED_SLUGS)
     assume(value not in {checks.slug(n) for n in FIXED_NAMES})
     first = draw(_spelling(tokens))
     second = draw(_spelling(tokens))
@@ -595,7 +604,8 @@ def determinism_inputs(draw) -> Tuple[List[dict], List[Optional[dict]],
         for model in data["models"]:
             name = draw(_SAFE_TEXT)
             value = checks.slug(name)
-            assume(value not in ("", "index") and value not in slugs)
+            assume(value != "" and value not in checks.RESERVED_SLUGS
+                   and value not in slugs)
             slugs.add(value)
             model["model_name"] = name
             model["use_name"] = draw(_SAFE_TEXT)
@@ -700,6 +710,26 @@ class ArgumentTest(MainTestCase):
                            "python3 -m resurrect.site: error: argument "
                            "--release-base: 'http://example.invalid/x' is not "
                            "an https:// URL with a host name.")
+
+    def test_bad_repository(self) -> None:
+        # Requirement 9.3: http, no host, a query, a fragment, not a URL.
+        for value in ("http://example.invalid/synthetic",
+                      "https:///synthetic",
+                      "https://example.invalid/synthetic?tab=readme",
+                      "https://example.invalid/synthetic#readme",
+                      "synthetic repository"):
+            with self.subTest(value=value):
+                self.assert_exit_2(
+                    self.args("--repository", value),
+                    "python3 -m resurrect.site: error: argument "
+                    f"--repository: '{value}' is not an https:// URL with "
+                    "a host name.")
+
+    def test_release_base_without_repository(self) -> None:
+        # Requirement 9.4.
+        self.assert_exit_2(self.args("--release-base", BASE),
+                           "python3 -m resurrect.site: error: --repository "
+                           "is required with --release-base")
 
 
 class SuccessTest(MainTestCase):
@@ -905,7 +935,9 @@ _SITE_NAMES = {"index.html", "style.css", "search.js", "icon.svg", "icon.png",
                MARK_NAME}
 _FILE_NAME = st.text(alphabet=_NAME_ALPHABET, min_size=1, max_size=30).filter(
     lambda n: not n.startswith(".") and n.strip() != ""
-    and n.lower() not in _SITE_NAMES and not n.lower().endswith(".html"))
+    and n.lower() not in _SITE_NAMES and not n.lower().endswith(".html")
+    # data.json is the Data_File in the same folder; writing it would overwrite it.
+    and n.lower() != "data.json")
 _VERSION = st.text(alphabet=_NAME_ALPHABET + "/", min_size=1,
                    max_size=12).filter(lambda v: v.strip() != "")
 
@@ -1215,6 +1247,289 @@ class CommandLineStopPropertyTest(unittest.TestCase):
         self.assertIn(f"contains {art} {kind}", expected.message)
         stderr = self.assert_main_stops(root, str(data_file), expected, [])
         self.assertNotIn(example, stderr)
+
+
+# The policy line of Requirement 4.8, held here as literal text so it
+# cannot drift from the requirements.
+POLICY_ATTRS = [
+    ("http-equiv", "Content-Security-Policy"),
+    ("content", "default-src 'none'; style-src 'self'; script-src 'self'; "
+                "img-src 'self'; form-action 'none'; base-uri 'none'"),
+]
+SCRIPT_ELEMENT = '<script src="search.js" defer></script>'
+
+
+class _Home(HTMLParser):
+    """Start tags in order, the brand Folds with their summary text and
+    model links, model links outside any brand Fold, hidden tags inside a
+    brand Fold, and the search hint paragraphs."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.starts: List[Tuple[str, list]] = []
+        self.brands: List[dict] = []
+        self.outside: List[Tuple[str, str]] = []
+        self.hints: List[Tuple[list, str]] = []
+        self._depth = 0          # <details> nesting inside the current brand
+        self._brand: Optional[dict] = None
+        self._summary = False
+        self._link: Optional[List[str]] = None
+        self._hint: Optional[List[str]] = None
+
+    def handle_starttag(self, tag, attrs) -> None:
+        self.starts.append((tag, attrs))
+        found = dict(attrs)
+        classes = (found.get("class") or "").split()
+        if self._brand is not None:
+            if "hidden" in found:
+                self._brand["hidden"].append(tag)
+            if tag == "details":
+                self._depth += 1
+        elif tag == "details" and "brand" in classes:
+            self._brand = {"attrs": attrs, "summary": "", "links": [],
+                           "hidden": []}
+            self._depth = 1
+            self.brands.append(self._brand)
+        if tag == "summary" and self._brand is not None and self._depth == 1:
+            self._summary = True
+        if tag == "a" and "model-name" in classes:
+            self._link = [found.get("href") or "", ""]
+        if tag == "p" and "search-hint" in classes:
+            self._hint = [attrs, ""]
+
+    def handle_endtag(self, tag) -> None:
+        if tag == "summary":
+            self._summary = False
+        if tag == "a" and self._link is not None:
+            pair = (self._link[0], self._link[1])
+            if self._brand is not None:
+                self._brand["links"].append(pair)
+            else:
+                self.outside.append(pair)
+            self._link = None
+        if tag == "p" and self._hint is not None:
+            self.hints.append((self._hint[0], self._hint[1]))
+            self._hint = None
+        if tag == "details" and self._brand is not None:
+            self._depth -= 1
+            if self._depth == 0:
+                self._brand = None
+
+    def handle_data(self, data) -> None:
+        if self._summary and self._brand is not None:
+            self._brand["summary"] += data
+        if self._link is not None:
+            self._link[1] += data
+        if self._hint is not None:
+            self._hint[1] += data
+
+
+def parse_page(html: str) -> _Home:
+    reader = _Home()
+    reader.feed(html)
+    reader.close()
+    return reader
+
+
+_MODEL_COUNTS = st.integers(min_value=1, max_value=3)
+
+
+@st.composite
+def brand_inputs(draw) -> List[dict]:
+    """Valid Data_Files (one or two drivers), each with one to three served
+    models. Manufacturers come from a small pool, which may hold two names
+    that differ only in case; model names have unique slugs that are not
+    empty and not reserved. No value holds Private_Text or a
+    Banned_Phrase (see _SAFE_TEXT)."""
+    pool = draw(st.lists(_SAFE_TEXT, min_size=1, max_size=3, unique=True))
+    if draw(st.booleans()) and pool[0].swapcase() not in pool:
+        pool.append(pool[0].swapcase())
+    datas = [synthetic_data()]
+    if draw(st.booleans()):
+        datas.append(other_driver_data())
+    slugs = set()
+    for data in datas:
+        templates = data["models"]
+        models = []
+        for i in range(draw(_MODEL_COUNTS)):
+            model = copy.deepcopy(templates[i % len(templates)])
+            name = draw(_SAFE_TEXT)
+            value = checks.slug(name)
+            assume(value != "" and value not in checks.RESERVED_SLUGS
+                   and value not in slugs)
+            slugs.add(value)
+            model["model_name"] = name
+            model["manufacturer"] = draw(st.sampled_from(pool))
+            model["use_name"] = draw(_SAFE_TEXT)
+            models.append(model)
+        data["models"] = models
+    return datas
+
+
+class PolicyAndModelsPropertyTest(unittest.TestCase):
+    # Feature: website, Property 13: Policy line and models without the script
+    # **Validates: Requirements 4.8, 4.10, 2.6, 2.11**
+    @settings(max_examples=100, deadline=None,
+              suppress_health_check=[HealthCheck.too_slow])
+    @given(datas=brand_inputs())
+    def test_policy_line_and_models_without_script(
+            self, datas: List[dict]) -> None:
+        with tempfile.TemporaryDirectory(prefix="synthetic-site-") as temp:
+            root = Path(os.path.realpath(temp))
+            files = [write_data_file(root / f"dist-{i}", data)
+                     for i, data in enumerate(datas)]
+            recipes = root / "recipes"
+            recipes.mkdir()
+            out = root / "site"
+            code, _, err = run([str(f) for f in files]
+                               + ["--out", str(out), "--recipes", str(recipes)])
+            self.assertEqual((code, err), (0, ""))
+            names = sorted(p.name for p in out.iterdir()
+                           if p.name.endswith(".html"))
+            self.assertIn("index.html", names)
+
+            # Every page parses, and the policy line follows <meta charset>.
+            for name in names:
+                starts = parse_page(
+                    (out / name).read_text(encoding="utf-8")).starts
+                charset = starts.index(("meta", [("charset", "utf-8")]))
+                self.assertEqual(starts[charset + 1], ("meta", POLICY_ATTRS),
+                                 name)
+
+            home = (out / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(home.count(SCRIPT_ELEMENT), 1)
+            page = parse_page(home.replace(SCRIPT_ELEMENT, ""))
+            self.assertFalse([t for t, _ in page.starts if t == "script"])
+
+            groups: dict = {}
+            for data in datas:
+                for model in data["models"]:
+                    groups.setdefault(model["manufacturer"], []).append(
+                        model["model_name"])
+            order = sorted(groups, key=lambda m: (m.casefold(), m))
+            self.assertEqual(
+                [b["summary"] for b in page.brands],
+                [texts.BRAND_SUMMARY.format(manufacturer=m,
+                                            count=len(groups[m]))
+                 for m in order])
+            for brand, manufacturer in zip(page.brands, order):
+                self.assertNotIn("open", dict(brand["attrs"]))
+                self.assertNotIn("hidden", dict(brand["attrs"]))
+                self.assertEqual(brand["hidden"], [])
+                self.assertEqual(
+                    sorted(brand["links"]),
+                    sorted((checks.slug(n) + ".html", n)
+                           for n in groups[manufacturer]))
+            # Each served model is linked once, inside its brand Fold only.
+            self.assertEqual(page.outside, [])
+            every = [link for b in page.brands for link in b["links"]]
+            self.assertEqual(len(every), len(set(every)))
+            self.assertEqual(len(every), sum(len(v) for v in groups.values()))
+
+            self.assertEqual(len(page.hints), 1)
+            hint_attrs, hint_text = page.hints[0]
+            self.assertNotIn("hidden", dict(hint_attrs))
+            self.assertEqual(hint_text, texts.SEARCH_HINT)
+
+
+# Files of the site that are not pages. The success summary of the
+# design's "Error Handling" lists pages only, so none of these is named.
+ASSET_NAMES = ("search.js", "style.css", "icon.svg", "icon.png")
+
+
+class SearchScriptFileTest(MainTestCase):
+    """search.js is SEARCH_SCRIPT byte for byte and is not in the success
+    summary (Requirements 2.1, 4.3; design "Error Handling")."""
+
+    def assert_summary(self, out: str, last_line: str) -> None:
+        lines = out.splitlines()
+        start = lines.index(f"Site written to {self.out}:")
+        self.assertEqual(lines[start:], [
+            f"Site written to {self.out}:",
+            "  index.html",
+            f"  {BUILD_PAGE}",
+            "  synthetic-one.html",
+            "  synthetic-two.html",
+            last_line,
+        ])
+        for name in ASSET_NAMES:
+            self.assertNotIn(name, out)
+
+    def test_written_and_not_listed(self) -> None:
+        code, out, err = run(self.args())
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual((self.out / "search.js").read_bytes(),
+                         SEARCH_SCRIPT.encode("utf-8"))
+        self.assert_summary(out,
+                            f"Download links point to copies in {self.out}.")
+
+    def test_written_and_not_listed_with_release_base(self) -> None:
+        data = synthetic_data(development_build=False)
+        self.write_data(data)
+        code, out, err = run(self.args("--release-base", BASE,
+                                       "--repository", REPOSITORY))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual((self.out / "search.js").read_bytes(),
+                         SEARCH_SCRIPT.encode("utf-8"))
+        self.assert_summary(out, f"Download links point to {BASE_SHOWN}/.")
+
+
+class _Anchors(HTMLParser):
+    """Each <a> as (href, text)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.anchors: List[Tuple[Optional[str], str]] = []
+        self._href: Optional[str] = None
+        self._text: List[str] = []
+        self._inside = False
+
+    def handle_starttag(self, tag, attrs) -> None:
+        if tag == "a":
+            self._inside = True
+            self._href = dict(attrs).get("href")
+            self._text = []
+
+    def handle_data(self, data) -> None:
+        if self._inside:
+            self._text.append(data)
+
+    def handle_endtag(self, tag) -> None:
+        if tag == "a" and self._inside:
+            self.anchors.append((self._href, "".join(self._text)))
+            self._inside = False
+
+
+def anchors(html: str) -> List[Tuple[Optional[str], str]]:
+    reader = _Anchors()
+    reader.feed(html)
+    reader.close()
+    return reader.anchors
+
+
+class RepositoryLinkTest(MainTestCase):
+    """--repository through main: the Repository_URL on the Build_Page, or
+    BUILD_NO_REPO without it (Requirements 9.2, 9.3)."""
+
+    def test_good_repository_is_linked(self) -> None:
+        code, _, err = run(self.args("--repository", REPOSITORY))
+        self.assertEqual((code, err), (0, ""))
+        html = self.page(BUILD_PAGE)
+        self.assertIn((REPOSITORY, REPOSITORY), anchors(html))
+        # Whitespace collapsed, as a browser shows it.
+        text = " ".join(checks.page_text(html).split())
+        self.assertIn(texts.BUILD_STEP_REPO.format(link=REPOSITORY), text)
+        self.assertNotIn(texts.BUILD_NO_REPO, text)
+
+    def test_without_repository(self) -> None:
+        code, _, err = run(self.args())
+        self.assertEqual((code, err), (0, ""))
+        html = self.page(BUILD_PAGE)
+        text = " ".join(checks.page_text(html).split())
+        self.assertIn(texts.BUILD_NO_REPO, text)
+        self.assertNotIn("Open the repository:", text)
+        self.assertEqual([h for h, _ in anchors(html)
+                          if h is not None and h.startswith("https://")], [])
 
 
 if __name__ == "__main__":

@@ -60,6 +60,108 @@ class FixedSentenceTests(unittest.TestCase):
             "These removal steps were tried on macOS 26 on 1 January 2026.")
 
 
+# Each line of requirements.md "Fixed texts", copied word for word from there.
+_REQUIRED_FIXED_TEXTS = {
+    "SITE_NAME": "printagain",
+    "HOME_HEADING": "Does your printer print blank pages from your Mac?",
+    "HOME_PROBLEM": "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them.",
+    "SEARCH_LABEL": "Find your printer model",
+    "SEARCH_PLACEHOLDER": "For example DCP-1610W",
+    "SEARCH_HINT": "Open your printer's brand below to see its models.",
+    "SEARCH_NONE": "No model matches. Try only the number, for example 1610.",
+    "BRAND_SUMMARY": "{manufacturer} ({count})",
+    "EXCLUDED_SUMMARY": "Models the driver lists but this installer does not serve ({count})",
+    "SOURCES_HEADING": "Where the drivers come from",
+    "MODEL_HEADING": "{model_name} on a Mac",
+    "FOR_YOU_HEADING": "Is this for you?",
+    "FOR_YOU": "Yes, if you have a {model_name} and a Mac with macOS 13 or later, and your pages come out blank or nothing prints.",
+    "DOWNLOAD_BUTTON": "Download the installer",
+    "DOWNLOAD_LINE": "{file}, {size}. Free. Not signed yet, so step 1 takes a few more clicks.",
+    "WHY_BLOCKED": "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Ours is not signed yet. These steps tell macOS that you want to open it anyway.",
+    "NOT_DONE_HEADING": "What this does not do",
+    "NOT_DONE": "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.",
+    "REMOVAL_HEADING": "Remove the driver again",
+    "REMOVAL_SUMMARY": "Show the {count} removal steps",
+    "TECH_SUMMARY": "Technical details: driver, licence, checksums and installed files",
+    "FILES_HEADING": "Files the installer places ({count})",
+    "BY_HAND_SUMMARY": "If the Use field says something else",
+    "TESTED_LABEL": "How far this model is tested:",
+    "SOURCE_LINK": "Source code of this exact version",
+    "MAKER_FIX_LABEL": "Maker and model name changed by us:",
+    "HOME_BUILD_HEADING": "Build the installer yourself",
+    "HOME_BUILD_TEXT": "You can build the installer yourself on your own Mac.",
+    "HOME_BUILD_LINK": "How to build it yourself",
+    "MODEL_BUILD_LINK": "Build this installer yourself on your own Mac",
+    "FAMILIAR_HEADING": "Does this look familiar?",
+    "FAMILIAR_NOTE": "These are reports from people with printers like yours. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26.",
+    "BUILD_HEADING": "Build the installer yourself",
+    "BUILD_INTRO": "You can build the same installer on your own Mac. Everything on this site is made from public code.",
+    "BUILD_FOR_HEADING": "This is for you if",
+    "BUILD_CASE_OWN": "your printer is here, but you want a package built on your own Mac;",
+    "BUILD_CASE_NEW": "your printer is not here, but an open-source driver supports it.",
+    "BUILD_HOW_HEADING": "How",
+    "BUILD_STEP_REPO": "Open the repository: {link}",
+    "BUILD_STEP_README": "Follow the README. The build shows every command before it runs and never asks for your password.",
+    "BUILD_NO_REPO": "The link to the source repository is added when the site is published.",
+    "BUILD_POWER": "For Kiro, we are preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet.",
+}
+
+
+class RequiredFixedTextTests(unittest.TestCase):
+    """Requirements 3.7 and 6.7: every Fixed_Text equals its constant."""
+
+    def test_each_fixed_text_equals_its_constant(self) -> None:
+        for name, expected in _REQUIRED_FIXED_TEXTS.items():
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(texts, name), f"texts has no {name}")
+                self.assertEqual(getattr(texts, name), expected)
+
+
+class FormatSizeTests(unittest.TestCase):
+    """Requirements 3.8 and 3.20."""
+
+    def test_examples(self) -> None:
+        cases = [
+            (0, "0 KB"),
+            (1, "1 KB"),
+            (1024, "1 KB"),
+            (1025, "2 KB"),
+            (1048575, "1024 KB"),
+            (1048576, "1.0 MB"),
+            (244904, "240 KB"),
+            (248462, "243 KB"),
+        ]
+        for size, expected in cases:
+            with self.subTest(size=size):
+                self.assertEqual(texts.format_size(size), expected)
+
+
+class FormatSizePropertyTests(unittest.TestCase):
+    # Feature: website, Property 14: Size text
+    # **Validates: Requirements 3.8, 3.20**
+
+    @settings(max_examples=300)
+    @given(st.one_of(st.integers(min_value=0, max_value=4 * 1048576),
+                     st.integers(min_value=0, max_value=10 ** 12)))
+    def test_size_text(self, size: int) -> None:
+        text = texts.format_size(size)
+        if size < 1048576:
+            self.assertRegex(text, r"^(0|[1-9][0-9]*) KB$")
+            n = int(text[:-len(" KB")])
+            if size == 0:
+                self.assertEqual(n, 0)
+            else:
+                self.assertTrue((n - 1) * 1024 < size <= n * 1024,
+                                f"{size} gave {text}")
+        else:
+            self.assertRegex(text, r"^[1-9][0-9]*\.[0-9] MB$")
+            whole, tenth = text[:-len(" MB")].split(".")
+            m = int(whole) * 10 + int(tenth)
+            # (m - 1) * 104857.6 < size <= m * 104857.6, times ten in integers.
+            self.assertTrue((m - 1) * 1048576 < size * 10 <= m * 1048576,
+                            f"{size} gave {text}")
+
+
 class FormatDateTests(unittest.TestCase):
     def test_examples(self) -> None:
         cases = [

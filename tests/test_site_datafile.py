@@ -126,6 +126,52 @@ class DataFileStops(unittest.TestCase):
                     "driver.commit_url",
                     lambda d, v=value: d["driver"].__setitem__("commit_url", v))
 
+    # Data_File format 2 (Requirement 1.14).
+
+    def test_format_1_stops(self):
+        self.assertFieldStop("format", lambda d: d.__setitem__("format", 1))
+
+    def test_format_missing(self):
+        self.assertFieldStop("format", lambda d: d.pop("format"))
+
+    def test_maker_fix_reason_text_loads(self):
+        data = synthetic_data()
+        data["models"][1]["maker_fix_reason"] = "a synthetic maker fix"
+        with SiteInputs(data) as inputs:
+            self.assertEqual(len(load_data_files([inputs.data_file], None)), 1)
+
+    def test_maker_fix_reason_bad_values(self):
+        for value in ("", 0, True, [], {}):
+            for index in (0, 1):
+                with self.subTest(value=value, index=index):
+                    self.assertFieldStop(
+                        f"models[{index}].maker_fix_reason",
+                        lambda d, v=value, i=index:
+                            d["models"][i].__setitem__("maker_fix_reason", v))
+
+    def test_maker_fix_reason_missing(self):
+        for index in (0, 1):
+            with self.subTest(index=index):
+                self.assertFieldStop(
+                    f"models[{index}].maker_fix_reason",
+                    lambda d, i=index: d["models"][i].pop("maker_fix_reason"))
+
+    def test_printer_bad_values(self):
+        for value in (0, 1, "false", "true", None, []):
+            for index in (0, 1):
+                with self.subTest(value=value, index=index):
+                    self.assertFieldStop(
+                        f"excluded[{index}].printer",
+                        lambda d, v=value, i=index:
+                            d["excluded"][i].__setitem__("printer", v))
+
+    def test_printer_missing(self):
+        for index in (0, 1):
+            with self.subTest(index=index):
+                self.assertFieldStop(
+                    f"excluded[{index}].printer",
+                    lambda d, i=index: d["excluded"][i].pop("printer"))
+
     # Two files, one driver id.
 
     def test_same_driver_id_twice(self):
@@ -383,7 +429,7 @@ class DataFileFieldProperty(unittest.TestCase):
     @given(_broken())
     @settings(max_examples=300, deadline=None)
     def test_broken_field_names_file_and_field(self, case):
-        """**Validates: Requirements 1.3, 1.10**"""
+        """**Validates: Requirements 1.3, 1.10, 1.14**"""
         field, data = case
         self.path.write_bytes(dumps(data).encode("utf-8"))
         with self.assertRaises(Stop) as caught:

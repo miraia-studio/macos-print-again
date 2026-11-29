@@ -198,7 +198,7 @@ class SlugPropertyTest(unittest.TestCase):
         from resurrect.builder.errors import Stop
         driver = _synthetic_driver("synthetic-a", [name])
         value = checks.slug(name)
-        if value in ("", "index"):
+        if value == "" or value in checks.RESERVED_SLUGS:
             with self.assertRaises(Stop) as caught:
                 checks.check_slugs([driver])
             self.assertEqual(caught.exception.step, "pages")
@@ -411,7 +411,6 @@ def _hostile_driver(draw, driver_id: str, position: int):
     make for its two files."""
     from resurrect.site import reports
     from resurrect.site.datafile import Driver
-    from urllib.parse import quote
 
     text = lambda: draw(_HOSTILE_TEXT)  # noqa: E731
     part = lambda: draw(_HOSTILE_PART)  # noqa: E731
@@ -523,21 +522,28 @@ def _hostile_driver(draw, driver_id: str, position: int):
         vendor_notes=vendor_notes,
         removal_reports=removal_reports,
     )
-    driver = Driver(
+    return Driver(
         data=data, path=folder / "data.json", folder=folder, reports=found
     )
 
-    # Release links as in the design: relative, or under a Release_Base.
-    tag = quote(f"{driver_id}-{data['package']['version']}", safe="")
-    base = draw(st.sampled_from([None, "https://example.invalid/releases/download/"]))
-    links = {}
-    for facts in (data["package"], data["source_archive"]):
-        name = facts["file"]
-        if base is None:
-            links[name] = quote(name, safe="")
-        else:
-            links[name] = base.rstrip("/") + "/" + tag + "/" + quote(name, safe="")
-    return driver, links
+
+# A Release_Base or a Repository_URL: a value the --release-base and
+# --repository type functions accept, with hostile text in its path.
+_COMMAND_URL = st.one_of(
+    st.sampled_from([
+        "https://example.invalid/releases/download/",
+        "https://example.invalid/synthetic/repo",
+    ]),
+    _HOSTILE_PART.map(lambda v: "https://example.invalid/" + v),
+).filter(checks.is_repository)
+
+
+def _relative(href: str) -> bool:
+    """The rule of check_page for a relative link: no scheme (a : before
+    any /) and no leading /."""
+    colon, slash = href.find(":"), href.find("/")
+    return not ((colon != -1 and (slash == -1 or colon < slash))
+                or href.startswith("/"))
 
 
 class _ScriptWalk(HTMLParser):
@@ -548,11 +554,17 @@ class _ScriptWalk(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.problems: list = []
         self.script_attrs: list = []
+        self.anchors: list = []
 
     def _tag(self, tag: str, attrs: list) -> None:
         if tag.lower() == "script":
             self.problems.append(("script element", tag))
             self.script_attrs.append(list(attrs))
+        if tag.lower() == "img":
+            # No page has an image yet, so any <img> came from a value.
+            self.problems.append(("img element", tag))
+        if tag.lower() == "a":
+            self.anchors.append(dict(attrs))
         for name, value in attrs:
             if name.lower().startswith("on"):
                 self.problems.append(("event attribute", name))
@@ -572,16 +584,25 @@ class NoScriptPropertyTest(unittest.TestCase):
     @settings(max_examples=150, deadline=None)
     @given(st.data())
     def test_only_fixed_script(self, data) -> None:
-        from resurrect.site import datafile, pages
+        from resurrect.builder.errors import Stop
+        from resurrect.site import __main__ as site_main
+        from resurrect.site import datafile, script
         from resurrect.site import reports as reports_module
 
         ids = data.draw(
             st.lists(_SYNTHETIC_ID, min_size=1, max_size=2, unique=True)
         )
+        base = data.draw(st.one_of(st.none(), _COMMAND_URL), label="base")
+        repo = data.draw(
+            _COMMAND_URL if base is not None else st.one_of(st.none(), _COMMAND_URL),
+            label="repository",
+        )
         drivers = []
-        links = {}
         for position, driver_id in enumerate(ids):
-            driver, driver_links = data.draw(_hostile_driver(driver_id, position))
+            driver = data.draw(_hostile_driver(driver_id, position))
+            if base is not None:
+                # A development build with a Release_Base stops earlier.
+                driver.data["development_build"] = False
             # The values are ones the loaders would accept.
             datafile.check_fields(driver.data)
             reports_module.check_fields({
@@ -591,24 +612,62 @@ class NoScriptPropertyTest(unittest.TestCase):
                 "removal_reports": driver.reports.removal_reports,
             })
             drivers.append(driver)
-            links.update(driver_links)
-        slugs = checks.check_slugs(drivers)
 
-        rendered = [("index.html", pages.home_page(drivers, links))]
+        script_before = script.SEARCH_SCRIPT
+        # The Generator's own rendering: every page, its links, and
+        # check_page on each. A banned phrase formed across a value and a
+        # fixed text is a different stop (Property 3); such examples are not
+        # used here. Any other stop fails the property.
+        try:
+            rendered, names = site_main._render(drivers, base, repo)
+        except Stop as stop:
+            assume("banned phrase" not in str(stop))
+            raise
+        # search.js is the fixed text, untouched by any value.
+        self.assertEqual(script.SEARCH_SCRIPT, script_before)
+        self.assertIn(site_main.BUILD, names)
+
+        release_links = {}
+        for driver in drivers:
+            release_links[driver.id] = set(site_main._links(driver, base).values())
+        model_driver = {}
+        slugs = checks.check_slugs(drivers)
         for driver in drivers:
             for model in driver.data["models"]:
-                name = slugs[(driver.id, model["model_name"])] + ".html"
-                rendered.append((name, pages.model_page(driver, model, links)))
+                model_driver[slugs[(driver.id, model["model_name"])] + ".html"] = driver
 
-        for name, html_text in rendered:
-            # A banned phrase formed across a value and a fixed text is a
-            # different stop (Property 3); such examples are not used here.
-            assume(checks.find_banned(checks.page_text(html_text)) is None)
-        for name, html_text in rendered:
+        for name in names:
+            html_text = rendered[name]
             walk = _ScriptWalk()
             walk.feed(html_text)
             walk.close()
             lower = html_text.lower()
+
+            # Every https:// link opens in a new tab; every other link is a
+            # site file with neither target nor rel.
+            hrefs = set()
+            for anchor in walk.anchors:
+                href = anchor.get("href") or ""
+                hrefs.add(href)
+                if href.startswith("https://"):
+                    self.assertEqual(anchor.get("target"), "_blank", (name, href))
+                    self.assertEqual(anchor.get("rel"), "noopener noreferrer",
+                                     (name, href))
+                else:
+                    self.assertTrue(_relative(href), (name, href))
+                    self.assertNotIn("target", anchor, (name, href))
+                    self.assertNotIn("rel", anchor, (name, href))
+            if name in model_driver:
+                # The Package and Source_Archive links, under the
+                # Release_Base when one is given.
+                expected = release_links[model_driver[name].id]
+                self.assertLessEqual(expected, hrefs, name)
+                for href in expected:
+                    self.assertEqual(href.startswith("https://"), base is not None,
+                                     (name, href))
+            if name == site_main.BUILD and repo is not None:
+                self.assertIn(repo, hrefs, name)
+
             if name == "index.html":
                 # Exactly the fixed element, empty, and nothing else.
                 self.assertEqual(walk.problems, [("script element", "script")],
@@ -780,6 +839,279 @@ class BannedPropertyTest(unittest.TestCase):
             caught.exception.message,
             f'synthetic.html contains the banned phrase "{page_phrase}"',
         )
+
+
+_HOME_SCRIPT_STOP = (
+    'index.html must have exactly one script element, '
+    '<script src="search.js" defer></script>'
+)
+
+
+def _home(head_script: str, body: str = "<p>Synthetic</p>") -> str:
+    """A synthetic Home_Page whose script part is head_script."""
+    return (
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+        f"{_CSP_LINE}<title>Synthetic</title>{_LINK_LINES}"
+        f"{head_script}</head><body>{body}</body></html>\n"
+    )
+
+
+def _with_csp(csp_part: str, script: str = "") -> str:
+    """A synthetic page whose part right after <meta charset> is csp_part."""
+    return (
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+        f"{csp_part}<title>Synthetic</title>{_LINK_LINES}{script}"
+        "</head><body><p>Synthetic</p></body></html>\n"
+    )
+
+
+class CheckPageScriptAndPolicyTest(unittest.TestCase):
+    """Requirements 4.3 and 4.8: the script rule and the policy line."""
+
+    def _stop(self, name: str, html: str) -> str:
+        from resurrect.builder.errors import Stop
+        with self.assertRaises(Stop) as caught:
+            checks.check_page(name, html)
+        self.assertEqual(caught.exception.step, "pages")
+        return caught.exception.message
+
+    def test_fixed_script_on_model_page_stops(self) -> None:
+        for name in ("synthetic-model.html", "build-it-yourself.html"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    self._stop(name, _page("<p>Synthetic</p>", script=True)),
+                    f"{name} contains a script element",
+                )
+
+    def test_home_with_fixed_script_passes(self) -> None:
+        checks.check_page("index.html", _home(_SCRIPT_LINE))
+        # The script element may also sit in the body.
+        checks.check_page("index.html", _home("", body=_SCRIPT_LINE))
+
+    def test_home_with_zero_or_two_scripts_stops(self) -> None:
+        for part in ("", _SCRIPT_LINE + _SCRIPT_LINE):
+            with self.subTest(part=part):
+                self.assertEqual(
+                    self._stop("index.html", _home(part)), _HOME_SCRIPT_STOP
+                )
+
+    def test_home_with_changed_script_stops(self) -> None:
+        for part in (
+            '<script src="other.js" defer></script>',
+            '<script src="https://example.invalid/search.js" defer></script>',
+            '<script src="search.js"></script>',
+            '<script src="search.js" defer="defer"></script>',
+            '<script defer src="search.js"></script>',
+            '<script src="search.js" defer type="module"></script>',
+            '<script src="search.js" defer async></script>',
+            '<script src="search.js" defer>synthetic()</script>',
+            '<script src="search.js" defer> </script>',
+            '<script src="search.js" defer/>',
+            '<script>synthetic()</script>',
+        ):
+            with self.subTest(part=part):
+                self.assertEqual(
+                    self._stop("index.html", _home(part)), _HOME_SCRIPT_STOP
+                )
+
+    def test_missing_or_changed_policy_line_stops(self) -> None:
+        changed = _CSP_LINE.replace(" img-src 'self';", "")
+        cases = (
+            "",
+            changed,
+            _CSP_LINE.replace("script-src 'self'", "script-src *"),
+            _CSP_LINE.replace('http-equiv="Content-Security-Policy"',
+                              'http-equiv="X-Synthetic"'),
+            _CSP_LINE.replace("<meta ", '<meta name="synthetic" '),
+            _CSP_LINE.replace('">', '" name="synthetic">'),
+            '<meta name="synthetic" content="x">' + _CSP_LINE,
+            "<title>Synthetic first</title>" + _CSP_LINE,
+        )
+        for part in cases:
+            for name, script in (("synthetic-model.html", ""),
+                                 ("index.html", _SCRIPT_LINE)):
+                with self.subTest(part=part, name=name):
+                    self.assertEqual(
+                        self._stop(name, _with_csp(part, script)),
+                        f"{name} lacks the Content-Security-Policy line "
+                        "after <meta charset>, or it differs",
+                    )
+
+    def test_exact_policy_line_passes(self) -> None:
+        checks.check_page("synthetic-model.html", _with_csp(_CSP_LINE))
+        checks.check_page("index.html", _with_csp(_CSP_LINE, _SCRIPT_LINE))
+
+
+# The banned API names of the design's "Search script", kept here as well as
+# in the Generator, so a change to one of them fails this test.
+DESIGN_BANNED_NAMES = (
+    "innerHTML", "outerHTML", "document.write", "eval", "Function(", "fetch",
+    "XMLHttpRequest", "WebSocket", "sendBeacon", "import", "localStorage",
+    "sessionStorage", "document.cookie",
+)
+_EXTERNAL_TOKENS = ("http:", "https:", "url(", "@import", "@font-face")
+
+
+class CheckAssetsTest(unittest.TestCase):
+    """Requirement 4.9 for style.css and search.js. The icon.svg cases are
+    in task 11.16."""
+
+    def setUp(self) -> None:
+        from resurrect.site import icon, pages, script
+        self.stylesheet = pages.STYLESHEET
+        self.script = script.SEARCH_SCRIPT
+        self.icon = icon.ICON_SVG
+
+    def _stop(self, stylesheet: str, script: str) -> str:
+        from resurrect.builder.errors import Stop
+        with self.assertRaises(Stop) as caught:
+            checks.check_assets(stylesheet, script, self.icon)
+        self.assertEqual(caught.exception.step, "pages")
+        return caught.exception.message
+
+    def test_real_assets_pass(self) -> None:
+        checks.check_assets(self.stylesheet, self.script, self.icon)
+
+    def test_banned_names_match_design(self) -> None:
+        self.assertEqual(checks.BANNED_NAMES, DESIGN_BANNED_NAMES)
+
+    def test_external_in_stylesheet_stops(self) -> None:
+        for token in _EXTERNAL_TOKENS:
+            with self.subTest(token=token):
+                stylesheet = self.stylesheet + f"\n.synthetic {{ x: {token} }}\n"
+                self.assertEqual(
+                    self._stop(stylesheet, self.script),
+                    f"style.css loads something external: {token}",
+                )
+
+    def test_external_in_script_stops(self) -> None:
+        for token in _EXTERNAL_TOKENS:
+            with self.subTest(token=token):
+                script = self.script + f'\n// synthetic "{token}"\n'
+                self.assertEqual(
+                    self._stop(self.stylesheet, script),
+                    f"search.js loads something external: {token}",
+                )
+
+    def test_stylesheet_is_checked_before_script(self) -> None:
+        self.assertEqual(
+            self._stop(self.stylesheet + "@import x;", self.script + "url("),
+            "style.css loads something external: @import",
+        )
+
+    def test_banned_name_in_script_stops(self) -> None:
+        for name in DESIGN_BANNED_NAMES:
+            with self.subTest(name=name):
+                script = self.script + f"\n// synthetic {name}\n"
+                self.assertEqual(
+                    self._stop(self.stylesheet, script),
+                    f"search.js uses the banned name {name}",
+                )
+
+    def test_banned_name_in_stylesheet_passes(self) -> None:
+        # The API names are a rule for search.js only.
+        checks.check_assets(
+            self.stylesheet + "\n/* synthetic innerHTML eval fetch */\n",
+            self.script, self.icon,
+        )
+
+
+class PolicyImageSourceTest(unittest.TestCase):
+    """Requirement 4.8: the policy line allows site images."""
+
+    def test_policy_holds_img_src_self(self) -> None:
+        self.assertIn("img-src 'self'", checks.CSP)
+        self.assertIn("img-src 'self'", _CSP_LINE)
+        self.assertEqual(
+            checks.CSP,
+            "default-src 'none'; style-src 'self'; script-src 'self'; "
+            "img-src 'self'; form-action 'none'; base-uri 'none'",
+        )
+
+
+_SITE_FILES = frozenset({
+    "index.html", "synthetic-model.html", "style.css", "search.js",
+    "icon.svg", "icon.png", "synthetic-shot.png",
+})
+
+
+class CheckPageImageTest(unittest.TestCase):
+    """Requirement 4.11: the image rule of check_page."""
+
+    NAME = "synthetic-model.html"
+
+    def _stop(self, img: str, files=_SITE_FILES) -> str:
+        from resurrect.builder.errors import Stop
+        with self.assertRaises(Stop) as caught:
+            checks.check_page(self.NAME, _page(f"<p>{img}</p>"), files)
+        self.assertEqual(caught.exception.step, "pages")
+        return caught.exception.message
+
+    def test_relative_site_file_with_alt_passes(self) -> None:
+        for img in (
+            '<img src="synthetic-shot.png" alt="Synthetic screenshot">',
+            '<img alt="Synthetic icon" src="icon.png">',
+            '<img src="icon.svg" alt="x"/>',
+        ):
+            with self.subTest(img=img):
+                checks.check_page(self.NAME, _page(f"<p>{img}</p>"),
+                                  _SITE_FILES)
+
+    def test_src_that_is_not_a_relative_site_file_stops(self) -> None:
+        # Each src is also put into files, so only the rule under test can
+        # stop it, not the "file not in the site" rule.
+        for src in (
+            "https://example.invalid/synthetic-shot.png",
+            "data:image/png;base64,AAAA",
+            "file:///synthetic-shot.png",
+            "HTTPS:synthetic-shot.png",
+            "//example.invalid/synthetic-shot.png",
+            "/synthetic-shot.png",
+            "../synthetic-shot.png",
+            "synthetic/../synthetic-shot.png",
+            "synthetic/..",
+        ):
+            with self.subTest(src=src):
+                self.assertEqual(
+                    self._stop(f'<img src="{src}" alt="Synthetic">',
+                               _SITE_FILES | {src}),
+                    f"{self.NAME} has an image whose src {src} "
+                    "is not a site file",
+                )
+
+    def test_file_not_in_site_stops(self) -> None:
+        for src in ("synthetic-missing.png", "Synthetic-shot.png"):
+            with self.subTest(src=src):
+                self.assertEqual(
+                    self._stop(f'<img src="{src}" alt="Synthetic">'),
+                    f"{self.NAME} has an image whose src {src} "
+                    "is not a site file",
+                )
+
+    def test_files_default_is_empty(self) -> None:
+        from resurrect.builder.errors import Stop
+        with self.assertRaises(Stop) as caught:
+            checks.check_page(
+                self.NAME,
+                _page('<p><img src="synthetic-shot.png" alt="Synthetic"></p>'),
+            )
+        self.assertEqual(
+            caught.exception.message,
+            f"{self.NAME} has an image whose src synthetic-shot.png "
+            "is not a site file",
+        )
+
+    def test_missing_or_empty_alt_stops(self) -> None:
+        for img in (
+            '<img src="synthetic-shot.png">',
+            '<img src="synthetic-shot.png" alt="">',
+            '<img src="synthetic-shot.png" alt>',
+        ):
+            with self.subTest(img=img):
+                self.assertEqual(
+                    self._stop(img),
+                    f"{self.NAME} has an image with no alt text",
+                )
 
 
 class SizeTest(unittest.TestCase):
