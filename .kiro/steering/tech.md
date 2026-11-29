@@ -54,7 +54,7 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 
 ## The website
 
-- Static HTML and CSS, no JavaScript. Every value from a data file is escaped.
+- Static HTML and CSS. One script of our own, `search.js`, for the model search on the home page: a fixed text in the generator, never built from data, loading nothing from outside. Every page works without it, and every page carries a Content-Security-Policy that allows only files from the site itself. Every value from a data file is escaped.
 - Generated into `build/site/`. Viewed locally with `python3 -m http.server -d build/site`.
 - Published to GitHub Pages, with the package and the source archive in a GitHub Release, only after the human says so. The agent shows each `git push`, `gh` and Pages command and runs it only after a yes.
 - `reports.json` holds only facts the human confirmed. The agent never writes a report the human did not give.

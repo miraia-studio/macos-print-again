@@ -2,11 +2,11 @@
 
 ## Overview
 
-The code tasks follow the module list in design.md. Each task adds one module and its tests: the Data_File, then the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line last. Task 11 generates the local site from the real brlaser build. Tasks 12 and 14 are agent procedures with the human, not code: the real check on paper and publishing. Task 13 adds the LICENSE file and the README section.
+Tasks 1 to 9 are the base, already built and committed: one module and its tests each, the Data_File, the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line. Task 10 changes the pages to the new outline, the search script and the policy line, generates the local site, and gives it to the human for a first look. Task 11 adds the tests for the new pages. Task 12 is a checkpoint and a second look. Tasks 13 and 15 are agent procedures with the human, not code: the real check on paper and publishing. Task 14 adds the LICENSE file and the README section.
 
 Where a run stops:
-- A run of all tasks, or of several tasks in one go, ends after task 11.1 and goes no further. The agent then reports and waits.
-- Tasks 11.2, 12, 13 and 14 are never part of such a run. The human starts each of them herself, and the agent does them one step at a time with her: it shows the step, waits for her answer, and only then goes on to the next step.
+- A run of several tasks in one go ends after task 10.3. A later run, started after 10.4 is done, ends after task 12.1. The agent then reports and waits.
+- Tasks 10.4, 12.2, 13, 14 and 15 are never part of such a run. The human starts each of them herself, and the agent does them one step at a time with her: it shows the step, waits for her answer, and only then goes on to the next step.
 
 Rules for every task:
 - Every new module and test module starts with `from __future__ import annotations`. Forms such as `str | None` appear only in annotations. No `match` statements. Python 3.9.
@@ -16,6 +16,7 @@ Rules for every task:
 - Property tests are required, like every other test. They use `@settings(max_examples=100)` or more and carry the comment `# Feature: website, Property <n>: <title>`.
 - No task commits, pushes or publishes unless the human says so. No task creates documentation, status or summary files.
 - Every code task ends with a test run: `.venv/bin/python -m unittest -v` for the new test module, then the whole suite. The commands and their output are shown in the chat. A task is not complete while any test fails or was not run.
+- A task that changes page output updates the existing tests it breaks in the same task, so the whole suite passes at its end.
 
 ## Tasks
 
@@ -114,58 +115,93 @@ Rules for every task:
     - **Property 10, Property 11, Property 12** (command-line part)
     - **Validates: Requirements 1.13, 6.4**
 
-- [ ] 10. Checkpoint
-  - Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
-
-- [ ] 11. The local site from the real brlaser build (11.1 is the last task a run of several tasks may do)
-  - [x] 11.1 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. That build is a development build, so every page carries "Development build. Do not publish." If `recipes/brlaser/reports.json` does not exist, the "No reports" line is expected. If the Generator stops, the agent reports the stop and does not change a check to make it pass. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
+- [ ] 10. The new pages, first look (a run of several tasks ends after 10.3)
+  - [ ] 10.1 `texts.py`: the new Fixed_Texts, NOT_DONE reworded, SITE_NAME, SITE_LINE, the labels, INSTALL_STEPS with the comment `# Not verified on macOS 26. Confirm in the real check.`, and `format_size`. Remove HOME_INTRO, OPEN_ANYWAY_STEPS and ADD_PRINTER_STEPS. Update the existing tests in `tests/test_site_texts.py` that these changes break. No new property tests. Run the tests.
+    - _Requirements: Fixed texts, 2.10, 3.2, 3.7, 3.20_
+  - [ ] 10.2 `pages.py`, the new `script.py` with `SEARCH_SCRIPT`, the new `STYLESHEET` as in the design's "Look", the common head with the CSP line, and the Home_Page and Model_Page outlines. `check_page` with the new script and CSP rules. `output.py` and `__main__.py` write `search.js`. Update the existing tests in `tests/test_site_pages.py`, `tests/test_site_checks.py`, `tests/test_site_main.py` and `tests/test_site_output.py` that the new outline breaks, keeping each test's purpose. Write no new tests here. Run the whole suite.
+    - _Requirements: 2.1, 2.6 to 2.8, 2.10, 2.11, 3.1 to 3.22, 4.1 to 4.3, 4.6, 4.8, 4.9_
+  - [ ] 10.3 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. If the Generator stops, the agent reports the stop and changes no check. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
     - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6_
-  - [ ] 11.2 Only when the human starts it, one step at a time. The agent gives the human the command `python3 -m http.server -d build/site` and does not start it. The human runs it in her own terminal, opens the site in a browser, and says what she sees. The agent reports what she said and changes nothing without her word.
+  - [ ] 10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.3, and asks again. 10.4 is done only when she says the look is right.
 
-- [ ] 12. The real check on paper (agent procedure with the human)
+- [ ] 11. Tests for the new pages (starts only after 10.4 is done)
+  - [ ] 11.1 Tests in `tests/test_site_texts.py`: each Fixed_Text as a literal string equals its constant; `format_size` examples (0, 1, 1024, 1025, 1048575, 1048576, and the brlaser package size 244904 bytes, which gives "240 KB"); the property for `format_size`. Run the tests.
+    - **Property 14: Size text**
+    - **Validates: Requirements 3.7, 3.8, 3.20, 6.7**
+  - [ ] 11.2 Home_Page example tests in `tests/test_site_pages.py`: heading and problem first; the search block has `hidden` and the hint is shown in the HTML; brands in order with their models; the excluded Fold with its count; the sources section; the development line once. Run the tests.
+    - _Requirements: 2.6 to 2.8, 2.10, 2.11, 4.10, 5.6_
+  - [ ] 11.3 Model_Page example tests in `tests/test_site_pages.py`: the order of parts; FOR_YOU; one download button with class `download` and DOWNLOAD_LINE; INSTALL_STEPS with each sub-step its own `<li>`; WHY_BLOCKED; the by-hand Fold; NOT_DONE; the removal heading with its sentence outside the Fold and the steps inside it; the settings step with its count and no path list; the technical Fold with sizes from `format_size` and SHA-256, and no byte counts; each installed path once as a `path` element. Run the tests.
+    - _Requirements: 3.1, 3.2, 3.7, 3.8, 3.10, 3.12 to 3.14, 3.16 to 3.22_
+  - [ ] 11.4 `check_page` example tests in `tests/test_site_checks.py`: a script on a Model_Page; zero, two, or a changed script element on the Home_Page; a missing or changed CSP line; `http:`, `https:`, `url(`, `@import` or `@font-face` in the stylesheet or the script; the banned API names in the script. Exact reason texts. Run the tests.
+    - _Requirements: 4.3, 4.8, 4.9, 6.7_
+  - [ ] 11.5 Property test in `tests/test_site_checks.py`, Property 2 as updated. Run the tests.
+    - **Property 2: Only the fixed search script**
+    - **Validates: Requirements 4.3**
+  - [ ] 11.6 Property test in `tests/test_site_pages.py`, Property 8 as updated. Run the tests.
+    - **Property 8: Removal steps by folder**
+    - **Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16, 3.22**
+  - [ ] 11.7 Property test in `tests/test_site_main.py`. Run the tests.
+    - **Property 13: Policy line and models without the script**
+    - **Validates: Requirements 4.8, 4.10, 2.6, 2.11**
+  - [ ] 11.8 Property test in `tests/test_site_pages.py`, Property 1 as updated, if the classed elements moved. Run the tests.
+    - **Property 1: Escaping round trip**
+    - **Validates: Requirements 4.1, 4.2, 3.1, 3.6**
+  - [ ] 11.9 Property test in `tests/test_site_texts.py` for `format_size`, if 11.1 did not already write it. Run the tests.
+    - **Property 14: Size text**
+    - **Validates: Requirements 3.8, 3.20**
+  - [ ] 11.10 Tests in `tests/test_site_main.py`: `search.js` is written and equals `SEARCH_SCRIPT` byte for byte. The design's success summary lists pages only, so the test checks that `search.js` is not listed there. Property 6 (Determinism) still covers `search.js`. Run the tests.
+    - **Property 6: Determinism**
+    - **Validates: Requirements 2.1, 2.9, 4.3**
+
+- [ ] 12. Checkpoint and second look
+  - [ ] 12.1 Run `.venv/bin/python -m unittest` and show the output, then regenerate the local site as in 10.3. A run of several tasks ends here.
+    - _Requirements: 5.1, 6.6_
+  - [ ] 12.2 Only when the human starts it: she looks at the site again as in 10.4.
+
+- [ ] 13. The real check on paper (agent procedure with the human)
   - Never part of a run of several tasks. The human starts it, and each sub-task and each step in it is done one at a time, after her answer to the step before.
   - Binding: Requirement 7, "The real check" in `product.md`, and "The real check (agent procedure)" in design.md.
   - Every command is shown in full first. The human runs anything with `sudo`, the install, `pkgutil --forget`, `rm`, every queue change and `lp`, in her own terminal or in Finder. The agent runs only read commands (`lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `python3 -m fakeprinter.capture`), each after a yes for that command. Nothing is sent to the printer without asking first.
-  - [ ] 12.1 Before the build: the agent checks that `product.md` holds the licence of our own code (MIT) and the final identifier prefix `io.github.marie0901.resurrect`. If either is missing, it reminds the human and stops. It does not build with the placeholder prefix. The repository name is not needed for this build.
-  - [ ] 12.2 The agent shows the build command with `--identifier-prefix io.github.marie0901.resurrect` and a new `--out`. The human runs it and answers the fetch question herself. The agent then runs the Generator on that Data_File into `build/site` and shows the output. This Data_File and Package are the ones that are published, with no rebuild in between.
+  - [ ] 13.1 Before the build: the agent checks that `product.md` holds the licence of our own code (MIT) and the final identifier prefix `io.github.marie0901.resurrect`. If either is missing, it reminds the human and stops. It does not build with the placeholder prefix. The repository name is not needed for this build.
+  - [ ] 13.2 The agent shows the build command with `--identifier-prefix io.github.marie0901.resurrect` and a new `--out`. The human runs it and answers the fetch question herself. The agent then runs the Generator on that Data_File into `build/site` and shows the output. This Data_File and Package are the ones that are published, with no rebuild in between.
     - _Requirements: 7.4_
-  - [ ] 12.3 The agent shows `lpstat -p -v` and runs it after a yes. The human names and removes any queue she wants removed, and removes the earlier test package with commands the agent shows. The agent writes down the human's words about what was removed, for `removed_before`. The agent removes or changes no queue.
+  - [ ] 13.3 The agent shows `lpstat -p -v` and runs it after a yes. The human names and removes any queue she wants removed, and removes the earlier test package with commands the agent shows. The agent writes down the human's words about what was removed, for `removed_before`. The agent removes or changes no queue.
     - _Requirements: 7.2, 7.3, 7.7_
-  - [ ] 12.4 The human downloads the Package from the local site. The agent runs `shasum -a 256` on the downloaded file after a yes and compares it with `package.sha256`. If they differ, the check stops and no Print_Report is written.
+  - [ ] 13.4 The human downloads the Package from the local site. The agent runs `shasum -a 256` on the downloaded file after a yes and compares it with `package.sha256`. If they differ, the check stops and no Print_Report is written.
     - _Requirements: 7.4_
-  - [ ] 12.5 The human opens the Package and adds the printer. For each "Open Anyway" and "Use" window, the agent asks her to compare each button and menu name with the Model_Page and notes every difference. The agent asks whether macOS filled "Use" by itself or she chose it.
+  - [ ] 13.5 The human opens the Package and adds the printer. For each "Open Anyway" and "Use" window, the agent asks her to compare each button and menu name with INSTALL_STEPS on the Model_Page and notes every difference. The agent asks whether macOS filled "Use" by itself or she chose it.
     - _Requirements: 7.5, 7.6_
-  - [ ] 12.6 Two status queries with `python3 -m fakeprinter.capture`, output in a temporary folder, without `--yes` unless the human says so. Both must say ready; otherwise no page is sent. The second gives the page counter before. The agent asks before any page is sent, and the human runs `lp`. The agent runs `lpstat -o` after a yes until the job has left the queue, then one more query for the counter, within about three minutes.
+  - [ ] 13.6 Two status queries with `python3 -m fakeprinter.capture`, output in a temporary folder, without `--yes` unless the human says so. Both must say ready; otherwise no page is sent. The second gives the page counter before. The agent asks before any page is sent, and the human runs `lp`. The agent runs `lpstat -o` after a yes until the job has left the queue, then one more query for the counter, within about three minutes.
     - _Requirements: 7.1, 7.8, 7.9_
-  - [ ] 12.7 The human says what is on the paper. With a counter rise and her answer, the agent shows the exact Print_Report text it will write and each part it leaves out as Private_Text, then writes it to `recipes/brlaser/reports.json` after her yes. Without both, it writes nothing and says in plain words that the check is not done. A Vendor_Note is written only from her words, with the date she gives.
+  - [ ] 13.7 The human says what is on the paper. With a counter rise and her answer, the agent shows the exact Print_Report text it will write and each part it leaves out as Private_Text, then writes it to `recipes/brlaser/reports.json` after her yes. Without both, it writes nothing and says in plain words that the check is not done. A Vendor_Note is written only from her words, with the date she gives.
     - _Requirements: 7.5, 7.9, 7.15, 7.16_
-  - [ ] 12.8 The human follows the removal steps of the Model_Page. The agent runs `ls -l` on each installed path after a yes. If every path is gone, it shows and then writes one Removal_Report from her words. Otherwise it writes none and names the paths that remain. If a step needs Terminal, the agent tells her and changes the step only with wording she agrees to.
+  - [ ] 13.8 The human follows the removal steps of the Model_Page. The agent runs `ls -l` on each installed path after a yes. If every path is gone, it shows and then writes one Removal_Report from her words. Otherwise it writes none and names the paths that remain. If a step needs Terminal, the agent tells her and changes the step only with wording she agrees to.
     - _Requirements: 7.10 to 7.14, 7.16_
-  - [ ] 12.9 The agent changes the constants in `texts.py` to the names and wording the human gave, runs `.venv/bin/python -m unittest` and shows the output, and regenerates the site. The Package is not rebuilt.
+  - [ ] 13.9 The agent changes the constants in `texts.py` to the names and wording the human gave, runs `.venv/bin/python -m unittest` and shows the output, and regenerates the site. The Package is not rebuilt.
     - _Requirements: 7.6, 7.10, 7.14_
 
-- [ ] 13. LICENSE, README and checkpoint
+- [ ] 14. LICENSE, README and checkpoint
   - Never part of a run of several tasks. The human starts it; the agent shows each file before it writes it.
-  - [ ] 13.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.
-  - [ ] 13.2 Update the README: replace "The licence of our own code is not chosen yet" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options, and viewing the site with `python3 -m http.server -d build/site`. No other README change.
-  - [ ] 13.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
+  - [ ] 14.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.
+  - [ ] 14.2 Update the README: replace "The licence of our own code is not chosen yet" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options, the one script `search.js` for the model search on the home page, and viewing the site with `python3 -m http.server -d build/site`. No other README change.
+  - [ ] 14.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 14. Publishing (agent procedure, only after the human says to publish)
-  - Never part of a run of several tasks. Each sub-task and each command is done one at a time, after her answer to the step before. The repository name must come from the human before 14.1.
+- [ ] 15. Publishing (agent procedure, only after the human says to publish)
+  - Never part of a run of several tasks. Each sub-task and each command is done one at a time, after her answer to the step before. The repository name must come from the human before 15.1.
   - Binding: Requirement 8, the website section of `tech.md`, and "Publishing (agent procedure)" in design.md.
   - Nothing in this task starts until the human says to publish. Every `git push`, `gh` and Pages command is shown in full and run only after a yes for that command. A "no" stops publishing, and the agent lists the steps not done. A failed command stops publishing, and the agent shows the error and says which steps were done.
-  - [ ] 14.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.
+  - [ ] 15.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.
     - _Requirements: 8.1, 8.4 to 8.10, 8.22_
-  - [ ] 14.2 GitHub commands, only after all checks pass: `git push` of the main branch; per Release_Tag, create, skip, stop or upload only the missing file as in the design, never `--clobber` and never `gh release delete`; replace the whole `gh-pages` content with the folder from 14.1 in one new commit and push without force; set the Pages source the first time.
+  - [ ] 15.2 GitHub commands, only after all checks pass: `git push` of the main branch; per Release_Tag, create, skip, stop or upload only the missing file as in the design, never `--clobber` and never `gh release delete`; replace the whole `gh-pages` content with the folder from 15.1 in one new commit and push without force; set the Pages source the first time.
     - _Requirements: 8.2, 8.3, 8.11 to 8.19_
-  - [ ] 14.3 The agent downloads the Package and the Source_Archive from each Release, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes nothing on GitHub until the human says what to do.
+  - [ ] 15.3 The agent downloads the Package and the Source_Archive from each Release, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes nothing on GitHub until the human says what to do.
     - _Requirements: 8.20, 8.21_
 
 ## Notes
 
 - Property tests are required; each one checks a property of design.md.
-- A run of several tasks ends after 11.1. Tasks 11.2, 12, 13 and 14 need the human and are done one step at a time: the agent shows each command or file and waits for her answer.
-- The dependency graph below lists only the tasks a run may do, up to 11.1. The later tasks go in the order of this file.
+- A run of several tasks ends after 10.3. A later run, started after 10.4 is done, ends after 12.1. Tasks 10.4, 12.2, 13, 14 and 15 need the human and are done one step at a time: the agent shows each command or file and waits for her answer.
+- The dependency graph below lists only the tasks a run may do. Tasks 1 to 9 are done. Waves 12 to 14 are the run that ends after 10.3. Waves 15 to 19 start only after 10.4 is done. Tasks that share a test file are in different waves. Tasks 10.4, 12.2 and 13 to 15 are not in the graph and go in the order of this file.
 - `fakeprinter/` and its spec do not change. The power and the splix recipe are not part of this spec.
 
 ## Task Dependency Graph
@@ -185,7 +221,14 @@ Rules for every task:
     { "id": 9, "tasks": ["9.4"] },
     { "id": 10, "tasks": ["9.5"] },
     { "id": 11, "tasks": ["9.6"] },
-    { "id": 12, "tasks": ["11.1"] }
+    { "id": 12, "tasks": ["10.1"] },
+    { "id": 13, "tasks": ["10.2"] },
+    { "id": 14, "tasks": ["10.3"] },
+    { "id": 15, "tasks": ["11.1", "11.2", "11.4", "11.10"] },
+    { "id": 16, "tasks": ["11.3", "11.5", "11.7", "11.9"] },
+    { "id": 17, "tasks": ["11.6"] },
+    { "id": 18, "tasks": ["11.8"] },
+    { "id": 19, "tasks": ["12.1"] }
   ]
 }
 ```

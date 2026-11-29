@@ -16,6 +16,9 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 - **Removal_Report**: the human's confirmation that the removal steps of the Model_Page worked for this driver: date, macOS version and Package SHA-256, all given by the human.
 - **Shown**: a Print_Report or Removal_Report is shown when its SHA-256 equals the Package SHA-256 in the Data_File (see Requirement 1 criteria 7 and 8).
 - **Home_Page**: `index.html`.
+- **Search_Script**: `search.js`, the only script of the site. Its text is the fixed constant `SEARCH_SCRIPT` of the Generator.
+- **Fold**: a `<details>` element with a `<summary>` line. Its content is hidden until the visitor opens it.
+- **Fixed_Text**: one of the constants listed under "Fixed texts" at the end of this document, word for word. Placeholders in braces are filled from the Data_File; `{count}` is the number of items in the list the text heads.
 - **Model_Page**: `<slug>.html` at the top level of the site, one per model in the Data_File.
 - **Slug**: `model_name` in lowercase, each run of characters other than ASCII letters and digits replaced by one `-`, leading and trailing `-` removed.
 - **Release_Base**: the URL given with `--release-base`, an `https://` URL with a host name, for example `https://github.com/<owner>/<repo>/releases/download`.
@@ -52,16 +55,17 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 #### Acceptance Criteria
 
-1. WHEN the Generator runs, THE Generator SHALL write the Home_Page, one Model_Page per model listed in each Data_File, and one stylesheet.
+1. WHEN the Generator runs, THE Generator SHALL write the Home_Page, one Model_Page per model listed in each Data_File, one stylesheet, and the Search_Script `search.js`.
 2. THE Generator SHALL write no Model_Page for an excluded model.
 3. THE Generator SHALL name each Model_Page `<slug>.html`, where the Slug of the model contains only `a`-`z`, `0`-`9` and `-`.
 4. IF two models get the same Slug, whether from one driver or from two, THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming both models and their drivers.
 5. IF the Slug of a model is empty or equals `index`, THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming that model and its driver.
-6. THE Home_Page SHALL list every model grouped under its driver, each with a link to its Model_Page.
-7. THE Home_Page SHALL list every excluded model under its driver, with its reason as plain text and without a link.
-8. THE Home_Page SHALL show, for each driver, its name, credit, licence and source URL.
+6. THE Home_Page SHALL list every served model of every Data_File grouped by its `models[].manufacturer` under the heading BRAND_HEADING, with the manufacturers in alphabetical order and the models of each manufacturer in `model_name` order, each linked to its Model_Page.
+7. WHEN at least one Data_File lists an excluded model, THE Home_Page SHALL list every excluded model in one Fold with the summary EXCLUDED_SUMMARY, below the model list, each as `<model_name>: <reason>` without a link.
+8. THE Home_Page SHALL show, in a section headed SOURCES_HEADING below the model list, each driver's name, credit, licence and source URL.
 9. WHEN the Generator runs twice on the same inputs with the same arguments, THE Generator SHALL write the same set of file names, with the same bytes in each file.
-10. THE Home_Page SHALL show, above the list of models, exactly these sentences: "This site is for people with an older printer and a Mac, whose pages do not print or come out blank. For each printer model listed below, you get one installer package with an existing open-source driver, step-by-step instructions, and the source code of the exact version we built. The drivers are written by their open-source authors; we only package them."
+10. THE Home_Page SHALL show HOME_HEADING as its main heading and HOME_PROBLEM after it, as the first text of the main content, above the search field.
+11. THE Home_Page SHALL have a search field labelled SEARCH_LABEL, with the placeholder SEARCH_PLACEHOLDER. Without the Search_Script, every served model SHALL be visible and linked and the page SHALL show SEARCH_HINT. With the Search_Script, the hint SHALL be hidden and typing SHALL filter the model list as described in the design.
 
 ### Requirement 3: Model page contents
 
@@ -69,24 +73,28 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 #### Acceptance Criteria
 
-1. THE Model_Page SHALL show the model's `use_name` from the Data_File as the exact name to expect in the "Use" field, and SHALL give numbered steps for choosing that name by hand in Printers & Scanners if macOS picked another driver.
-2. THE Model_Page SHALL give numbered "Open Anyway" steps for opening an unsigned Package, naming each button and setting exactly as macOS shows it, with the names confirmed under Requirement 7 criterion 6.
+1. THE Model_Page SHALL show the model's `use_name` from the Data_File in the add-printer step as the exact name to expect in the "Use" field, and SHALL give numbered steps for choosing that name by hand in Printers & Scanners, in a Fold with the summary BY_HAND_SUMMARY.
+2. THE Model_Page SHALL give the install steps `INSTALL_STEPS` of the design as three numbered steps (open the installer, add the printer, print), with the "Open Anyway" sub-steps naming each button and setting exactly as macOS shows it, with the names confirmed under Requirement 7 criterion 6.
 3. THE Model_Page SHALL say that the Package supports macOS 13 and later and that only macOS 26 was tested.
 4. WHEN a shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Printed on paper with macOS <major version> on <date>." It SHALL use the shown Print_Report with the latest date. The major version SHALL be the part of that report's macOS version before the first dot. The date SHALL be written as the day without a leading zero, the English month name and the four-digit year, for example "22 November 2026".
 5. WHEN no shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Nobody has reported a print with this model yet. It is on the list of the driver's authors."
 6. WHEN one or more Vendor_Notes exist for the model, THE Model_Page SHALL show each Vendor_Note sentence unchanged, with its check date in the format given in criterion 4.
-7. THE Model_Page SHALL carry exactly these sentences: "This installer does not make the printer visible to an iPhone. It does nothing for scanning."
-8. THE Model_Page SHALL show the Package and the Source_Archive. Each SHALL have a download link as given in Requirement 5 and the file name, the size in bytes and the SHA-256 from the Data_File.
+7. THE Model_Page SHALL carry exactly these sentences: "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan."
+8. THE Model_Page SHALL show in the technical Fold, for the Package and for the Source_Archive, the file name, the size given by `format_size` of criterion 20, and the SHA-256 from the Data_File, and a download link for the Source_Archive as given in Requirement 5. THE Model_Page SHALL show no byte count.
 9. THE Model_Page SHALL link to the upstream commit at the Data_File `driver.commit_url`, as written.
-10. THE Model_Page SHALL contain no image element. Each "Open Anyway" step SHALL be a separate numbered item, so that a screenshot can be added after any step without editing the text of a step.
+10. THE Model_Page SHALL contain no image element. Each install step and each sub-step SHALL be a separate `<li>`, so that a screenshot can be added after any step without editing the text of a step.
 11. THE Model_Page SHALL credit the driver with its name, its credit and its licence identifier from the Data_File.
-12. THE Model_Page SHALL have a section on removing the driver, with numbered steps that need no Terminal. The first step SHALL be to delete the printer in Printers & Scanners.
+12. THE Model_Page SHALL have a section headed REMOVAL_HEADING on removing the driver, with numbered steps that need no Terminal, in a Fold with the summary REMOVAL_SUMMARY. The first step SHALL be to delete the printer in Printers & Scanners.
 13. After the first step, THE Model_Page SHALL give one numbered step per folder that holds a path of the Data_File `installed` list, in the order in which each folder first appears in that list. Each step SHALL name the folder and the files in it that belong to the Package, and SHALL say: open the folder in Finder with Go > Go to Folder, select the files the step names, choose Move to Trash, and confirm with an administrator password.
-14. THE step for the folder `/Library/Printers/PPDs/Contents/Resources/` SHALL name its files by the common prefix `Resurrect-<driver id>-` and the number of `installed` paths in that folder, and SHALL show the full list of those paths below the step.
+14. THE step for the folder `/Library/Printers/PPDs/Contents/Resources/` SHALL name its files only by the common prefix `Resurrect-<driver id>-` and the number of `installed` paths in that folder, and SHALL list none of those paths.
 15. THE step for the folder `/Library/Printers/Resurrect/<driver id>/` SHALL move that whole folder to the Trash, not the single files in it.
-16. THE removal section SHALL show every path in the Data_File `installed` list, and SHALL name the note file `/Library/Printers/Resurrect/<driver id>/SOURCE.txt` as the file that lists the same paths.
-17. WHEN the driver has no shown Removal_Report, THE Model_Page SHALL show above the removal steps exactly: "Nobody has tried these removal steps yet. They will be checked on a real Mac before we call them tested."
-18. WHEN the driver has a shown Removal_Report, THE Model_Page SHALL show above the removal steps exactly: "These removal steps were tried on macOS <major version> on <date>." It SHALL use the shown Removal_Report with the latest date, with the major version and the date written as in criterion 4.
+16. THE Model_Page SHALL show every path in the Data_File `installed` list in the technical Fold under FILES_HEADING, followed by a line that names the note file `/Library/Printers/Resurrect/<driver id>/SOURCE.txt` as the file that lists the same paths.
+17. WHEN the driver has no shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "Nobody has tried these removal steps yet. They will be checked on a real Mac before we call them tested."
+18. WHEN the driver has a shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "These removal steps were tried on macOS <major version> on <date>." It SHALL use the shown Removal_Report with the latest date, with the major version and the date written as in criterion 4.
+19. THE Model_Page SHALL show its parts in this order: (1) a link to the Home_Page, the model's manufacturer, the heading MODEL_HEADING, and the line of Requirement 5 criterion 6 for a development build; (2) a box headed FOR_YOU_HEADING with FOR_YOU, then the sentence of criterion 4 or 5, then the Vendor_Notes of criterion 6; (3) the download button of criterion 20; (4) the install steps of criterion 2; (5) a box headed NOT_DONE_HEADING with the sentences of criterion 7; (6) the removal section of criteria 12 to 18; (7) one Fold with the summary TECH_SUMMARY that holds the driver credit of criterion 11, the commit link of criterion 9, the facts of criterion 8 and the path list of criterion 16.
+20. THE Model_Page SHALL have exactly one download button: a link to the Package as given in Requirement 5, with the class `download` and the text DOWNLOAD_BUTTON, followed by DOWNLOAD_LINE, where `{size}` is the Package size written by `format_size` as given in the design, and by the sentences of criterion 3. The sizes in the technical Fold of criterion 8 use the same `format_size`.
+21. THE Model_Page SHALL show WHY_BLOCKED in the install step that opens the installer.
+22. THE Model_Page SHALL show each path of the Data_File `installed` list exactly once as page text with the class `path`; the only other place a full installed path appears in the page text SHALL be the line of criterion 16 that names `SOURCE.txt`.
 
 ### Requirement 4: Safe, honest output
 
@@ -96,11 +104,14 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 1. THE Generator SHALL escape every value taken from a Data_File or Reports_File before writing it into HTML text or an HTML attribute value, replacing `&`, `<`, `>`, `"` and `'` with character references.
 2. THE Generator SHALL write each model name, "Use" name, excluded-model reason, installed path and Vendor_Note sentence so that the text or attribute value a standard HTML parser reads back from the page equals the input value; a hypothesis property test SHALL check this for strings that include `&`, `<`, `>`, `"`, `'` and non-ASCII characters.
-3. THE Generator SHALL write the Home_Page and every Model_Page with no `<script>` element, no attribute whose name starts with `on` in any letter case, and no attribute value that starts with `javascript:` in any letter case after leading whitespace is removed.
+3. THE Generator SHALL write every page with no attribute whose name starts with `on` in any letter case and no attribute value that starts with `javascript:` in any letter case after leading whitespace is removed. Model_Pages SHALL have no `<script>` element. The Home_Page SHALL have exactly one `<script>` element, `<script src="search.js" defer></script>`, empty and with no other attribute. The Search_Script SHALL be a fixed text of the Generator, built from no Data_File or Reports_File value, and SHALL load nothing.
 4. IF the text a standard HTML parser reads from the Home_Page or a Model_Page contains a Banned_Phrase, THEN THE Generator SHALL stop and name the page and the phrase.
 5. THE repository SHALL contain an automated test that generates the site from test inputs and checks every generated page for each Banned_Phrase.
 6. THE Generator SHALL write every page with `lang="en"` on the `<html>` element, and all text the Generator itself adds to a page SHALL be in English.
 7. WHEN a page text or a Vendor_Note contains text such as "needs no driver" and no Banned_Phrase, THE Generator SHALL write the page without a stop; an automated test SHALL check this.
+8. THE Generator SHALL write on every page, as the first element after `<meta charset="utf-8">`, exactly `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">`.
+9. THE Generator SHALL write pages, `style.css` and `search.js` that load nothing from outside the site: no `http:` or `https:` URL, `url(`, `@import` or `@font-face` in `style.css` or `search.js`, no `<link>` element other than `<link rel="stylesheet" href="style.css">`, and no `<img>` element on any page.
+10. THE Home_Page SHALL hold every served model and its link to the Model_Page in its HTML, so that the page text a standard HTML parser reads with the `<script>` element removed lists and links every served model; an automated test SHALL check this.
 
 ### Requirement 5: Local view and download links
 
@@ -131,7 +142,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 4. IF the work stops, THEN THE Generator SHALL print to standard error exactly one line that names the step that stopped and the reason.
 5. IF the work stops and `--debug` is given, THEN THE Generator SHALL print the Python traceback to standard error after that line. Without `--debug`, THE Generator SHALL print no traceback.
 6. WHEN the Generator succeeds, THE Generator SHALL print to standard output the output folder, one line for each page written, and one line that says whether the download links point to local copies or to the Release_Base.
-7. THE repository SHALL contain automated tests that check the exact text the Generator prints for every stop and every line named in Requirements 1 to 6, the exit status of each case, and the exact fixed sentences of Requirements 2 and 3.
+7. THE repository SHALL contain automated tests that check the exact text the Generator prints for every stop and every line named in Requirements 1 to 6, the exit status of each case, and the exact fixed sentences of Requirements 2 and 3, including every Fixed_Text.
 
 ### Requirement 7: The real check on paper
 
@@ -184,3 +195,30 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 20. WHEN all publishing commands have run, THE agent SHALL download the Package and the Source_Archive from each GitHub Release, compute their SHA-256, and show each value next to the value in the Data_File.
 21. IF a downloaded SHA-256 differs from the Data_File, THEN THE agent SHALL tell the human which file differs, SHALL not describe publishing as done, and SHALL change or delete nothing on GitHub until the human says what to do.
 22. Before the first `git push`, THE agent SHALL ask the human for her GitHub noreply address, show it, and run the read-only commands `git log --all --format='%H %ae %ce'` and `git config user.email`. IF any commit has an author or committer email other than that address, or `git config user.email` is not that address, THEN THE agent SHALL stop publishing, show the hash and both emails of each such commit or the configured email, and change no commit.
+
+## Fixed texts
+
+Each line below is one Fixed_Text, word for word.
+
+- HOME_HEADING: "Does your printer print blank pages from your Mac?"
+- HOME_PROBLEM: "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them."
+- SEARCH_LABEL: "Find your printer model"
+- SEARCH_PLACEHOLDER: "For example DCP-1610W"
+- SEARCH_HINT: "Press Command-F and type your model number to find it on this page."
+- SEARCH_NONE: "No model matches. Try only the number, for example 1610."
+- BRAND_HEADING: "{manufacturer} printers"
+- EXCLUDED_SUMMARY: "Models the driver lists but this installer does not serve ({count})"
+- SOURCES_HEADING: "Where the drivers come from"
+- MODEL_HEADING: "{model_name} on a Mac"
+- FOR_YOU_HEADING: "Is this for you?"
+- FOR_YOU: "Yes, if you have a {model_name} and a Mac with macOS 13 or later, and your pages come out blank or nothing prints."
+- DOWNLOAD_BUTTON: "Download the installer"
+- DOWNLOAD_LINE: "{file}, {size}. Free. Not signed yet, so step 1 takes a few more clicks."
+- WHY_BLOCKED: "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Ours is not signed yet. These steps tell macOS that you want to open it anyway."
+- NOT_DONE_HEADING: "What this does not do"
+- NOT_DONE: "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan."
+- REMOVAL_HEADING: "Remove the driver again"
+- REMOVAL_SUMMARY: "Show the {count} removal steps"
+- TECH_SUMMARY: "Technical details: driver, licence, checksums and installed files"
+- FILES_HEADING: "Files the installer places ({count})"
+- BY_HAND_SUMMARY: "If the Use field says something else"

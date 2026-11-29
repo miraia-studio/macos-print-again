@@ -32,7 +32,7 @@ Their path:
   - the "Open Anyway" steps for an unsigned package, with the exact button names;
   - the source archive of the pinned commit, hosted next to the installer, and a link to the upstream commit;
   - that the package supports macOS 13 and later and that only macOS 26 was tested;
-  - what the installer does not do: it does not make the printer visible to an iPhone, and it does nothing for scanning.
+  - what the installer does not do: it adds printing only, it does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.
 - macOS support: 13 and later. Only macOS 26 is tested.
 
 ## What this repository builds, in build order

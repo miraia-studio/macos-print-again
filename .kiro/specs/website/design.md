@@ -52,10 +52,11 @@ All under `resurrect/site/`. Each file stays under 500 lines, like the builder m
 | `datafile.py` | `load_data_files(paths, release_base) -> list[Driver]`; field checks; `check_files(driver)` for presence and SHA-256 |
 | `reports.py` | `load_reports(driver, recipes_dir) -> Reports`; field checks, then the privacy check, then the served-model and Banned_Phrase checks; `shown(reports, sha256)`; the lines for left-out reports |
 | `privacy.py` | `PATTERNS`; `find_private(text) -> Optional[str]`; `check_entries(path, print_reports, vendor_notes)`; `check_reports(driver)` |
-| `texts.py` | every fixed sentence and step text as constants; `format_date(date) -> str`; `major(macos) -> str` |
+| `texts.py` | every fixed sentence and step text as constants; `format_date(date) -> str`; `major(macos) -> str`; `format_size(size) -> str` |
 | `checks.py` | `slug(name) -> str`; `find_banned(text) -> Optional[str]`; `page_text(html) -> str`; `check_page(name, html)`; `is_https(value) -> bool` |
 | `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `removal_steps(driver) -> list`; `STYLESHEET` |
-| `output.py` | `check_out(out)`; `write_site(out, files, copies) -> None`; `MARK_NAME`, `MARK_TEXT` |
+| `script.py` | `SEARCH_SCRIPT`, the fixed text of `search.js`. A module of its own because `pages.py` is at 375 lines and the new page outline and stylesheet would take it past 500. |
+| `output.py` | `check_out(out)`; `write_site(out, files, copies) -> None`; `MARK_NAME`, `MARK_TEXT`. `files` includes `search.js` with the bytes of `SEARCH_SCRIPT`. |
 
 `Driver` is a dataclass holding the parsed Data_File (as a dict), its path, its folder, and its `Reports` once loaded. `links` maps a file name to its href (see "Release links").
 
@@ -194,7 +195,7 @@ The symbolic-link test uses `os.path.islink` (which reads `lstat` and does not f
 
 `output.write_site`:
 1. `tempfile.mkdtemp(prefix=".<name>.partial-", dir=<parent of out>)`, so the partial folder is on the same file system as `out`. If the created partial folder is a symbolic link, stop (Requirement 5.10).
-2. Write every page, `style.css` and the mark into it. Without a Release_Base, copy the Package and the Source_Archive of each driver with `shutil.copyfile`.
+2. Write every page, `style.css`, `search.js` and the mark into it. Without a Release_Base, copy the Package and the Source_Archive of each driver with `shutil.copyfile`.
 3. Run `check_out(out)` again.
 4. If `out` exists, rename it to `.<name>.old-<random>` in the same parent. Rename the partial folder to `out`. If that rename fails, rename the old folder back. Then remove the old folder.
 5. On any stop or exception in steps 1 to 4, remove the partial folder. `out` is then the folder it was before.
@@ -209,20 +210,15 @@ The symbolic-link test uses `os.path.islink` (which reads `lstat` and does not f
 
 ### Fixed texts
 
-In `texts.py`. Tests import these constants. Tests also hold the sentences that the requirements fix word for word as literal strings, so those cannot drift:
+In `texts.py`. Tests import these constants. Tests also hold the sentences that the requirements fix word for word as literal strings, so those cannot drift. `HOME_INTRO` is gone. `texts.py` holds every Fixed_Text of the requirements ("Fixed texts"), word for word, under the same name, and these:
 
 ```python
-HOME_INTRO = (
-    "This site is for people with an older printer and a Mac, whose pages do not "
-    "print or come out blank. For each printer model listed below, you get one "
-    "installer package with an existing open-source driver, step-by-step "
-    "instructions, and the source code of the exact version we built. The drivers "
-    "are written by their open-source authors; we only package them.")
 PRINTED = "Printed on paper with macOS {major} on {date}."
 NOT_REPORTED = ("Nobody has reported a print with this model yet. "
                 "It is on the list of the driver's authors.")
-NOT_DONE = ("This installer does not make the printer visible to an iPhone. "
-            "It does nothing for scanning.")
+NOT_DONE = ("This installer adds printing only. It does not make the printer "
+            "visible to an iPhone, and it does not set up scanning on a model "
+            "that can scan.")
 MACOS_SUPPORT = "This package supports macOS 13 and later. Only macOS 26 was tested."
 REMOVAL_UNTRIED = ("Nobody has tried these removal steps yet. They will be checked "
                    "on a real Mac before we call them tested.")
@@ -232,6 +228,10 @@ VENDOR_NOTE = "{sentence} (Checked on {date}.)"
 SOURCE_NOTE = "The file {path} lists the same paths."
 ```
 
+Titles, labels and the site header are also constants in `texts.py`, with wording the requirements do not fix: the page titles, the size and SHA-256 labels of the technical Fold, `SITE_NAME = "resurrect"` and `SITE_LINE = "Open-source printer drivers for the Mac"` for the header bar, and the footer credit line. Labels the new outline no longer uses are removed. No Fixed_Text or label says "older" or "old printer".
+
+`format_size(size)` writes a size in bytes, an integer 0 or more. Below 1048576 it gives `f"{ceil(size / 1024)} KB"`; from 1048576 on, the MB value rounded up to one decimal, `f"{ceil(size * 10 / 1048576) / 10:.1f} MB"`. `ceil` is `math.ceil`. 0 gives "0 KB"; 244904 gives "240 KB". It fills `{size}` in `DOWNLOAD_LINE` and gives both sizes in the technical Fold (Requirement 3.8, 3.20).
+
 `format_date` writes `f"{d.day} {MONTHS[d.month - 1]} {d.year}"` with a fixed English `MONTHS` tuple, not the locale. `major("26.5.2")` is `"26"`.
 
 ### Step texts (not verified)
@@ -240,23 +240,22 @@ Nobody has seen these windows for a downloaded unsigned package of ours (install
 
 `{file}`, `{use_name}`, `{folder}` and `{id}` are filled from the Data_File and escaped.
 
-`OPEN_ANYWAY_STEPS`:
-1. In Finder, open your Downloads folder and double-click {file}.
-2. macOS says that "{file}" was not opened. Click Done. Do not click Move to Trash.
-3. Open the Apple menu, choose System Settings, then click Privacy & Security in the sidebar.
-4. Scroll down to Security. Next to the line that says "{file}" was blocked, click Open Anyway. If you do not see Open Anyway, double-click {file} again, then come back here.
-5. In the window that opens, click Open Anyway, then enter your Mac login password or use Touch ID.
-6. The installer opens. Click Continue, then Install, and enter your password when asked.
-7. When the installer says the installation was successful, click Close.
+`INSTALL_STEPS` is a tuple of three `(step, sub-steps)` pairs. Each step and each sub-step is its own `<li>` (Requirement 3.10):
 
-`ADD_PRINTER_STEPS`:
-1. Turn the printer on and connect it to the Mac by USB cable or to the same network.
-2. Open the Apple menu, choose System Settings, then click Printers & Scanners in the sidebar.
-3. Click Add Printer, Scanner or Fax.
-4. Click your printer in the list.
-5. Look at the Use field. It should say: {use_name}. If it does, click Add.
+1. Open the installer.
+   1. In your Downloads folder, double-click {file}. macOS says it was not opened. Click Done, not Move to Trash.
+   2. Open the Apple menu, choose System Settings, click Privacy & Security, and scroll down to Security.
+   3. Next to the line about "{file}", click Open Anyway. Click Open Anyway again and enter your Mac password.
+   4. In the installer, click Continue, then Install. Click Close when it is done.
+2. Add the printer.
+   1. Turn the printer on. Connect it by USB cable, or to the same network as the Mac.
+   2. Open the Apple menu, choose System Settings, click Printers & Scanners, then Add Printer, Scanner or Fax.
+   3. Click your printer. The Use field should say {use_name}. Click Add.
+3. Print a page from any app with File > Print.
 
-`CHOOSE_BY_HAND_STEPS`, shown under "If the Use field says something else":
+Sub-steps are shown as a, b, c, d by the stylesheet (`list-style-type: lower-alpha`), not by an attribute.
+
+`CHOOSE_BY_HAND_STEPS`, shown in the Fold `BY_HAND_SUMMARY` after step 2:
 1. Click the Use menu and choose Select Software.
 2. Type part of {use_name} into the search field.
 3. Click {use_name} in the list, then click OK.
@@ -272,33 +271,68 @@ Nobody has deleted these files in Finder yet. It is not known whether Finder let
 
 1. `REMOVE_PRINTER`: "Open the Apple menu, choose System Settings, then click Printers & Scanners. Control-click the printer and choose Delete Printer, then confirm."
 2. One step per folder, in the order in which each folder first appears in `installed`. The folder of a path is `posixpath.dirname(path) + "/"`. Each folder step starts with `OPEN_FOLDER`: "Open the folder {folder} in Finder: choose Go > Go to Folder, type {folder} and press Return." and ends with `TRASH`: "Choose File > Move to Trash, and confirm with an administrator password." Between them:
-   - folder `/Library/Printers/PPDs/Contents/Resources/`: `SELECT_PREFIX`: "Select the {count} files whose names start with Resurrect-{id}-. To do this, choose View > as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one." `{count}` is the number of `installed` paths in this folder. The full list of those paths follows the step (Requirement 3.14). A path in this folder whose file name does not start with `Resurrect-<id>-` is a stop at `pages`.
+   - folder `/Library/Printers/PPDs/Contents/Resources/`: `SELECT_PREFIX`: "Select the {count} files whose names start with Resurrect-{id}-. To do this, choose View > as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one." `{count}` is the number of `installed` paths in this folder. The step lists no path (Requirement 3.14). A path in this folder whose file name does not start with `Resurrect-<id>-` is a stop at `pages`.
    - folder `/Library/Printers/Resurrect/<id>/`: the step opens the parent instead. `OPEN_FOLDER` names `/Library/Printers/Resurrect/`, and `SELECT_FOLDER` says "Select the folder {id}." (Requirement 3.15).
    - any other folder: `SELECT_FILES`: "Select {names}." where `{names}` is "the file a", "the files a and b", or "the files a, b and c", with the file names in `installed` order.
 
-Below the steps: every path of `installed` in a list, and `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (Requirement 3.16).
+The path list and `SOURCE_NOTE` are not in the removal section; they are in the technical Fold (Requirement 3.16, 3.22). No step text holds a full installed path: folder steps name the folder and the file names apart.
 
 For brlaser, `installed` is sorted by path, so the order is the settings folder, then `/Library/Printers/Resurrect/brlaser/`, then `/usr/libexec/cups/filter/`.
 
 ### Pages
 
-Every page: `<!DOCTYPE html>`, `<html lang="en">`, `<meta charset="utf-8">`, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`. No `<script>`, no `<img>`, no event attribute. UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
+Every page starts with `<!DOCTYPE html>`, `<html lang="en">`, then in `<head>`: `<meta charset="utf-8">`, the Content-Security-Policy `<meta>` of Requirement 4.8 as the next element, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`. The Home_Page then has `<script src="search.js" defer></script>`; Model_Pages have no script. No `<img>`, no other `<link>`, no event attribute, no inline `style` (the policy allows only `style.css`). UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
 
-Values that tests read back carry a class: `model-name`, `use-name`, `reason`, `path`, `vendor-note`. The element holds the escaped value and nothing else.
+Every page has a header bar (`SITE_NAME` linked to `index.html`, then `SITE_LINE`), a `<main>`, and a footer with one credit line per driver in `driver.id` order: name, credit, licence identifier. Every Fold is `<details>` with a `<summary>` that holds the Fold's Fixed_Text.
 
-Home_Page (`index.html`): title, `HOME_INTRO`, then one section per driver in `driver.id` order: name, credit, licence, a link to `driver.source`, `DEVELOPMENT` when `development_build` is true, the models in `model_name` order each linked to `<slug>.html`, and the excluded models as `<model_name>: <reason>` without a link.
+Classes. Values that tests read back carry a class, and the element holds the escaped value and nothing else: `model-name`, `use-name`, `reason`, `path`, `vendor-note`. Classes for layout and tests: `download` (the Package button), `brand` (one manufacturer section), `model-list` (the `<ul>` of model links), `search` (the search block).
 
-Model_Page (`<slug>.html`), sections in this order:
-1. Heading with `model_name`; `DEVELOPMENT` when the driver is a development build.
-2. `PRINTED` or `NOT_REPORTED`; each Vendor_Note as `VENDOR_NOTE`.
-3. Download: for the Package and the Source_Archive, a link, the file name, the size in bytes and the SHA-256; `MACOS_SUPPORT`.
-4. Install: `OPEN_ANYWAY_STEPS` as one `<ol>`, each step its own `<li>` (Requirement 3.10).
-5. Add the printer: the `use_name`, `ADD_PRINTER_STEPS`, `CHOOSE_BY_HAND_STEPS`.
-6. `NOT_DONE`.
-7. Source: name, credit, licence identifier, a link to the commit URL.
-8. Removal: `REMOVAL_TRIED` or `REMOVAL_UNTRIED`, the removal steps as one `<ol>`, the path list and `SOURCE_NOTE`.
+#### Home_Page (`index.html`)
 
-`style.css` is the constant `STYLESHEET`: plain type and spacing, no external resources.
+Inside `<main>`, in this order:
+
+1. Hero: `<h1>` `HOME_HEADING`, `<p>` `HOME_PROBLEM` (Requirement 2.10); `DEVELOPMENT` when any Data_File is a development build (5.6); then the search block `<div class="search" hidden>` with `<label for="q">` `SEARCH_LABEL` and `<input id="q" type="search" placeholder="SEARCH_PLACEHOLDER" autocomplete="off">`; then `<p class="search-hint">` `SEARCH_HINT`; then `<p class="search-none" hidden>` `SEARCH_NONE` (2.11). No `<form>`: the field submits nothing.
+2. One `<section class="brand">` per manufacturer, over all Data_Files, in the order of `(manufacturer.casefold(), manufacturer)`: `<h2>` `BRAND_HEADING`, then `<ul class="model-list">` with one `<li><a class="model-name" href="<slug>.html">` per served model, in `model_name` order, ties by `driver.id` (2.6). No list item carries `hidden` in the HTML (4.10).
+3. When any Data_File lists an excluded model: one Fold `EXCLUDED_SUMMARY`, `{count}` the number of excluded models over all Data_Files, with one `<li>` per model: `<span class="model-name">`, `: `, `<span class="reason">`, no link (2.7). Order: `driver.id`, then the order in the Data_File.
+4. `<h2>` `SOURCES_HEADING`, then per driver in `driver.id` order: name, credit, licence, a link to `driver.source` (2.8).
+
+#### Model_Page (`<slug>.html`)
+
+Inside `<main>`, in this order (Requirement 3.19):
+
+1. `<nav>` with a link to `index.html` (text `SITE_NAME`) and the manufacturer as plain text; `<h1>` `MODEL_HEADING`; `DEVELOPMENT` for a development build.
+2. Card "Is this for you?": `<h2>` `FOR_YOU_HEADING`, `FOR_YOU`, then `PRINTED` or `NOT_REPORTED` (3.4, 3.5), then each Vendor_Note as `VENDOR_NOTE` (3.6).
+3. `<a class="download" href="<Package link>">` `DOWNLOAD_BUTTON`, then one line `DOWNLOAD_LINE` with `{size}` = `format_size(package.size)`, then `MACOS_SUPPORT` (3.3, 3.20). Only the Package gets a button.
+4. Install: `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`.
+5. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).
+6. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15).
+7. The Fold `TECH_SUMMARY`: driver name, credit, licence identifier (3.11); the link to `driver.commit_url` (3.9); a link to the Source_Archive; for the Package and the Source_Archive the file name, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16). This list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
+
+When a placeholder is filled in a Fixed_Text or step text, the value is escaped first; `{use_name}` is wrapped in `<span class="use-name">`. `{model_name}` in a heading is plain escaped text, not a `model-name` element, so the read-back of Property 1 has one element per value.
+
+#### Search script
+
+`script.SEARCH_SCRIPT` is a fixed text of about 30 lines, written to `search.js` byte for byte. It is never built from a Data_File or Reports_File value (Requirement 4.3). It uses no framework, starts with `"use strict"`, and uses `addEventListener`. It does not use `innerHTML`, `outerHTML`, `document.write`, `eval`, `Function(`, `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `import`, `localStorage`, `sessionStorage` or `document.cookie`, and holds no `http:` or `https:`. It reads only the page; it stores nothing and sends nothing.
+
+On load it removes `hidden` from the search block and sets `hidden` on the hint. On each `input` event it normalises the query and the text of each `a.model-name` in a `.model-list`: lower case, then everything except `a`-`z` and `0`-`9` removed. So "dcp1610w" and "DCP-1610W" both match "Brother DCP-1610W series". It sets `hidden` on each list item whose normalised text does not contain the normalised query, sets `hidden` on each `section.brand` with no visible item, and removes `hidden` from the `search-none` line only when the query is not empty and nothing matches. An empty query shows every item.
+
+Without the script, or with scripts turned off, the search block stays hidden, the hint shows, and every model is listed and linked (Requirement 2.11, 4.10). The script's behaviour in a browser is not covered by an automated test, because the tests run no JavaScript; the tests check the static rules above, and the human sees the behaviour in the local view (tasks 10.4 and 12.2).
+
+#### Look
+
+`style.css` is the constant `STYLESHEET` in `pages.py`. It holds no URL, no `url(`, no `@import`, no `@font-face` (Requirement 4.9). Description:
+
+- System font stack (`system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`), base size about 18px, line height about 1.5, a text column of at most about 42rem, centred.
+- A header bar with the site name and `SITE_LINE`; on the Home_Page a hero area with a soft background colour.
+- Cards with a light border and rounded corners for "Is this for you?" and "What this does not do".
+- The download button: large (at least 48px high), solid colour with good contrast, full width on narrow screens, and a visible focus outline.
+- Brand sections with the model list in two or three columns on wide screens and one on narrow screens.
+- Folds with a clear summary line that looks clickable.
+- Light and dark colours with `prefers-color-scheme`.
+- `[hidden] { display: none !important; }`, so no rule shows a hidden element.
+- No images and no external resources.
+
+Whether the site looks finished is judged by the human in the local view (tasks 10.4 and 12.2), not by a test.
 
 Each page is a function of its inputs only: no date, no time, no random value, no absolute path of the building Mac.
 
@@ -312,13 +346,13 @@ Each page is a function of its inputs only: no date, no time, no random value, n
 
 A Vendor_Note is checked with `find_banned(sentence)` in step `reports` (Requirement 1.9). Every page is checked with `find_banned(page_text(html))` in step `pages` (Requirement 4.4). "needs no driver" matches no entry (Requirement 4.7).
 
-`checks.check_page(name, html)` also parses the page and stops on a `script` start tag, an attribute whose name starts with `on` in any case, or an attribute value that starts with `javascript:` in any case after leading whitespace (Requirement 4.3). The page code never writes these; the check is the safety net that tests rely on.
+`checks.check_page(name, html)` also parses the page and stops on an attribute whose name starts with `on` in any case, or an attribute value that starts with `javascript:` in any case after leading whitespace (Requirement 4.3). Scripts: a Model_Page stops on any `script` start tag. The Home_Page stops unless it has exactly one `script` element whose attributes are exactly `src="search.js"` and `defer` (no value), in that order, with no content between the start and end tag. Every page stops unless the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8, with `http-equiv` and `content` exactly as given there and no other attribute. The page code never writes anything else; the check is the safety net that tests rely on.
 
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-The prework combined these criteria: 1.7, 1.8, 3.4 and 3.18 use one selection function; 3.13, 3.14 and 3.16 use one removal function; 4.1 and 4.2 are one round trip.
+The prework combined these criteria: 1.7, 1.8, 3.4 and 3.18 use one selection function; 3.13, 3.14, 3.16 and 3.22 use one removal function and one path list; 4.1 and 4.2 are one round trip; 4.8 and 4.10 are checked on the same generated sites.
 
 ### Property 1: Escaping round trip
 
@@ -326,9 +360,9 @@ For any model name, "Use" name, excluded-model reason, installed path and Vendor
 
 **Validates: Requirements 4.1, 4.2, 3.1, 3.6**
 
-### Property 2: No script on any page
+### Property 2: Only the fixed search script
 
-For any Data_File and Reports_File values, including strings such as `<script>`, `onload=` and `javascript:`, every generated page has no `script` element, no attribute whose name starts with `on` in any case, and no attribute value that starts with `javascript:` in any case after leading whitespace.
+For any Data_File and Reports_File values, including strings such as `<script>`, `onload=` and `javascript:`: no Model_Page has a `script` element; the Home_Page has exactly one `script` element, `<script src="search.js" defer></script>` with no content; no page has an attribute whose name starts with `on` in any case or an attribute value that starts with `javascript:` in any case after leading whitespace; and `search.js` equals `SEARCH_SCRIPT` byte for byte.
 
 **Validates: Requirements 4.3**
 
@@ -364,9 +398,9 @@ For any list of Print_Reports and Removal_Reports with random dates, macOS versi
 
 ### Property 8: Removal steps by folder
 
-For any `installed` list of absolute paths, `removal_steps` gives the printer step first, then one step per distinct folder in the order of first appearance. The settings-folder step carries the number of paths in that folder. The `/Library/Printers/Resurrect/<id>/` step selects the folder `<id>`. Every path of the list appears in the rendered removal section.
+For any `installed` list of absolute paths, `removal_steps` gives the printer step first, then one step per distinct folder in the order of first appearance. The settings-folder step carries the number of paths in that folder. The `/Library/Printers/Resurrect/<id>/` step selects the folder `<id>`. On the rendered Model_Page, every path of the list appears exactly once as an element with the class `path`, in the technical Fold, and no step text holds a full installed path.
 
-**Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16**
+**Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16, 3.22**
 
 ### Property 9: Release links
 
@@ -391,6 +425,18 @@ For any valid Reports_File, any entry and any key of it, removing the key, givin
 For any free-text report field holding a synthetic example of a kind of Private_Text (home path, IPv4, IPv6, MAC address, `.local` host name, email, UUID, serial-number-like word), the Generator exits 1 with a stop line naming the file, the entry position, the field and the kind, and not the matched text. For any model name such as "DCP-1610W" or "ML-2010" and any plain English sentence with dates and macOS versions, `find_private` returns `None`.
 
 **Validates: Requirements 1.11, 1.12, 1.13**
+
+### Property 13: Policy line and models without the script
+
+For any valid set of Data_Files, every generated page parses with `html.parser`, and the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8. With the `<script>` element removed from the Home_Page, the page still holds one `a.model-name` per served model, with the model name as text and `<slug>.html` as `href`, and none of these items carries `hidden`.
+
+**Validates: Requirements 4.8, 4.10, 2.6, 2.11**
+
+### Property 14: Size text
+
+For any integer size 0 or more, `format_size(size)` ends in " KB" when the size is below 1048576 and in " MB" from 1048576 on. A KB value is an integer; an MB value has exactly one decimal. The shown value is the smallest step at or above the true size: for KB, `n` with `(n - 1) * 1024 < size <= n * 1024` (and `n = 0` for size 0); for MB, `m` tenths with `(m - 1) * 104857.6 < size <= m * 104857.6`.
+
+**Validates: Requirements 3.8, 3.20**
 
 ## Error Handling
 
@@ -425,6 +471,8 @@ Stop reasons, by step (`<path>` is the path as given or as built from `--recipes
 | `pages` | `the installed path <path> is in the settings folder but does not start with Resurrect-<id>-` |
 | `pages` | `<page> contains the banned phrase "<phrase>"` |
 | `pages` | `<page> contains a script element`, `<page> contains the event attribute <name>`, `<page> contains a javascript: link` |
+| `pages` | `index.html must have exactly one script element, <script src="search.js" defer></script>` |
+| `pages` | `<page> lacks the Content-Security-Policy line after <meta charset>, or it differs` |
 
 Argument errors (exit 2, from argparse): no Data_File (`the following arguments are required: data-file`, Requirement 1.2), an unknown option, and a bad Release_Base (see "Release links").
 
@@ -450,6 +498,8 @@ With a Release_Base the last line is `Download links point to <base without trai
 
 Tests are in `tests/test_site_*.py` and run with `.venv/bin/python -m unittest`. They need no network, no printer and no `sudo`. Inputs are built in temporary folders: a Data_File as a dict written with `resurrect.builder.data.dumps`, small byte strings as the Package and the Source_Archive with their real SHA-256, and a Reports_File. Tests call `main([...])` with `--out` and `--recipes` in the temporary folder and capture standard output and standard error.
 
+The tests run no JavaScript. The search filtering and the look are checked by the human in the local view (tasks 10.4 and 12.2).
+
 Property tests use `hypothesis`, one test per property above, each with `@settings(max_examples=100)` or more and a comment `# Feature: website, Property <n>: <title>`. Page text is read back with `html.parser`, never with string search on raw HTML, except for the script checks.
 
 Example tests:
@@ -461,9 +511,11 @@ Example tests:
 - A bad `driver.commit`, a `driver.source` or `driver.commit_url` that is not https with a host, a `commit_url` holding `{commit}` or missing `driver.commit`: each stops naming the field (1.10).
 - Each kind of Private_Text in a free-text field stops naming the kind and not the text; "DCP-1610W", "ML-2010" and a plain sentence with a date and a macOS version do not stop (1.11, 1.12).
 - Only the given Data_Files and their Reports_Files are read: a second recipe folder with a broken `reports.json` does not stop the run (1.1).
-- Files written: `index.html`, one page per served model, none for an excluded one, `style.css`, the mark, and the copies when local (2.1, 2.2, 5.2).
-- Home_Page: models grouped by driver with links, excluded models with reason and no link, driver facts, `HOME_INTRO` equal to the literal text of 2.10 (2.6 to 2.8, 2.10).
-- Model_Page: the literal sentences of 3.3, 3.5, 3.7, 3.17, 3.18 and 5.6; the step lists equal the constants and each step is its own `<li>`; no `<img>`; download facts; commit link equal to `driver.commit_url` as written; credit (3.1 to 3.3, 3.8 to 3.11, 5.6).
+- Files written: `index.html`, one page per served model, none for an excluded one, `style.css`, `search.js`, the mark, and the copies when local (2.1, 2.2, 5.2).
+- Home_Page: `HOME_HEADING` and `HOME_PROBLEM` first in `<main>`; the search block with `hidden`, its label and placeholder; `SEARCH_HINT` shown; brand sections in order with models in order, over two drivers and manufacturers that differ only in case; the excluded-model Fold with its count, reasons and no links, and no Fold when nothing is excluded; the sources section (2.6 to 2.8, 2.10, 2.11).
+- Model_Page: the parts in the order of 3.19; the literal sentences of 3.3, 3.5, 3.7, 3.17, 3.18 and 5.6; the step lists equal the constants and each step and sub-step is its own `<li>`; `WHY_BLOCKED` inside step 1; exactly one `a.download`, linked to the Package; `format_size` for 0, 1, 1024, 1025, 1048575, 1048576 and 244904 gives "0 KB", "1 KB", "1 KB", "2 KB", "1024 KB", "1.0 MB" and "240 KB", and no byte count on the page; the status sentence of 3.17 or 3.18 outside the removal Fold; the technical Fold holds the credit, the commit link equal to `driver.commit_url` as written, the Source_Archive link, both files' facts and the path list (3.1 to 3.3, 3.8 to 3.11, 3.16 to 3.22, 5.6).
+- Every Fixed_Text in `texts.py` equals the literal text in the test, which is copied from the requirements (6.7).
+- `STYLESHEET` and `SEARCH_SCRIPT` hold none of `http:`, `https:`, `url(`, `@import`, `@font-face`; `SEARCH_SCRIPT` starts with `"use strict"`, holds `addEventListener`, and holds none of the names banned in "Search script"; no page has an `<img>` or a `<link>` other than the stylesheet (4.3, 4.9).
 - The banned-phrase test over every generated page (4.5); a page and a Vendor_Note with "needs no driver" do not stop (4.7); `lang="en"` on every page (4.6).
 - Default `--out` is `build/site`, checked with the working folder set to a temporary folder (5.1).
 - With a Release_Base: no copies written, links `<Release_Base>/<Release_Tag>/<file name>` as in Property 9; `socket.socket` patched to fail, to show nothing connects (5.3).
