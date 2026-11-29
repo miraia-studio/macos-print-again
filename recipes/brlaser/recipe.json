@@ -20,10 +20,16 @@
   "exclude_rules": [
     {"kind": "model_name_in",
      "names": ["Brother Test Driver", "Brother Test Driver Duplex"],
-     "reason": "Not a printer. The driver has this entry for trying printers that are not on its list."},
-    {"kind": "model_name_in",
-     "names": ["Brother DocuPrint P265 dw", "Brother LJ2650DN"],
-     "reason": "The driver lists this printer under the wrong maker name, Brother."}
+     "printer": false,
+     "reason": "Not a printer. The driver has this entry for trying printers that are not on its list."}
+  ],
+  "maker_fixes": [
+    {"source_file": "fxp265d.ppd", "manufacturer": "Fuji Xerox",
+     "model_name": "Fuji Xerox DocuPrint P265 dw",
+     "reason": "The driver lists this printer under Brother. Its own name and maker are in the driver's NickName and device ID."},
+    {"source_file": "lnj2650d.ppd", "manufacturer": "Lenovo",
+     "model_name": "Lenovo LJ2650DN",
+     "reason": "The driver lists this printer under Brother. Its own name and maker are in the driver's NickName and device ID."}
   ],
   "hand_written": []
 }

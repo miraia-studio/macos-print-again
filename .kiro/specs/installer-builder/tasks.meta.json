@@ -809,6 +809,66 @@
         "chatSessionId": "sess_926e1875-9eee-43cf-86e1-d23dabe858bc",
         "timestamp": 1795905993853
       }
+    ],
+    "13.1 In `recipe.py`: the optional `maker_fixes` list and the required `printer` flag on every Exclude_Rule, with the rules and stop texts of design.md (\"Recipe format\"), and the `check` text with the `printer` flags and the Maker_Fixes. `recipe.py` is at 427 lines; if it would pass 500, split it and say so. Update the existing tests in `tests/test_builder_recipe.py` and the synthetic recipes these changes break. Tests: each new stop with its exact text, and the `check` text with a Maker_Fix and both `printer` values. Run the tests.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795973729579
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975126982
+      }
+    ],
+    "13.2 In `ppd.py`: the Maker_Fix check (step 3 of \"Settings files\") and the `*Manufacturer`, `*ModelName` and `*ShortNickName` rewrite (step 5), with the `printer` flag kept on each `Excluded` entry. Example tests in `tests/test_builder_ppd.py` as in design.md \"Maker_Fix examples\". Run the tests.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974063177
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975128995
+      }
+    ],
+    "13.3 Property test in `tests/test_builder_ppd.py`: for any Maker_Fix, the rewritten settings file differs from the original only in the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName` and `*cupsFilter`/`*cupsFilter2` lines, as in design.md \"Maker_Fix property\". Run the tests.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974483254
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975130948
+      }
+    ],
+    "13.4 In `data.py`: `format` 2, `maker_fix_reason` and `excluded[].printer`. In `package.py`: the \"Maker names changed\" block of `SOURCE.txt`. Update the existing tests in `tests/test_builder_main.py`, `tests/test_builder_package.py` and the other test modules these changes break. Tests as in design.md \"Data_File format 2\". Run the whole suite.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974715905
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975132948
+      }
+    ],
+    "13.5 Change `recipes/brlaser/recipe.json` as planned in design.md: remove the `model_name_in` rule for \"Brother DocuPrint P265 dw\" and \"Brother LJ2650DN\"; give the Test Driver rule `\"printer\": false`; add the two `maker_fixes` entries for `fxp265d.ppd` (Fuji Xerox) and `lnj2650d.ppd` (Lenovo), each with the reason \"The driver lists this printer under Brother. Its own name and maker are in the driver's NickName and device ID.\" Update `tests/test_recipe_brlaser.py`. Show `/usr/bin/python3 -m resurrect.builder check recipes/brlaser` and its output. Run the whole suite.": [
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795974916867
+      },
+      {
+        "executionId": "93bbd3e7-1283-41cc-b5aa-88ab0f67e151",
+        "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
+        "timestamp": 1795975135949
+      }
     ]
   }
 }

@@ -17,7 +17,8 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 - **Source_Archive**: `<id>-<commit>.tar.gz`, made with `git archive` from the pinned commit.
 - **Filter**: the CUPS filter program the Recipe builds.
 - **Settings_File**: a PPD file. A Generated_File comes from the driver source, by `ppdc` or as a file in the source. A Hand_Written_File comes from `recipes/<id>/ppd/`.
-- **Exclude_Rule**: a rule in the Recipe that leaves a Settings_File out of the Package, with a reason.
+- **Exclude_Rule**: a rule in the Recipe that leaves a Settings_File out of the Package, with a reason and the flag `printer`: `true` when the left-out entry is a real printer, `false` when it is not a printer (for example a test entry).
+- **Maker_Fix**: an entry of the Recipe's optional list `maker_fixes`. It names one Generated_File by its source file name and gives the `*Manufacturer` and `*ModelName` values the Builder writes into it, with a reason.
 - **Package**: the `.pkg` file the Builder writes.
 - **Data_File**: `data.json`, written next to the Package.
 - **Placeholder_Identifier**: the identifier prefix `invalid.resurrect`.
@@ -36,9 +37,11 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 4. IF any path in the Recipe is absolute or contains a `..` part, THEN THE Builder SHALL reject the Recipe.
 5. IF the Filter install base name does not contain `resurrect`, or equals the file name of the Filter as built, THEN THE Builder SHALL reject the Recipe.
 6. IF a build step is not a list of strings, or uses a placeholder other than `{src}`, `{work}` and `{jobs}`, THEN THE Builder SHALL reject the Recipe.
-7. WHEN the Recipe is valid, THE Builder SHALL print the id, source URL, commit, licence, Filter install name, each build step, where the Settings_Files come from, each Exclude_Rule with its reason, and each Hand_Written_File, and SHALL exit with status 0.
+7. WHEN the Recipe is valid, THE Builder SHALL print the id, source URL, commit, licence, Filter install name, each build step, where the Settings_Files come from, each Exclude_Rule with its reason and its `printer` flag, each Maker_Fix with its source file, manufacturer and model name, and each Hand_Written_File, and SHALL exit with status 0.
 8. IF the package version in the Recipe is not one or more whole numbers separated by dots (for example `6` or `6.1`), THEN THE Builder SHALL reject the Recipe.
-9. THE repository SHALL contain `recipes/brlaser/recipe.json` with the source `https://github.com/Owl-Maintain/brlaser.git` at commit `edf2770c4573973d5b90ce57ec407e675348c196`, package version `6.2.8`, no Hand_Written_File, and Exclude_Rules that leave out the two test entries and the two models the driver lists under the maker name Brother although another company makes them (see the installer lessons file), and `check recipes/brlaser` SHALL exit with status 0.
+9. THE repository SHALL contain `recipes/brlaser/recipe.json` with the source `https://github.com/Owl-Maintain/brlaser.git` at commit `edf2770c4573973d5b90ce57ec407e675348c196`, package version `6.2.8`, no Hand_Written_File, one Exclude_Rule with `printer` `false` that leaves out the two test entries, and two Maker_Fixes for the two printers the driver lists under the maker name Brother although another company makes them (`fxp265d.ppd` as Fuji Xerox, `lnj2650d.ppd` as Lenovo; see design.md), and `check recipes/brlaser` SHALL exit with status 0.
+10. IF an Exclude_Rule has no `printer` field, or its `printer` is not `true` or `false`, THEN THE Builder SHALL reject the Recipe.
+11. IF a Maker_Fix lacks a field, has an unknown field, has a `model_name` that does not start with its `manufacturer` followed by a space, has a `model_name` longer than 31 characters (the PPD limit for `*ShortNickName`), or names the same source file as another Maker_Fix, THEN THE Builder SHALL reject the Recipe and name the Maker_Fix and the field.
 
 ### Requirement 2: Fetch the source and make the Source_Archive
 
@@ -78,15 +81,17 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 
 1. THE Builder SHALL take the Generated_Files the Recipe names and add every Hand_Written_File beside them.
 2. THE Builder SHALL read from each Settings_File the `*ModelName`, `*Manufacturer`, `*NickName`, `*Product`, `*1284DeviceID`, `*cupsFilter` and `*cupsFilter2` values and every `cupsCompression` value.
-3. WHEN a Generated_File matches an Exclude_Rule, THE Builder SHALL leave it out of the Package and SHALL record its `*ModelName`, its file name and the reason of the rule. Exclude_Rules do not apply to Hand_Written_Files.
+3. WHEN a Generated_File matches an Exclude_Rule, THE Builder SHALL leave it out of the Package and SHALL record its `*ModelName`, its file name, the reason of the rule and the rule's `printer` flag. Exclude_Rules do not apply to Hand_Written_Files.
 4. AFTER the Exclude_Rules, IF a kept Settings_File has no `*cupsFilter` or `*cupsFilter2` line, or has one naming a program other than the Filter as built, THEN THE Builder SHALL stop and name the file and the program, or say that it has no filter line.
 5. THE Builder SHALL replace the program name in each `*cupsFilter` and `*cupsFilter2` line with the installed Filter name, and SHALL replace the `*NickName` value as `tech.md` describes.
-6. THE Builder SHALL keep every other line of a Settings_File byte for byte, including its line endings and its encoding.
+6. THE Builder SHALL keep every other line of a Settings_File byte for byte, including its line endings and its encoding. The only other lines it changes are those of criterion 12.
 7. THE Builder SHALL name each kept Settings_File `Resurrect-<id>-<model>.ppd.gz`, where `<model>` is made from `*ModelName` and contains only ASCII letters, digits and hyphens.
 8. IF two kept Settings_Files get the same file name, THEN THE Builder SHALL stop and name both source files.
 9. THE Builder SHALL gzip each kept Settings_File with a fixed modification time and no file name, so the same input gives the same bytes.
 10. IF `cupstestppd -W filters` fails on a kept Settings_File, THEN THE Builder SHALL stop and print its output.
 11. IF no Settings_File is kept, THEN THE Builder SHALL stop.
+12. WHEN a kept Generated_File has the source file name of a Maker_Fix, THE Builder SHALL replace its `*Manufacturer` value with the Maker_Fix `manufacturer` and its `*ModelName` and `*ShortNickName` values with the Maker_Fix `model_name`, before the `*NickName` and the file name of criteria 5 and 7 are made, so that the "Use" name is `<model_name> (Resurrect)`.
+13. IF a Maker_Fix names a source file that is not among the Generated_Files, or a Generated_File that an Exclude_Rule leaves out, THEN THE Builder SHALL stop and name the source file.
 
 ### Requirement 5: Make and inspect the Package
 
@@ -99,7 +104,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 3. IF the identifier prefix is not two or more parts of lowercase letters, digits and hyphens separated by dots, THEN THE Builder SHALL stop before fetching or building.
 4. THE Builder SHALL give the package version from the Recipe to every component and to the joined Package, and SHALL name the Package `resurrect-<id>-<package version>.pkg`.
 5. THE Builder SHALL install the Filter as `<install base name>-<package version>`, so that a Package never replaces a Filter of another version, ours or anybody's.
-6. THE Builder SHALL write `SOURCE.txt` with the source URL, the commit, the licence, the package version, the Source_Archive name and SHA-256, the Package identifiers, and every installed path.
+6. THE Builder SHALL write `SOURCE.txt` with the source URL, the commit, the licence, the package version, the Source_Archive name and SHA-256, the Package identifiers, every installed path, and, for each Maker_Fix, the installed settings file name, the new manufacturer and model name, and the reason.
 7. THE Package SHALL declare a minimum of macOS 13.0.
 8. IF the distribution file in the expanded Package does not list `arm64` in `hostArchitectures`, does not have `require-scripts="false"`, does not declare the minimum of macOS 13.0, or carries a script (a `script` element, a search of type `script`, external scripts allowed, or an attribute that may hold a script with a value other than `true` or `false`), THEN THE Builder SHALL stop.
 9. IF the expanded Package contains a `Scripts` entry or any install script in any component, THEN THE Builder SHALL stop.
@@ -124,6 +129,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 9. THE SHA-256 values in the Data_File SHALL be those of the Package and the Source_Archive as written in `<dir>`.
 10. WHEN the build succeeds, THE Builder SHALL print the files written with their SHA-256, each kept model with its "Use" name, and each excluded model with its reason.
 11. WHILE the identifier prefix is the Placeholder_Identifier, THE Builder SHALL print that this is a development build that must not be published.
+12. THE Data_File SHALL have `format` 2, SHALL give each model entry the field `maker_fix_reason` (the reason of its Maker_Fix, or `null` when it has none), and SHALL give each excluded entry the field `printer` (the `printer` flag of the Exclude_Rule that left it out).
 
 ### Requirement 7: Messages and exit status
 

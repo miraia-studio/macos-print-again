@@ -14,21 +14,27 @@ import argparse
 import sys
 import traceback
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
-from urllib.parse import quote, urlsplit
+from typing import Dict, List, Optional, Tuple, Union
+from urllib.parse import quote
 
 from resurrect.builder.errors import Stop
 from resurrect.site import checks
 from resurrect.site import datafile
+from resurrect.site import icon
 from resurrect.site import output
 from resurrect.site import pages
 from resurrect.site import reports as reports_module
+from resurrect.site import script
 
 PROG = "python3 -m resurrect.site"
 DEFAULT_OUT = "build/site"
 DEFAULT_RECIPES = "recipes"
 HOME = "index.html"
+BUILD = "build-it-yourself.html"
 STYLESHEET_NAME = "style.css"
+SCRIPT_NAME = "search.js"
+ICON_SVG_NAME = "icon.svg"
+ICON_PNG_NAME = "icon.png"
 
 START = "start"
 OUTPUT = output.STEP
@@ -36,7 +42,8 @@ DATA_FILE = datafile.STEP
 REPORTS = reports_module.STEP
 PAGES = "pages"
 
-BAD_RELEASE_BASE = "'{value}' is not an https:// URL with a host name."
+BAD_URL = "'{value}' is not an https:// URL with a host name."
+NEEDS_REPOSITORY = "--repository is required with --release-base"
 SUMMARY_HEAD = "Site written to {out}:"
 SUMMARY_PAGE = "  {name}"
 LINKS_LOCAL = "Download links point to copies in {out}."
@@ -56,12 +63,16 @@ def release_base(value: str) -> str:
     """argparse type for --release-base: an https:// URL with a host name,
     with no query and no fragment. A bare ? or # counts as a query or a
     fragment, because the links are built by adding parts after it."""
-    ok = checks.is_https(value) and "?" not in value and "#" not in value
-    if ok:
-        parts = urlsplit(value)
-        ok = parts.query == "" and parts.fragment == ""
-    if not ok:
-        raise argparse.ArgumentTypeError(BAD_RELEASE_BASE.format(value=value))
+    if not checks.is_repository(value):
+        raise argparse.ArgumentTypeError(BAD_URL.format(value=value))
+    return value
+
+
+def repository(value: str) -> str:
+    """argparse type for --repository: the same rule as --release-base
+    (design, "Release links")."""
+    if not checks.is_repository(value):
+        raise argparse.ArgumentTypeError(BAD_URL.format(value=value))
     return value
 
 
@@ -83,6 +94,10 @@ def _parser() -> argparse.ArgumentParser:
                         default=None,
                         help="link downloads to <URL>/<driver id>-<package "
                              "version>/<file> instead of copying the files")
+    parser.add_argument("--repository", metavar="URL", type=repository,
+                        default=None,
+                        help="the source repository linked from "
+                             f"{BUILD} (required with --release-base)")
     parser.add_argument("--debug", action="store_true",
                         help="print a traceback when the work stops")
     return parser
@@ -120,24 +135,30 @@ def _say(line: str) -> None:
     print(line, flush=True)
 
 
-def _render(drivers: List[datafile.Driver], base: Optional[str]
-            ) -> Tuple[Dict[str, str], List[str]]:
+def _render(drivers: List[datafile.Driver], base: Optional[str],
+            repo: Optional[str]) -> Tuple[Dict[str, str], List[str]]:
     """Every page as text, checked, and the page names in summary order:
-    index.html, then model pages by slug."""
+    index.html, build-it-yourself.html, then model pages by slug."""
     slugs = checks.check_slugs(drivers)
     links: Dict[str, Dict[str, str]] = {d.id: _links(d, base) for d in drivers}
     every_link: Dict[str, str] = {}
     for driver in drivers:
         every_link.update(links[driver.id])
     ordered = sorted(drivers, key=lambda d: d.id)
-    rendered: Dict[str, str] = {HOME: pages.home_page(ordered, every_link)}
+    rendered: Dict[str, str] = {HOME: pages.home_page(ordered, every_link),
+                                BUILD: pages.build_page(repo)}
     for driver in drivers:
         for model in driver.data["models"]:
             name = slugs[(driver.id, model["model_name"])] + ".html"
             rendered[name] = pages.model_page(driver, model, links[driver.id])
-    names = [HOME] + sorted(n for n in rendered if n != HOME)
+    names = [HOME, BUILD] + sorted(n for n in rendered if n not in (HOME, BUILD))
+    site_files = set(names) | {STYLESHEET_NAME, SCRIPT_NAME, ICON_SVG_NAME,
+                               ICON_PNG_NAME}
+    if base is None:
+        site_files.update(name for _source, name in _copies(drivers))
+    checks.check_assets(pages.STYLESHEET, script.SEARCH_SCRIPT, icon.ICON_SVG)
     for name in names:
-        checks.check_page(name, rendered[name])
+        checks.check_page(name, rendered[name], site_files)
     return rendered, names
 
 
@@ -161,9 +182,13 @@ def _run(options: argparse.Namespace, state: _State) -> int:
                              driver.id, say=_say)
 
     state.step = PAGES
-    rendered, names = _render(drivers, base)
-    files: Dict[str, str] = {name: rendered[name] for name in names}
+    rendered, names = _render(drivers, base, options.repository)
+    files: Dict[str, Union[str, bytes]] = {name: rendered[name]
+                                           for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET
+    files[SCRIPT_NAME] = script.SEARCH_SCRIPT
+    files[ICON_SVG_NAME] = icon.ICON_SVG
+    files[ICON_PNG_NAME] = icon.icon_png()
 
     state.step = OUTPUT
     output.write_site(out, files, [] if base is not None else _copies(drivers))
@@ -193,7 +218,10 @@ def stop_line(step: str, reason: str) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    options = _parser().parse_args(argv)
+    parser = _parser()
+    options = parser.parse_args(argv)
+    if options.release_base is not None and options.repository is None:
+        parser.error(NEEDS_REPOSITORY)
     state = _State()
     try:
         return _run(options, state)

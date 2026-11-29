@@ -9,14 +9,16 @@ from __future__ import annotations
 # A main keyword line is "*Keyword: value" or "*Keyword option/text: value".
 # A quoted value may span several lines; those lines are kept as they are
 # and are not read as keyword lines. The lines the builder rewrites
-# (*cupsFilter, *cupsFilter2, *NickName) must each be one complete line.
+# (*cupsFilter, *cupsFilter2, *NickName, and *Manufacturer, *ModelName and
+# *ShortNickName in a file with a Maker_Fix) must each be one complete line.
 #
 # Every problem raises Stop("settings files", ...) naming the file.
 import gzip
 import io
 import re
-from dataclasses import dataclass, field
-from typing import List, Optional
+from dataclasses import dataclass, field, replace
+from pathlib import PurePosixPath
+from typing import Dict, List, Optional, Sequence
 
 from resurrect.builder.errors import Stop
 
@@ -25,6 +27,8 @@ STEP = "settings files"
 REQUIRED = ("ModelName", "Manufacturer", "NickName")
 FILTER_KEYWORDS = ("cupsFilter", "cupsFilter2")
 REWRITTEN = FILTER_KEYWORDS + ("NickName",)
+# Rewritten only in a file with a Maker_Fix.
+MAKER_FIXED = ("Manufacturer", "ModelName", "ShortNickName")
 
 # *Keyword, an optional option part (option or option/text), a colon, the value.
 _MAIN = re.compile(r"\*([^\s:/%][^\s:/]*)(?:[ \t]+([^:]*))?:[ \t]*(.*)", re.DOTALL)
@@ -65,6 +69,10 @@ class SettingsFile:
     device_id: Optional[str] = None
     filters: List[FilterLine] = field(default_factory=list)
     compression: List[int] = field(default_factory=list)
+    # The first main line (no option part) of each keyword, as read from the
+    # source. A Maker_Fix does not update these values.
+    main: Dict[str, KeywordLine] = field(default_factory=dict)
+    maker_fix_reason: Optional[str] = None  # set when a Maker_Fix was applied
 
     @property
     def programs(self) -> List[str]:
@@ -172,6 +180,7 @@ def read(name: str, data: bytes, hand_written: bool = False) -> SettingsFile:
         device_id=None if device_id is None else device_id.value,
         filters=filters,
         compression=compression,
+        main=found,
     )
 
 
@@ -182,6 +191,7 @@ class Excluded:
     model_name: str
     source_file: str
     reason: str
+    printer: bool = True  # the printer flag of the Exclude_Rule that matched
 
 
 @dataclass
@@ -215,22 +225,84 @@ def check_filter(sf: SettingsFile, program: str) -> None:
             )
 
 
-def decide(files: List[SettingsFile], rules, program: str) -> Decision:
-    """Apply the Exclude_Rules to Generated_Files, in Recipe order, then
-    check the filter lines of every kept file. ``program`` is the upstream
-    program name. Raises Stop at "settings files"."""
+def source_file_name(sf: SettingsFile) -> str:
+    """The file name part of a Generated_File's name, as a Maker_Fix names it."""
+    return PurePosixPath(sf.name).name
+
+
+def _replace_value(line: bytes, keyword: str, value: str) -> bytes:
+    return f'*{keyword}: "{value}"'.encode("latin-1") + line_ending(line)
+
+
+def apply_maker_fix(sf: SettingsFile, fix) -> SettingsFile:
+    """The file with its *Manufacturer, *ModelName and *ShortNickName lines
+    rewritten from one Maker_Fix (recipe.MakerFix), line endings kept. A
+    file without *ShortNickName gets none. Every other line is unchanged.
+    From here on the file's manufacturer and model name are the new values.
+    Raises Stop when one of these lines does not end on its line."""
+    values = {"Manufacturer": fix.manufacturer, "ModelName": fix.model_name,
+              "ShortNickName": fix.model_name}
+    lines = list(sf.lines)
+    for keyword in MAKER_FIXED:
+        kw = sf.main.get(keyword)
+        if kw is None:
+            continue
+        if not kw.complete:
+            raise Stop(
+                STEP,
+                f"{sf.name}: the *{keyword} value on line {kw.index + 1} "
+                "does not end on that line",
+            )
+        lines[kw.index] = _replace_value(lines[kw.index], keyword, values[keyword])
+    return replace(sf, lines=lines, manufacturer=fix.manufacturer,
+                   model_name=fix.model_name, maker_fix_reason=fix.reason)
+
+
+def check_maker_fixes(files: List[SettingsFile], left_out: Dict[str, int],
+                      maker_fixes: Sequence) -> None:
+    """Stop when a Maker_Fix names no Generated_File, or one that was left
+    out. ``left_out`` maps a source file name to the position (from 1) of
+    the Exclude_Rule that left it out. Hand_Written_Files do not count."""
+    generated = {source_file_name(sf) for sf in files if not sf.hand_written}
+    for i, fix in enumerate(maker_fixes, start=1):
+        name = fix.source_file
+        if name not in generated:
+            raise Stop(STEP, f"maker_fixes[{i}]: {name} is not a settings file "
+                             "made from the driver source")
+        if name in left_out:
+            raise Stop(STEP, f"maker_fixes[{i}]: {name} is left out by "
+                             f"exclude_rules[{left_out[name]}]")
+
+
+def decide(files: List[SettingsFile], rules, program: str,
+           maker_fixes: Sequence = ()) -> Decision:
+    """Apply the Exclude_Rules to Generated_Files, in Recipe order; check the
+    Maker_Fixes (recipe.MakerFix) against them; check the filter lines of
+    every kept file; then apply each Maker_Fix to its file. ``program`` is
+    the upstream program name. Raises Stop at "settings files"."""
     kept = []
     excluded = []
+    left_out: Dict[str, int] = {}
     for sf in files:
         if not sf.hand_written:
-            rule = next((r for r in rules if rule_matches(r, sf)), None)
-            if rule is not None:
-                excluded.append(Excluded(sf.model_name, sf.name, rule.reason))
+            match = next(((j, r) for j, r in enumerate(rules, start=1)
+                          if rule_matches(r, sf)), None)
+            if match is not None:
+                j, rule = match
+                excluded.append(Excluded(sf.model_name, sf.name, rule.reason,
+                                         rule.printer))
+                left_out[source_file_name(sf)] = j
                 continue
-        check_filter(sf, program)
         kept.append(sf)
+    check_maker_fixes(files, left_out, maker_fixes)
+    for sf in kept:
+        check_filter(sf, program)
     if not kept:
         raise Stop(STEP, "no settings file is left to install")
+    fixes = {fix.source_file: fix for fix in maker_fixes}
+    kept = [apply_maker_fix(sf, fixes[source_file_name(sf)])
+            if not sf.hand_written and source_file_name(sf) in fixes else sf
+            for sf in kept]
     return Decision(kept, excluded)
 
 
@@ -253,6 +325,7 @@ class Prepared:
     device_id: Optional[str]
     data: bytes  # the rewritten file, not compressed
     gz: bytes  # the gzipped file as installed
+    maker_fix_reason: Optional[str] = None  # the Maker_Fix reason, if any
 
 
 def use_name(sf: SettingsFile) -> str:
@@ -345,5 +418,6 @@ def prepare(kept: List[SettingsFile], recipe_id: str,
             device_id=sf.device_id,
             data=data,
             gz=gzip_bytes(data),
+            maker_fix_reason=sf.maker_fix_reason,
         ))
     return result

@@ -84,9 +84,7 @@ Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishin
 Decided:
 - The licence for our own code is MIT, copyright holder `marie0901`.
 - The final package identifier prefix is `io.github.marie0901.resurrect`. It depends only on the GitHub account, so the build for the real check does not wait for the repository name.
-
-Open:
-- The GitHub repository name. The human gives it before publishing.
+- The GitHub repository is `miraia-studio/macos-print-again`, owned by the organisation `miraia-studio`. The website is called printagain; the name inside the package stays resurrect.
 
 ## Honest description of the origin
 

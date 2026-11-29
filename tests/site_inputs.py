@@ -31,12 +31,13 @@ def sha256(data: bytes) -> str:
 def synthetic_data(package_bytes: bytes = PACKAGE_BYTES,
                    archive_bytes: bytes = ARCHIVE_BYTES,
                    development_build: bool = True) -> dict:
-    """A valid synthetic Data_File as a dict, in the format of the
+    """A valid synthetic Data_File as a dict, in format 2 of the
     installer-builder design ("Data file"). The package and archive facts
-    are those of the given bytes."""
+    are those of the given bytes. The excluded list holds one printer and
+    one entry that is not a printer."""
     prefix = "invalid.resurrect" if development_build else "invalid.synthetic"
     return {
-        "format": 1,
+        "format": 2,
         "development_build": development_build,
         "driver": {
             "id": DRIVER_ID,
@@ -84,6 +85,7 @@ def synthetic_data(package_bytes: bytes = PACKAGE_BYTES,
                 "product": "(Synthetic One)",
                 "device_id": "MFG:Synthetic;MDL:Synthetic One;CLS:PRINTER;",
                 "hand_written": False,
+                "maker_fix_reason": None,
             },
             {
                 "model_name": "Synthetic Two",
@@ -93,6 +95,7 @@ def synthetic_data(package_bytes: bytes = PACKAGE_BYTES,
                 "product": None,
                 "device_id": None,
                 "hand_written": True,
+                "maker_fix_reason": None,
             },
         ],
         "excluded": [
@@ -100,6 +103,13 @@ def synthetic_data(package_bytes: bytes = PACKAGE_BYTES,
                 "model_name": "Synthetic Excluded",
                 "source_file": "synthetic.drv",
                 "reason": "a synthetic reason for leaving this model out",
+                "printer": True,
+            },
+            {
+                "model_name": "Synthetic Test Entry",
+                "source_file": "synthetic2.drv",
+                "reason": "a synthetic test entry that is not a printer",
+                "printer": False,
             },
         ],
         "built_with": {"macos": "26.0", "builder": "1"},

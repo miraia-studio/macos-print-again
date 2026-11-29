@@ -142,7 +142,7 @@ class SlugTest(unittest.TestCase):
         self.assertEqual(
             message,
             'the model "INDEX" (synthetic-a) gives the slug index, '
-            "which is the home page",
+            "which is reserved",
         )
 
     def test_clash_in_one_driver_stops(self) -> None:
@@ -230,10 +230,29 @@ class SlugPropertyTest(unittest.TestCase):
         self.assertIn(f'"{name}" (synthetic-a)', caught.exception.message)
 
 
-def _page(body: str, title: str = "Synthetic page") -> str:
+# The policy line of Requirement 4.8, as literal text.
+_CSP_LINE = (
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+    "style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; "
+    "base-uri 'none'\">"
+)
+_SCRIPT_LINE = '<script src="search.js" defer></script>'
+# The stylesheet link and the two icon links of Requirement 4.12, as literal text.
+_LINK_LINES = (
+    '<link rel="stylesheet" href="style.css">'
+    '<link rel="icon" href="icon.svg" type="image/svg+xml">'
+    '<link rel="icon" href="icon.png" type="image/png">'
+)
+
+
+def _page(body: str, title: str = "Synthetic page", script: bool = False) -> str:
+    """A synthetic page with the policy line after <meta charset>, the
+    stylesheet and icon links, and the fixed script element when script is
+    true (as the Home_Page has)."""
     return (
         "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
-        f"<title>{title}</title></head><body>{body}</body></html>\n"
+        f"{_CSP_LINE}<title>{title}</title>{_LINK_LINES}"
+        f"{_SCRIPT_LINE if script else ''}</head><body>{body}</body></html>\n"
     )
 
 
@@ -247,7 +266,13 @@ class CheckPageTest(unittest.TestCase):
 
     def test_plain_page_passes(self) -> None:
         checks.check_page(
-            "index.html", _page('<p class="x"><a href="https://example.invalid/">Synthetic</a></p>')
+            "index.html",
+            _page('<p class="x"><a href="https://example.invalid/" target="_blank" rel="noopener noreferrer">Synthetic</a></p>',
+                  script=True),
+        )
+        checks.check_page(
+            "synthetic.html",
+            _page('<p class="x"><a href="https://example.invalid/" target="_blank" rel="noopener noreferrer">Synthetic</a></p>'),
         )
 
     def test_banned_phrase_stops(self) -> None:
@@ -277,7 +302,7 @@ class CheckPageTest(unittest.TestCase):
     def test_phrase_only_in_attribute_value_passes(self) -> None:
         html = _page(
             '<p title="no working driver" class="has no driver">Synthetic</p>'
-            '<a href="https://example.invalid/reverse-engineer">Synthetic link</a>'
+            '<a href="https://example.invalid/reverse-engineer" target="_blank" rel="noopener noreferrer">Synthetic link</a>'
         )
         self.assertNotIn("no working driver", checks.page_text(html))
         checks.check_page("synthetic.html", html)
@@ -331,7 +356,7 @@ class CheckPageTest(unittest.TestCase):
     def test_javascript_not_at_start_passes(self) -> None:
         checks.check_page(
             "synthetic.html",
-            _page('<a href="https://example.invalid/javascript:x">Synthetic</a>'),
+            _page('<a href="https://example.invalid/javascript:x" target="_blank" rel="noopener noreferrer">Synthetic</a>'),
         )
 
     def test_page_text_includes_title(self) -> None:
@@ -406,7 +431,7 @@ def _hostile_driver(draw, driver_id: str, position: int):
         f"/{part()}/{part()}",
     ]
     data = {
-        "format": 1,
+        "format": 2,
         "development_build": draw(st.booleans()),
         "driver": {
             "id": driver_id,
@@ -445,11 +470,13 @@ def _hostile_driver(draw, driver_id: str, position: int):
                 "product": draw(st.one_of(st.none(), _HOSTILE_TEXT)),
                 "device_id": draw(st.one_of(st.none(), _HOSTILE_TEXT)),
                 "hand_written": draw(st.booleans()),
+                "maker_fix_reason": draw(st.one_of(st.none(), _HOSTILE_TEXT)),
             }
             for name in model_names
         ],
         "excluded": [
-            {"model_name": text(), "source_file": text(), "reason": text()}
+            {"model_name": text(), "source_file": text(), "reason": text(),
+             "printer": draw(st.booleans())}
             for _ in range(draw(st.integers(min_value=0, max_value=2)))
         ],
         "built_with": {"macos": text(), "builder": text()},
@@ -520,10 +547,12 @@ class _ScriptWalk(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.problems: list = []
+        self.script_attrs: list = []
 
     def _tag(self, tag: str, attrs: list) -> None:
         if tag.lower() == "script":
             self.problems.append(("script element", tag))
+            self.script_attrs.append(list(attrs))
         for name, value in attrs:
             if name.lower().startswith("on"):
                 self.problems.append(("event attribute", name))
@@ -538,11 +567,11 @@ class _ScriptWalk(HTMLParser):
 
 
 class NoScriptPropertyTest(unittest.TestCase):
-    # Feature: website, Property 2: No script on any page
+    # Feature: website, Property 2: Only the fixed search script
     # **Validates: Requirements 4.3**
     @settings(max_examples=150, deadline=None)
     @given(st.data())
-    def test_no_script_on_any_page(self, data) -> None:
+    def test_only_fixed_script(self, data) -> None:
         from resurrect.site import datafile, pages
         from resurrect.site import reports as reports_module
 
@@ -579,8 +608,19 @@ class NoScriptPropertyTest(unittest.TestCase):
             walk = _ScriptWalk()
             walk.feed(html_text)
             walk.close()
-            self.assertEqual(walk.problems, [], name)
-            self.assertNotIn("<script", html_text.lower(), name)
+            lower = html_text.lower()
+            if name == "index.html":
+                # Exactly the fixed element, empty, and nothing else.
+                self.assertEqual(walk.problems, [("script element", "script")],
+                                 name)
+                self.assertEqual(walk.script_attrs,
+                                 [[("src", "search.js"), ("defer", None)]], name)
+                self.assertEqual(lower.count("<script"), 1, name)
+                self.assertEqual(lower.count("</script"), 1, name)
+                self.assertIn(_SCRIPT_LINE, html_text, name)
+            else:
+                self.assertEqual(walk.problems, [], name)
+                self.assertNotIn("<script", lower, name)
             checks.check_page(name, html_text)
 
 

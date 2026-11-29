@@ -18,15 +18,17 @@ from resurrect.site import reports, texts
 
 
 class FixedSentenceTests(unittest.TestCase):
-    def test_home_intro_requirement_2_10(self) -> None:
+    def test_home_heading_and_problem_requirement_2_10(self) -> None:
+        self.assertEqual(texts.HOME_HEADING,
+                         "Does your printer print blank pages from your Mac?")
         expected = (
-            "This site is for people with an older printer and a Mac, whose pages "
-            "do not print or come out blank. For each printer model listed below, "
-            "you get one installer package with an existing open-source driver, "
-            "step-by-step instructions, and the source code of the exact version "
-            "we built. The drivers are written by their open-source authors; we "
+            "macOS can pick a general driver that the printer does not "
+            "understand. The pages can then come out blank, or nothing prints, "
+            "and macOS shows no error. Find your printer below. For each model "
+            "you get one free installer with an open-source driver, and short "
+            "steps. The drivers are written by their open-source authors; we "
             "only package them.")
-        self.assertEqual(texts.HOME_INTRO, expected)
+        self.assertEqual(texts.HOME_PROBLEM, expected)
 
     def test_not_reported_requirement_3_5(self) -> None:
         expected = ("Nobody has reported a print with this model yet. "
@@ -34,8 +36,9 @@ class FixedSentenceTests(unittest.TestCase):
         self.assertEqual(texts.NOT_REPORTED, expected)
 
     def test_not_done_requirement_3_7(self) -> None:
-        expected = ("This installer does not make the printer visible to an "
-                    "iPhone. It does nothing for scanning.")
+        expected = ("This installer adds printing only. It does not make the "
+                    "printer visible to an iPhone, and it does not set up "
+                    "scanning on a model that can scan.")
         self.assertEqual(texts.NOT_DONE, expected)
 
     def test_removal_untried_requirement_3_17(self) -> None:

@@ -4,16 +4,27 @@
 
 ```
 python3 -m resurrect.site <data-file> [<data-file> ...] [--out DIR] [--recipes DIR]
-                          [--release-base URL] [--debug]
+                          [--release-base URL] [--repository URL] [--debug]
 ```
 
 - `--out` defaults to `build/site`.
 - `--recipes` defaults to `recipes`. The Reports_File of a driver is `<recipes>/<driver id>/reports.json`. The option exists so tests can point to a temporary folder.
 - `--release-base` is the Release_Base. Without it, the Package and the Source_Archive are copied into the site.
+- `--repository` is the Repository_URL shown on the Build_Page. Without it the Build_Page shows `BUILD_NO_REPO`. When `--release-base` is given, `--repository` is required (Requirement 9.4).
 
 The Generator reads files and writes files. It runs no external command and opens no network connection, so it does not use `resurrect/system.py`. Binding rules are in `product.md`, `tech.md` and `structure.md`. The Data_File format is the one in `.kiro/specs/installer-builder/design.md` ("Data file"); this document does not redefine it.
 
 The real check and publishing (Requirements 7 and 8) are agent procedures, described at the end. They are not code.
+
+### Names
+
+The site is called printagain: `SITE_NAME = "printagain"`, shown next to the mark, in every page title and as the window title of the Home_Page (Requirement 2.15). The GitHub repository is `https://github.com/miraia-studio/macos-print-again`; it is the Repository_URL for publishing and for the local run of task 10.9, so the human sees the link on the Build_Page. The link may not resolve until the repository is public.
+
+The name inside the package stays resurrect. Do not rename: the Python package and the commands `python3 -m resurrect.site` and `python3 -m resurrect.builder`, the package file names and identifiers (`io.github.marie0901.resurrect`), the settings files `Resurrect-<driver>-<model>.ppd.gz`, the folder `/Library/Printers/Resurrect/`, the filter name, and the "(Resurrect)" Use name.
+
+### Open point
+
+The repository owner is the organisation `miraia-studio`. The package identifier prefix and the licence holder name `marie0901` (`product.md`). The human decides whether anything changes. Until then the prefix, the licence holder and the noreply-address step of publishing stay as they are.
 
 ## Architecture
 
@@ -31,7 +42,7 @@ flowchart LR
 
 Order of work:
 
-1. Parse the arguments (exit 2 on error). `--release-base` is checked by an argparse type function, so a bad value exits 2 before anything is read.
+1. Parse the arguments (exit 2 on error). `--release-base` and `--repository` are each checked by an argparse type function, so a bad value exits 2 before anything is read. After parsing, if `--release-base` is given and `--repository` is not, `main` calls `parser.error`, which exits 2 with a message, before anything is read (Requirement 9.4).
 2. Step `output`: check `--out` (see "Output folder").
 3. Step `data file`: load and check every Data_File, then the files next to it.
 4. Step `reports`: load and check every Reports_File, and choose the shown reports. Inside the load, the privacy check runs after the field checks and before the served-model and Banned_Phrase checks, because those stop texts quote the model name.
@@ -53,10 +64,11 @@ All under `resurrect/site/`. Each file stays under 500 lines, like the builder m
 | `reports.py` | `load_reports(driver, recipes_dir) -> Reports`; field checks, then the privacy check, then the served-model and Banned_Phrase checks; `shown(reports, sha256)`; the lines for left-out reports |
 | `privacy.py` | `PATTERNS`; `find_private(text) -> Optional[str]`; `check_entries(path, print_reports, vendor_notes)`; `check_reports(driver)` |
 | `texts.py` | every fixed sentence and step text as constants; `format_date(date) -> str`; `major(macos) -> str`; `format_size(size) -> str` |
-| `checks.py` | `slug(name) -> str`; `find_banned(text) -> Optional[str]`; `page_text(html) -> str`; `check_page(name, html)`; `is_https(value) -> bool` |
-| `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `removal_steps(driver) -> list`; `STYLESHEET` |
+| `checks.py` | `slug(name) -> str`; `find_banned(text) -> Optional[str]`; `page_text(html) -> str`; `check_page(name, html, files)` (also the image rule of Requirement 4.11 and the icon links of 4.12); `check_assets(stylesheet, script, icon_svg)`; `is_https(value) -> bool`; `is_repository(value) -> bool` |
+| `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `build_page(repository) -> str`; `removal_steps(driver) -> list`; `STYLESHEET` |
 | `script.py` | `SEARCH_SCRIPT`, the fixed text of `search.js`. A module of its own because `pages.py` is at 375 lines and the new page outline and stylesheet would take it past 500. |
-| `output.py` | `check_out(out)`; `write_site(out, files, copies) -> None`; `MARK_NAME`, `MARK_TEXT`. `files` includes `search.js` with the bytes of `SEARCH_SCRIPT`. |
+| `icon.py` | `ICON_SVG`, the fixed text of `icon.svg`; `icon_png() -> bytes`, the bytes of `icon.png` (see "Site icon") |
+| `output.py` | `check_out(out)`; `write_site(out, files, copies) -> None`; `MARK_NAME`, `MARK_TEXT`. `files` includes `build-it-yourself.html`, `search.js` with the bytes of `SEARCH_SCRIPT`, `icon.svg` with `ICON_SVG` and `icon.png` with `icon_png()`. |
 
 `Driver` is a dataclass holding the parsed Data_File (as a dict), its path, its folder, and its `Reports` once loaded. `links` maps a file name to its href (see "Release links").
 
@@ -68,7 +80,7 @@ Read as in the installer-builder design. Every key named there is required. The 
 
 | Field | Rule |
 |---|---|
-| `format` | `1` |
+| `format` | `2`; a Data_File of format 1 is a stop (Requirement 1.14) |
 | `development_build` | `true` or `false` |
 | `driver.id` | `[a-z0-9]+(-[a-z0-9]+)*`, because it is part of a path |
 | `driver.name`, `driver.credit`, `driver.licence.spdx`, `driver.licence.file` | non-empty text |
@@ -81,8 +93,8 @@ Read as in the installer-builder design. Every key named there is required. The 
 | `package.version`, `package.identifier_prefix` | non-empty text |
 | `package.identifiers` | list of text |
 | `installed[]` | `path` starts with `/` and has no `..` part; `mode` non-empty text |
-| `models[]` | `model_name`, `manufacturer`, `use_name`, `settings_file` non-empty text; `product`, `device_id` text or `null`; `hand_written` `true` or `false` |
-| `excluded[]` | `model_name`, `source_file`, `reason` non-empty text |
+| `models[]` | `model_name`, `manufacturer`, `use_name`, `settings_file` non-empty text; `product`, `device_id` text or `null`; `hand_written` `true` or `false`; `maker_fix_reason` non-empty text or `null` (Requirement 1.14) |
+| `excluded[]` | `model_name`, `source_file`, `reason` non-empty text; `printer` `true` or `false` (Requirement 1.14) |
 | `built_with` | `macos`, `builder` non-empty text |
 
 The https rule is the builder's rule: `urllib.parse.urlsplit` gives scheme `https` and a non-empty host, and the value starts with `https://` (same test as `resurrect/builder/recipe.py`). `checks.is_https` holds this one rule so both URL fields use it.
@@ -173,7 +185,7 @@ A Print_Report or Removal_Report is shown when its `package_sha256` equals `pack
 
 ### Slug
 
-`checks.slug(name)`: `name.lower()`, then `re.sub(r"[^a-z0-9]+", "-", ...)`, then `.strip("-")`. `str.lower()` may turn a non-ASCII letter into another non-ASCII letter; the substitution then removes it, so the result holds only `a`-`z`, `0`-`9` and `-` (Requirement 2.3). An empty slug or `index` is a stop (2.5). Slugs are compared over all drivers; the first clash is a stop naming both models and drivers (2.4).
+`checks.slug(name)`: `name.lower()`, then `re.sub(r"[^a-z0-9]+", "-", ...)`, then `.strip("-")`. `str.lower()` may turn a non-ASCII letter into another non-ASCII letter; the substitution then removes it, so the result holds only `a`-`z`, `0`-`9` and `-` (Requirement 2.3). An empty slug or a reserved slug (`index` or `build-it-yourself`, the names of the Home_Page and the Build_Page) is a stop (2.5). `checks.RESERVED_SLUGS` holds these two names. Slugs are compared over all drivers; the first clash is a stop naming both models and drivers (2.4).
 
 ### Output folder
 
@@ -191,11 +203,13 @@ This folder was written by python3 -m resurrect.site. Each run replaces it.
 - `out` is a non-empty folder whose `.resurrect-site` is a regular file with exactly `MARK_TEXT`: fine; it will be replaced.
 - otherwise: stop (Requirement 5.9).
 
+Reserved file names. A Package or Source_Archive must not be named like a file of the site itself: `index.html`, `build-it-yourself.html`, a Model_Page name, `style.css`, `search.js`, `icon.svg` or `icon.png`. No separate rule is needed: `output._check_name` (in `write_site`) raises on a repeated file name, and the copies are checked after the pages, the assets and the icons, so a clash stops in step `output` with `Stopped at output: bad or repeated site file name: '<name>'.` and exit 1, and `--out` stays as it was. With a Release_Base nothing is copied, so no clash can happen. `icon.svg` and `icon.png` join these names once they are in `files`.
+
 The symbolic-link test uses `os.path.islink` (which reads `lstat` and does not follow the link), so a link is never followed and never replaced.
 
 `output.write_site`:
 1. `tempfile.mkdtemp(prefix=".<name>.partial-", dir=<parent of out>)`, so the partial folder is on the same file system as `out`. If the created partial folder is a symbolic link, stop (Requirement 5.10).
-2. Write every page, `style.css`, `search.js` and the mark into it. Without a Release_Base, copy the Package and the Source_Archive of each driver with `shutil.copyfile`.
+2. Write every page, `style.css`, `search.js`, `icon.svg`, `icon.png` and the mark into it. Without a Release_Base, copy the Package and the Source_Archive of each driver with `shutil.copyfile`.
 3. Run `check_out(out)` again.
 4. If `out` exists, rename it to `.<name>.old-<random>` in the same parent. Rename the partial folder to `out`. If that rename fails, rename the old folder back. Then remove the old folder.
 5. On any stop or exception in steps 1 to 4, remove the partial folder. `out` is then the folder it was before.
@@ -207,6 +221,8 @@ The symbolic-link test uses `os.path.islink` (which reads `lstat` and does not f
 - Without a Release_Base: the href of a file is `urllib.parse.quote(file_name, safe="")`. Pages and copies are all at the top of the site, so the same relative href works from every page (Requirement 5.2).
 - With a Release_Base: `base.rstrip("/") + "/" + quote(tag, safe="") + "/" + quote(file_name, safe="")`, that is `<Release_Base>/<Release_Tag>/<file name>` with exactly one `/` between parts (Requirement 5.3). No Package or Source_Archive is copied, and the Release_Base is not contacted.
 - The argparse type function accepts a value when `checks.is_https` holds and it has no query and no fragment. Otherwise argparse exits 2 with `argument --release-base: '<value>' is not an https:// URL with a host name.` (Requirement 5.4, 6.3).
+
+`--repository` uses the same rule. `checks.is_repository(value)` holds when `is_https(value)` holds and the value has no query and no fragment. The argparse type function accepts such a value; otherwise argparse exits 2 with `argument --repository: '<value>' is not an https:// URL with a host name.` (Requirement 9.3). After parsing, `main` checks that `--repository` is present when `--release-base` is given, and calls `parser.error("--repository is required with --release-base")` (exit 2) otherwise (Requirement 9.4). The Build_Page links to the Repository_URL as written; nothing is appended to it.
 
 ### Fixed texts
 
@@ -228,7 +244,41 @@ VENDOR_NOTE = "{sentence} (Checked on {date}.)"
 SOURCE_NOTE = "The file {path} lists the same paths."
 ```
 
-Titles, labels and the site header are also constants in `texts.py`, with wording the requirements do not fix: the page titles, the size and SHA-256 labels of the technical Fold, `SITE_NAME = "resurrect"` and `SITE_LINE = "Open-source printer drivers for the Mac"` for the header bar, and the footer credit line. Labels the new outline no longer uses are removed. No Fixed_Text or label says "older" or "old printer".
+Titles, labels and the site header are also constants in `texts.py`, with wording the requirements do not fix: the page titles, the size and SHA-256 labels of the technical Fold, and `SITE_LINE` for the header bar. `SITE_NAME = "printagain"` is a Fixed_Text. Every `<title>` is `PAGE_TITLE = "{title} - {site}"`, with `{title}` from `HOME_TITLE`, `MODEL_TITLE` or `BUILD_TITLE` and `{site}` the `SITE_NAME` (Requirement 2.15). There is no footer credit line: the footer holds no driver credit (see "Credits below"). Labels the new outline no longer uses are removed. No Fixed_Text or label says "older" or "old printer".
+
+### Credits, the tested line and the source link
+
+The drivers' credit no longer sits in a footer on every page. `FOOTER_CREDIT` is gone.
+
+- The Home_Page shows each driver's name, credit, licence and source URL once, in a small muted block at the bottom headed `SOURCES_HEADING` (Requirement 2.8). `SOURCES_HEADING` is kept; the block is styled small and muted, not a full section.
+- A Model_Page shows the driver name, credit and licence only in the technical Fold (Requirement 3.11), through `DRIVER_LINE`, `CREDIT_LINE` and `LICENCE_LINE`.
+
+The tested line (Requirement 3.23) is a line of class `tested`, after the FOR_YOU_HEADING box and before the download button. It holds `TESTED_LABEL` in its own element, then `PRINTED` or `NOT_REPORTED`. The macOS support line `MACOS_SUPPORT` (class `macos-support`, Requirement 3.3) follows as the second quiet line, still before the button. `product.md` requires the macOS support statement on every Model_Page, so it stays visible outside any Fold. The Vendor_Notes follow, also outside the box. The sentences keep their exact wording.
+
+The source link (Requirement 3.24) is the first item of the technical Fold: `SOURCE_LINK` followed by the Source_Archive size from `format_size`, with the same href as the Source_Archive download (local copy, or `<Release_Base>/<Release_Tag>/<file name>`). It is the only link to the Source_Archive on the page: the Source_Archive facts later in the Fold name the file as plain text (`TECH_ARCHIVE` filled with the escaped file name, no link). The technical Fold keeps the full facts of both files.
+
+### New fixed texts
+
+In `texts.py`, word for word as in the requirements "Fixed texts": `SITE_NAME`, `TESTED_LABEL`, `SOURCE_LINK`, `BRAND_SUMMARY`, `HOME_BUILD_HEADING`, `HOME_BUILD_TEXT`, `HOME_BUILD_LINK`, `MODEL_BUILD_LINK`, `FAMILIAR_HEADING`, `FAMILIAR_NOTE`, `BUILD_HEADING`, `BUILD_INTRO`, `BUILD_FOR_HEADING`, `BUILD_CASE_OWN`, `BUILD_CASE_NEW`, `BUILD_HOW_HEADING`, `BUILD_STEP_REPO`, `BUILD_STEP_README`, `BUILD_NO_REPO`, `BUILD_POWER`, `MAKER_FIX_LABEL`. `BUILD_OWN_MAC`, `BUILD_README`, `BUILD_ASSISTANT` and `BUILD_NOT_PUBLISHED` are gone: the short Build_Page does not use them. `BUILD_TITLE` is the Build_Page title, wording the requirements do not fix. `BUILD_LINK` and `BRAND_HEADING` are gone: nothing uses them. `KIRO_HEADING`, `KIRO_TEXT`, `KIRO_BUTTON`, `KIRO_BUTTON_MODEL` and `BUILD_KIRO` are gone too. `SEARCH_HINT` and `BUILD_HEADING` have new wording.
+
+Kiro is named once on the whole site, in `BUILD_POWER` on the Build_Page (Requirement 9.6). No other constant in `texts.py`, no title, label or class name, and no file name of the site holds "kiro" in any letter case. A person who builds the installer with Kiro can build it with another AI assistant too, so the site does not advertise one tool.
+
+### The familiar reports
+
+`FAMILIAR_ITEMS` is a fixed tuple in `texts.py`. Each item is `(text, source, date, url)`: the text in the person's own words, the source name, the date as written, and the URL or `None`. The human checked these on 29 November 2026. Each URL passes `checks.is_https`.
+
+| text | source | date | url |
+|---|---|---|---|
+| People with Brother laser printers report that printing stops with "Filter failed". | MacRumors forum | 30 June 2026 | https://forums.macrumors.com/threads/print-to-old-brother-not-working.2484775/ |
+| An owner asks: "Do I have to throw away my relatively new Brother HL-1210W?" | MacPowerUsers forum | October 2026 | https://talk.macpowerusers.com/t/do-i-have-to-throw-away-my-relatively-new-brother-hl-1210w-unfortunately-it-doesnt-support-macos-27/47265 |
+| Apple says macOS 27 is the final release to support Rosetta, which runs apps made for Intel Macs. | Apple Developer news | 1 September 2026 | https://developer.apple.com/news/?id=w5ngl9k2 |
+| A new Mac, the printer added for the first time, blank pages and no error. | the maintainer, Brother DCP-1610W | October 2026 | None |
+
+An item with `url` `None` shows its text, source and date as plain text, with no link.
+
+The quote "The printer software is not compatible with this device" is left out of `FAMILIAR_ITEMS`. The human gave no source or date for it. It waits for a source and a date from the human and is not invented here.
+
+`FAMILIAR_NOTE` follows the list. No text on the Home_Page claims that the installer fixes any of these reports.
 
 `format_size(size)` writes a size in bytes, an integer 0 or more. Below 1048576 it gives `f"{ceil(size / 1024)} KB"`; from 1048576 on, the MB value rounded up to one decimal, `f"{ceil(size * 10 / 1048576) / 10:.1f} MB"`. `ceil` is `math.ceil`. 0 gives "0 KB"; 244904 gives "240 KB". It fills `{size}` in `DOWNLOAD_LINE` and gives both sizes in the technical Fold (Requirement 3.8, 3.20).
 
@@ -281,58 +331,149 @@ For brlaser, `installed` is sorted by path, so the order is the settings folder,
 
 ### Pages
 
-Every page starts with `<!DOCTYPE html>`, `<html lang="en">`, then in `<head>`: `<meta charset="utf-8">`, the Content-Security-Policy `<meta>` of Requirement 4.8 as the next element, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`. The Home_Page then has `<script src="search.js" defer></script>`; Model_Pages have no script. No `<img>`, no other `<link>`, no event attribute, no inline `style` (the policy allows only `style.css`). UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
+Every page starts with `<!DOCTYPE html>`, `<html lang="en">`, then in `<head>`: `<meta charset="utf-8">`, the Content-Security-Policy `<meta>` of Requirement 4.8 as the next element, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`, then the icon links `<link rel="icon" href="icon.svg" type="image/svg+xml">` and `<link rel="icon" href="icon.png" type="image/png">` (Requirement 4.12). The Home_Page then has `<script src="search.js" defer></script>`; Model_Pages and the Build_Page have no script. No `<img>` today (an `<img>` is allowed only under Requirement 4.11), no other `<link>`, no event attribute, no inline `style` (the policy allows only `style.css`). UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
 
-Every page has a header bar (`SITE_NAME` linked to `index.html`, then `SITE_LINE`), a `<main>`, and a footer with one credit line per driver in `driver.id` order: name, credit, licence identifier. Every Fold is `<details>` with a `<summary>` that holds the Fold's Fixed_Text.
+Links (Requirement 4.13). Every `<a>` whose `href` starts with `https://` opens in a new tab: it carries `target="_blank"` and `rel="noopener noreferrer"`. These are the familiar-section sources, the commit link, the driver source links in the sources block, the repository link on the Build_Page, and the download button and source link when a Release_Base is given. Every link to a file of the site itself has a relative `href` and carries neither attribute: the model links, the build links, the links to `index.html`, and the download button and source link when they point to local copies. One helper in `pages.py` writes every `<a>`, so the rule sits in one place. `rel="noopener"` stops the new tab from reaching this page through `window.opener`; `noreferrer` sends no referrer to the other site.
 
-Classes. Values that tests read back carry a class, and the element holds the escaped value and nothing else: `model-name`, `use-name`, `reason`, `path`, `vendor-note`. Classes for layout and tests: `download` (the Package button), `brand` (one manufacturer section), `model-list` (the `<ul>` of model links), `search` (the search block).
+Every page has the logo mark and header row (`SITE_NAME` linked to `index.html`, then `SITE_LINE`), a `<main>` inside the window card, and a footer. The footer holds no driver credit (Requirement 2.8 moves the drivers' credit into the Home_Page `sources` block and Requirement 3.11 into the Model_Page technical Fold). If the footer holds nothing else, it is left out. Every Fold is `<details>` with a `<summary>` that holds the Fold's Fixed_Text.
+
+Classes. Values that tests read back carry a class, and the element holds the escaped value and nothing else: `model-name`, `use-name`, `reason`, `path`, `vendor-note`, `maker-fix`. Classes for layout and tests: `download` (the Package button), `source-link` (the Source_Archive link, first in the technical Fold), `tested` (the tested line) with `tested-label` (the label element), `macos-support` (the macOS support line), `familiar` (the familiar section), `sources` (the drivers block), `brand` (one manufacturer Fold), `model-list` (the `<ul>` of model links), `search` (the search block), `build-block` (the Build_Block), `build-link` (the plain text link to the Build_Page, in the Build_Block and on a Model_Page), `build-model` (the paragraph that holds the build link, last in the technical Fold of a Model_Page), `maker-fix-line` (the maker-fix line in the technical Fold) with `maker-fix-label` (its label element).
 
 #### Home_Page (`index.html`)
 
 Inside `<main>`, in this order:
 
 1. Hero: `<h1>` `HOME_HEADING`, `<p>` `HOME_PROBLEM` (Requirement 2.10); `DEVELOPMENT` when any Data_File is a development build (5.6); then the search block `<div class="search" hidden>` with `<label for="q">` `SEARCH_LABEL` and `<input id="q" type="search" placeholder="SEARCH_PLACEHOLDER" autocomplete="off">`; then `<p class="search-hint">` `SEARCH_HINT`; then `<p class="search-none" hidden>` `SEARCH_NONE` (2.11). No `<form>`: the field submits nothing.
-2. One `<section class="brand">` per manufacturer, over all Data_Files, in the order of `(manufacturer.casefold(), manufacturer)`: `<h2>` `BRAND_HEADING`, then `<ul class="model-list">` with one `<li><a class="model-name" href="<slug>.html">` per served model, in `model_name` order, ties by `driver.id` (2.6). No list item carries `hidden` in the HTML (4.10).
-3. When any Data_File lists an excluded model: one Fold `EXCLUDED_SUMMARY`, `{count}` the number of excluded models over all Data_Files, with one `<li>` per model: `<span class="model-name">`, `: `, `<span class="reason">`, no link (2.7). Order: `driver.id`, then the order in the Data_File.
-4. `<h2>` `SOURCES_HEADING`, then per driver in `driver.id` order: name, credit, licence, a link to `driver.source` (2.8).
+2. One `<details class="brand">` per manufacturer, over all Data_Files, in the order of `(manufacturer.casefold(), manufacturer)`, closed (no `open` attribute): `<summary>` `BRAND_SUMMARY`, `{count}` the number of served models of that manufacturer, then `<ul class="model-list">` with one `<li><a class="model-name" href="<slug>.html">` per served model, in `model_name` order, ties by `driver.id` (2.6). No list item and no brand Fold carries `hidden` in the HTML (4.10). The folds keep the page short when more brands come. The manufacturer is `models[].manufacturer` as the builder wrote it, so a model with a Maker_Fix sits under its corrected maker: with the brlaser Data_File of format 2, "Fuji Xerox" and "Lenovo" each get their own brand Fold.
+3. The Build_Block `<section class="card build-block">`: `<h2>` `HOME_BUILD_HEADING`, `<p>` `HOME_BUILD_TEXT`, then `<p>` with the plain text link `<a class="build-link" href="build-it-yourself.html">` `HOME_BUILD_LINK` (2.13, 9.5). No button.
+4. `<section class="familiar">`: `<h2>` `FAMILIAR_HEADING`, then one `<li>` per `FAMILIAR_ITEMS` entry with the item text and, when the item has a URL, its source and date as a link (`<a>` to the URL) and nothing else; when the URL is `None`, the source and date as plain text. Then `<p>` `FAMILIAR_NOTE` (2.12). The item texts and the note are escaped.
+5. When any Data_File lists an excluded entry with `printer` `true`: one Fold `EXCLUDED_SUMMARY`, `{count}` the number of such entries over all Data_Files, with one `<li>` per entry: `<span class="model-name">`, `: `, `<span class="reason">`, no link (2.7). Order: `driver.id`, then the order in the Data_File. Entries with `printer` `false` are skipped here and on every other page (2.16). With no entry of `printer` `true`, there is no Fold. With the brlaser Data_File of format 2 the only excluded entries are the two test entries, both `printer` `false`, so the Home_Page has no excluded-model Fold.
+6. A small muted block `<section class="sources">` headed `<h2>` `SOURCES_HEADING`, then per driver in `driver.id` order: name, credit, licence, a link to `driver.source`, each shown once (2.8). This block is last in `<main>`. There is no other link to the Build_Page on the Home_Page.
 
 #### Model_Page (`<slug>.html`)
 
 Inside `<main>`, in this order (Requirement 3.19):
 
 1. `<nav>` with a link to `index.html` (text `SITE_NAME`) and the manufacturer as plain text; `<h1>` `MODEL_HEADING`; `DEVELOPMENT` for a development build.
-2. Card "Is this for you?": `<h2>` `FOR_YOU_HEADING`, `FOR_YOU`, then `PRINTED` or `NOT_REPORTED` (3.4, 3.5), then each Vendor_Note as `VENDOR_NOTE` (3.6).
-3. `<a class="download" href="<Package link>">` `DOWNLOAD_BUTTON`, then one line `DOWNLOAD_LINE` with `{size}` = `format_size(package.size)`, then `MACOS_SUPPORT` (3.3, 3.20). Only the Package gets a button.
-4. Install: `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`.
-5. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).
-6. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15).
-7. The Fold `TECH_SUMMARY`: driver name, credit, licence identifier (3.11); the link to `driver.commit_url` (3.9); a link to the Source_Archive; for the Package and the Source_Archive the file name, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16). This list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
+2. Card "Is this for you?": `<h2>` `FOR_YOU_HEADING`, then `FOR_YOU` (3.2 order). The card holds nothing else: the tested line and the Vendor_Notes are outside it.
+3. The tested line `<p class="tested">`: `TESTED_LABEL` in its own element (`<span class="tested-label">`), then `PRINTED` or `NOT_REPORTED` (3.23, 3.4, 3.5). Then `<p class="macos-support">` `MACOS_SUPPORT` (3.3), the second quiet line. Then each Vendor_Note as `VENDOR_NOTE` (3.6), also outside the card. The tested line and the macOS support line use the small size and the quiet colour.
+4. `<a class="download" href="<Package link>">` `DOWNLOAD_BUTTON`, then one line `DOWNLOAD_LINE` with `{size}` = `format_size(package.size)` (3.20). This file line is the only line under the button. Only the Package gets a button; its href follows Requirement 5.
+5. Install: `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`.
+6. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).
+7. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15).
+8. The Fold `TECH_SUMMARY`, in this order: first `<p><a class="source-link" href="<Source_Archive link>">` with `SOURCE_LINK` and the Source_Archive size from `format_size` (3.24), with the href of Requirement 5; driver name, credit, licence identifier (3.11); when `maker_fix_reason` is not `null`, `<p class="maker-fix-line"><span class="maker-fix-label">` `MAKER_FIX_LABEL` `</span> <span class="maker-fix">` the escaped reason `</span></p>` (3.26); the link to `driver.commit_url` (3.9); for the Package and the Source_Archive the file name as plain text, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16); last the plain text link `<p class="build-model"><a class="build-link" href="build-it-yourself.html">` `MODEL_BUILD_LINK` (3.25, 9.5), no button. This is the only link to the Build_Page on a Model_Page. The path list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
 
 When a placeholder is filled in a Fixed_Text or step text, the value is escaped first; `{use_name}` is wrapped in `<span class="use-name">`. `{model_name}` in a heading is plain escaped text, not a `model-name` element, so the read-back of Property 1 has one element per value.
 
+#### Build_Page (`build-it-yourself.html`)
+
+`pages.build_page(repository)` renders the Build_Page. It has the common head (same CSP, `lang="en"`), the header bar, a `<main>` and the footer, and no script. Inside `<main>`, in this order:
+
+1. `<h1>` `BUILD_HEADING`.
+2. `<p>` `BUILD_INTRO`. Its second sentence, "Everything on this site is made from public code", holds once the repository is public. The repository becomes public before publishing (task 15), so the sentence is true on the published site. In the local view before that, the repository link may not resolve.
+3. `<h2>` `BUILD_FOR_HEADING`, then `<ul>` with two `<li>`: `BUILD_CASE_OWN`, then `BUILD_CASE_NEW`. The cases start in lower case and end in ";" and "." because they finish the sentence of the subheading.
+4. `<h2>` `BUILD_HOW_HEADING`, then `<ol>` with two `<li>` (9.1, 9.2):
+   1. When `repository` is given, `BUILD_STEP_REPO` with `{link}` = `<a href="<Repository_URL>" target="_blank" rel="noopener noreferrer">` and the escaped Repository_URL as the link text. The URL is written as given; nothing is appended. Without `repository`, `BUILD_NO_REPO` in this place.
+   2. `BUILD_STEP_README`. The page does not repeat the build steps; it points to the README, so the page and the README cannot drift apart (task 14 keeps the README current). Each claim of the sentence is tied to the builder: "shows every command before it runs" is installer-builder Requirement 7.4 ("THE Builder SHALL print every external command before it runs it"); "never asks for your password" is installer-builder Requirement 5.1 (the Builder stops when it runs as root) with the stop text `ROOT_MESSAGE` = "do not run the builder as root or with sudo" in `resurrect/builder/__main__.py`. If either of these changes, this sentence changes with it.
+5. `<p>` `BUILD_POWER`, the one place on the site that names Kiro (9.6). Planned room: when the power is published, its link replaces this sentence. The power is not published yet, so the page says so and shows no link to it. No text on the page claims that the power exists.
+
+The page no longer says that installers built by others are not published here. The rule itself stays in `product.md`: the site hosts only files the maintainers built.
+
+The Build_Page is a function of `repository` only. With no `--repository` the page is the same bytes every run.
+
 #### Search script
 
-`script.SEARCH_SCRIPT` is a fixed text of about 30 lines, written to `search.js` byte for byte. It is never built from a Data_File or Reports_File value (Requirement 4.3). It uses no framework, starts with `"use strict"`, and uses `addEventListener`. It does not use `innerHTML`, `outerHTML`, `document.write`, `eval`, `Function(`, `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `import`, `localStorage`, `sessionStorage` or `document.cookie`, and holds no `http:` or `https:`. It reads only the page; it stores nothing and sends nothing.
+`script.SEARCH_SCRIPT` is a fixed text of about 60 lines, written to `search.js` byte for byte. It is never built from a Data_File or Reports_File value (Requirement 4.3). It uses no framework, starts with `"use strict"`, and uses `addEventListener`. It does not use `innerHTML`, `outerHTML`, `document.write`, `eval`, `Function(`, `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `import`, `localStorage`, `sessionStorage` or `document.cookie`, and holds no `http:` or `https:`. It reads only the page; it stores nothing and sends nothing.
 
-On load it removes `hidden` from the search block and sets `hidden` on the hint. On each `input` event it normalises the query and the text of each `a.model-name` in a `.model-list`: lower case, then everything except `a`-`z` and `0`-`9` removed. So "dcp1610w" and "DCP-1610W" both match "Brother DCP-1610W series". It sets `hidden` on each list item whose normalised text does not contain the normalised query, sets `hidden` on each `section.brand` with no visible item, and removes `hidden` from the `search-none` line only when the query is not empty and nothing matches. An empty query shows every item.
+On load it removes `hidden` from the search block and sets `hidden` on the hint. On each `input` event it normalises the query and the text of each `a.model-name` in a `details.brand`: lower case, then everything except `a`-`z` and `0`-`9` removed. So "dcp1610w" and "DCP-1610W" both match "Brother DCP-1610W series".
 
-Without the script, or with scripts turned off, the search block stays hidden, the hint shows, and every model is listed and linked (Requirement 2.11, 4.10). The script's behaviour in a browser is not covered by an automated test, because the tests run no JavaScript; the tests check the static rules above, and the human sees the behaviour in the local view (tasks 10.4 and 12.2).
+- Query not empty: in each `details.brand` it sets `hidden` on each list item whose normalised text does not contain the normalised query. A brand with a match gets `open = true`; when that brand was closed before, the script remembers that the search opened it. A brand without a match gets `hidden`. The `search-none` line loses `hidden` only when nothing matches.
+- Query empty: every list item and every brand loses `hidden`, the brands the search opened get `open = false` and are forgotten, and the `search-none` line gets `hidden`. Brands the visitor opened by hand stay open. The page is then as it was before the search.
+
+The script remembers the opened brands in a plain array of elements. It uses no `innerHTML`, `eval` or other banned API name, and loads nothing.
+
+Without the script, or with scripts turned off, the search block stays hidden, the hint shows, the brand Folds stay closed, and every model is linked in the HTML (Requirement 2.11, 4.10). The visitor opens a brand by clicking its summary. The hint does not mention Command-F, because find-in-page may not search inside closed Folds. The script's behaviour in a browser is not covered by an automated test, because the tests run no JavaScript; the tests check the static rules above, and the human sees the behaviour in the local view (tasks 10.4 and 12.2).
 
 #### Look
 
-`style.css` is the constant `STYLESHEET` in `pages.py`. It holds no URL, no `url(`, no `@import`, no `@font-face` (Requirement 4.9). Description:
+`style.css` is the constant `STYLESHEET`, in `style.py` and imported as `pages.STYLESHEET`. It holds no URL, no `url(`, no `@import`, no `@font-face` (Requirement 4.9). The look takes the layout, spacing, type sizes and feel of a page the human likes (a macOS window card on a light grey page), in our own colours, copying nothing one to one. Description:
 
-- System font stack (`system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif`), base size about 18px, line height about 1.5, a text column of at most about 42rem, centred.
-- A header bar with the site name and `SITE_LINE`; on the Home_Page a hero area with a soft background colour.
-- Cards with a light border and rounded corners for "Is this for you?" and "What this does not do".
-- The download button: large (at least 48px high), solid colour with good contrast, full width on narrow screens, and a visible focus outline.
-- Brand sections with the model list in two or three columns on wide screens and one on narrow screens.
-- Folds with a clear summary line that looks clickable.
-- Light and dark colours with `prefers-color-scheme`.
+- A content column about 840px wide, centred. System font stack (`-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`), line height about 1.5.
+- A top row outside the card: on the left the mark, followed by the site name `SITE_NAME` in bold, in the h2 size; on the right `SITE_LINE` as a muted line in the small size. No dark header bar. The sizes are those of "Font sizes" below.
+- The mark: four upright bars side by side, in this order cyan `#00A3D9`, magenta `#D6247F`, yellow `#F2C200`, and the text colour (`#14181C` in light mode, `#E8EDF1` in dark mode). Drawn with CSS only (for example one element with a `linear-gradient` of four hard stops), no image. The two-stripe mark is gone.
+- The content sits in one large card styled like a macOS window: card body, a thin border in the lines colour, corner radius about 12px, a shadow in the lines colour or none; a title bar about 38px high in the title-bar colour with three small circles in the lines colour on the left and the window title in grey text of the small size next to them; body padding about 28px. The window title is `SITE_NAME` on the Home_Page, the `model_name` on a Model_Page, and `BUILD_HEADING` on the Build_Page.
+- Type inside the card: the sizes of "Font sizes" below; headings bold in the text colour; lists with generous spacing. Links use the accent colour and are underlined.
+- The download button: large (at least 48px high), accent background with the text-on-accent colour, bold text in the body size, full width on narrow screens, and a visible focus outline. It is the only button of the site. The tested line, the macOS support line and the file line under the button are small and quiet.
+- The build link (`build-link`): a plain text link in the accent colour, underlined, with no background, no border and no minimum height, in the body size.
+- The Build_Block: a plain card in the normal card style (`card`), like the FOR_YOU and NOT_DONE boxes, with its own heading, text and the build link. No soft accent background and no button.
+- The FOR_YOU and NOT_DONE boxes: the page background with a border in the lines colour.
+- Brand Folds: each summary is a clear, clickable line; the model list inside in two or three columns on wide screens and one on narrow screens.
+- Folds with a clear, clickable summary line.
+- The development line uses the text colour with a border in the text colour; no warning colour of its own.
+
+Colours. These are the only colours in the stylesheet besides the mark colours `#00A3D9`, `#D6247F` and `#F2C200`. Each is written as six-digit hex; the stylesheet has no `rgb(`, `rgba(`, `hsl(` or `hsla(` and no named colour. The keywords `inherit`, `currentColor` and `transparent` are allowed, because they add no colour. Text contrast must be at least 4.5:1 for text on its background, in both modes.
+
+| Use | Light | Dark (`prefers-color-scheme: dark`) |
+|---|---|---|
+| page background | `#F3F5F7` | `#0F1418` |
+| cards and window | `#FFFFFF` | `#171D22` |
+| text (and the fourth bar of the mark) | `#14181C` | `#E8EDF1` |
+| quiet text | `#5B6670` | `#9AA6B0` |
+| lines | `#D5DBE0` | `#2B343C` |
+| accent (button, links) | `#0B6FA4` | `#4DB3E6` |
+| text on the accent | `#FFFFFF` | `#06202E` |
+| window title bar | `#E7EBEF` | `#1E252B` |
+
+The soft accent background (`#E1F0F8`, `#13303F`) is gone with the soft-accent card; nothing else used it, so the stylesheet no longer holds it.
+
+Test idea: the set of hex colour values in `STYLESHEET`, compared without regard to case, is exactly the set of this table plus the three mark colours, and the stylesheet holds none of `rgb(`, `rgba(`, `hsl(`, `hsla(`.
+- Visible focus outlines on links, summaries and the input.
 - `[hidden] { display: none !important; }`, so no rule shows a hidden element.
-- No images and no external resources.
+- Narrow screens: the card goes edge to edge with smaller padding.
+- No images loaded from outside and no external resources. An `<img>` is allowed only under Requirement 4.11; none is added now (see "Images").
+
+Font sizes. This rule belongs to the look and has no requirement of its own. The stylesheet uses exactly four font sizes, all in `px`:
+
+| Use | Size |
+|---|---|
+| `h1`, on every page | 26px |
+| `h2`, on every page, and the site name in the top row | 21px |
+| body: all running text, lists, install steps, cards, Fold summaries and Fold content, brand Folds and model lists, the search field, the download button, the build links, and `h3` (bold) | 17px |
+| small, for quiet lines only: the tested line, the macOS support line, the file line under the download button, the text of the sources block, `SITE_LINE` in the top row, the window title, and the meta lines inside a Fold (the size and SHA-256 lines, the installed paths, `SOURCE_NOTE`) | 15px |
+
+Each heading level has one size, used the same way on every page and in every block. No rule such as `.sources h2` changes a heading's size, so `SOURCES_HEADING` is a normal `h2` above the small text of the sources block. Every text not named as small is body size, for example the search hint, the breadcrumb `nav`, the familiar items with their sources, `FAMILIAR_NOTE`, the Vendor_Notes and the development line. Monospace text (`code`, `.path`) takes the size of its line. The sizes are the same on narrow screens. `font: inherit` on the input adds no size and is allowed. No `em`, `rem`, `%` or keyword sizes.
+
+Test idea: the set of `font-size` values in `STYLESHEET` is exactly `26px`, `21px`, `17px` and `15px`, and the stylesheet has no `font:` shorthand other than `font: inherit`.
 
 Whether the site looks finished is judged by the human in the local view (tasks 10.4 and 12.2), not by a test.
+
+#### Images
+
+No page holds an `<img>` now. The image rule (Requirement 4.11) is written so screenshots can be added later without weakening the policy: an `<img>` is allowed only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, no `..` segment) that names a file the site contains, and only with a non-empty `alt`. The CSP gains `img-src 'self'` (Requirement 4.8) so a site image loads and nothing else does.
+
+Planned room: the human takes screenshots of the "Open Anyway" and "Add Printer" windows during the real check (task 13). Where the image files live in the site, and how an install step names its image, is decided in task 13, together with a change to `structure.md` that the human approves. No image file and no naming scheme is fixed here.
+
+#### Site icon
+
+The browser tab icon is the same four-bar mark, as two files of the site itself, in `icon.py` (Requirement 2.14). Both are 64 by 64 units with a transparent background. The bars are 12 wide and 56 high, at x = 2, 18, 34 and 50, y = 4, square corners, in the order cyan `#00A3D9`, magenta `#D6247F`, yellow `#F2C200`, text colour.
+
+`ICON_SVG` is a fixed text, never built from data:
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<style>.k{fill:#14181C}@media (prefers-color-scheme: dark){.k{fill:#E8EDF1}}</style>
+<rect x="2" y="4" width="12" height="56" fill="#00A3D9"/>
+<rect x="18" y="4" width="12" height="56" fill="#D6247F"/>
+<rect x="34" y="4" width="12" height="56" fill="#F2C200"/>
+<rect class="k" x="50" y="4" width="12" height="56"/>
+</svg>
+```
+
+The `xmlns` value `http://www.w3.org/2000/svg` is the name of the SVG namespace, not a load. `check_assets` allows exactly the attribute `xmlns="http://www.w3.org/2000/svg"`: it removes each occurrence of that exact text and then stops on `http:` or `https:` in the rest. It also stops on `url(`, `@import`, `@font-face`, `<script` and `href` in `icon.svg`, without regard to case (Requirement 4.9).
+
+`icon_png()` returns the PNG: the 8-byte signature, then the chunks `IHDR` (64 by 64, bit depth 8, colour type 6 RGBA, compression 0, filter 0, interlace 0), one `IDAT` and `IEND`, each with its CRC from `zlib.crc32`, packed with `struct`. Each row is filter byte 0 and then 64 RGBA pixels: the bar colours with alpha 255, the fourth bar `#14181C`, every other pixel `00000000`. The rows are compressed with `zlib.compress(data, 9)`. Standard library only; no time, no random value, so the bytes are the same on every run (Requirement 2.9).
+
+Every page links both files (Requirement 4.12). The CSP `img-src 'self'` covers the icon. Whether Safari shows the SVG icon is not known; the human checks in her browser in the local view. `icon.svg` and `icon.png` are in the `files` set of `check_page`, like the other site files.
 
 Each page is a function of its inputs only: no date, no time, no random value, no absolute path of the building Mac.
 
@@ -346,7 +487,15 @@ Each page is a function of its inputs only: no date, no time, no random value, n
 
 A Vendor_Note is checked with `find_banned(sentence)` in step `reports` (Requirement 1.9). Every page is checked with `find_banned(page_text(html))` in step `pages` (Requirement 4.4). "needs no driver" matches no entry (Requirement 4.7).
 
-`checks.check_page(name, html)` also parses the page and stops on an attribute whose name starts with `on` in any case, or an attribute value that starts with `javascript:` in any case after leading whitespace (Requirement 4.3). Scripts: a Model_Page stops on any `script` start tag. The Home_Page stops unless it has exactly one `script` element whose attributes are exactly `src="search.js"` and `defer` (no value), in that order, with no content between the start and end tag. Every page stops unless the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8, with `http-equiv` and `content` exactly as given there and no other attribute. The page code never writes anything else; the check is the safety net that tests rely on.
+`checks.check_page(name, html, files)` also parses the page and stops on an attribute whose name starts with `on` in any case, or an attribute value that starts with `javascript:` in any case after leading whitespace (Requirement 4.3). Scripts: a Model_Page and the Build_Page stop on any `script` start tag. The Home_Page stops unless it has exactly one `script` element whose attributes are exactly `src="search.js"` and `defer` (no value), in that order, with no content between the start and end tag. Every page stops unless the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8, with `http-equiv` and `content` exactly as given there (now including `img-src 'self'`) and no other attribute.
+
+Images (Requirement 4.11): `check_page` stops on an `<img>` whose `alt` is missing or empty, or whose `src` has a scheme (contains `:` before any `/`), starts with `//`, starts with `/`, holds a `..` segment, or names a file not in `files`. `files` is the set of file names the Generator writes into the site (pages, `style.css`, `search.js`, and the Package and Source_Archive copies when local). The page code writes no `<img>` today; the check is the safety net for when screenshots are added (task 13).
+
+`checks.check_assets(stylesheet, script, icon_svg)` stops when `style.css` or `search.js` holds `http:`, `https:`, `url(`, `@import` or `@font-face`, or when `search.js` holds one of the banned API names of "Search script" (`innerHTML`, `outerHTML`, `document.write`, `eval`, `Function(`, `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `import`, `localStorage`, `sessionStorage`, `document.cookie`), or when `icon.svg` breaks the rule of "Site icon". The step `pages` runs `check_assets(STYLESHEET, SEARCH_SCRIPT, ICON_SVG)` once (Requirement 4.9).
+
+Links (Requirement 4.13): `check_page` reads every `<a>` start tag. It stops when an `href` starting with `https://` has no `target` with the value `_blank`, or no `rel` with the value `noopener noreferrer`. It stops when a relative `href` (no scheme, no leading `//`, no leading `/`) has a `target` attribute. The page code writes these attributes through one helper; the check is the safety net that tests rely on.
+
+`check_page` also stops unless the page holds exactly three `<link>` elements: the stylesheet link and the two icon links of Requirement 4.12, with exactly those attributes in that order (Requirement 4.9, 4.12). The page code never writes anything else; the checks are the safety net that tests rely on.
 
 ## Correctness Properties
 
@@ -356,9 +505,9 @@ The prework combined these criteria: 1.7, 1.8, 3.4 and 3.18 use one selection fu
 
 ### Property 1: Escaping round trip
 
-For any model name, "Use" name, excluded-model reason, installed path and Vendor_Note sentence, including `&`, `<`, `>`, `"`, `'` and non-ASCII characters, the text that `html.parser` reads back from the element with the matching class on the generated page equals the input value.
+For any model name, "Use" name, excluded-model reason (of an entry with `printer` `true`), maker-fix reason, installed path and Vendor_Note sentence, including `&`, `<`, `>`, `"`, `'` and non-ASCII characters, the text that `html.parser` reads back from the element with the matching class on the generated page equals the input value.
 
-**Validates: Requirements 4.1, 4.2, 3.1, 3.6**
+**Validates: Requirements 4.1, 4.2, 3.1, 3.6, 3.26**
 
 ### Property 2: Only the fixed search script
 
@@ -410,9 +559,9 @@ For any accepted Release_Base, with any number of trailing `/`, any Release_Tag 
 
 ### Property 10: Data_File checks name the field
 
-For any valid Data_File and any field path from the table in "Data_File", removing that field or giving it a value outside its rule makes the Generator exit 1 with a stop line naming the file and that field path. This includes `driver.commit` not being 40 lowercase hex, `driver.source` or `driver.commit_url` not being an `https://` URL with a host name, and `driver.commit_url` holding `{commit}` or lacking `driver.commit`.
+For any valid Data_File and any field path from the table in "Data_File", removing that field or giving it a value outside its rule makes the Generator exit 1 with a stop line naming the file and that field path. This includes `driver.commit` not being 40 lowercase hex, `driver.source` or `driver.commit_url` not being an `https://` URL with a host name, `driver.commit_url` holding `{commit}` or lacking `driver.commit`, `format` other than 2 (including 1), a `models[i].maker_fix_reason` that is missing, empty or neither text nor `null`, and an `excluded[i].printer` that is missing or not `true` or `false` (for example `0`, `"false"` or `null`).
 
-**Validates: Requirements 1.3, 1.10, 1.13**
+**Validates: Requirements 1.3, 1.10, 1.13, 1.14**
 
 ### Property 11: Reports_File checks name the entry and field
 
@@ -428,7 +577,7 @@ For any free-text report field holding a synthetic example of a kind of Private_
 
 ### Property 13: Policy line and models without the script
 
-For any valid set of Data_Files, every generated page parses with `html.parser`, and the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8. With the `<script>` element removed from the Home_Page, the page still holds one `a.model-name` per served model, with the model name as text and `<slug>.html` as `href`, and none of these items carries `hidden`.
+For any valid set of Data_Files, every generated page parses with `html.parser`, and the first start tag after `<meta charset="utf-8">` is the Content-Security-Policy `<meta>` of Requirement 4.8. With the `<script>` element removed from the Home_Page, the page still holds one `a.model-name` per served model, with the model name as text and `<slug>.html` as `href`, inside the `details.brand` of its manufacturer. Each `details.brand` has no `open` attribute and its summary is `BRAND_SUMMARY` filled with its manufacturer and its number of served models. No brand Fold and no model item carries `hidden`, and the page shows `SEARCH_HINT`.
 
 **Validates: Requirements 4.8, 4.10, 2.6, 2.11**
 
@@ -467,14 +616,19 @@ Stop reasons, by step (`<path>` is the path as given or as built from `--recipes
 | `reports` | `<path>: <list>[<i>] field <field> contains a <kind>` (an before IPv4 address, IPv6 address and email address) |
 | `pages` | `the models "<a>" (<id a>) and "<b>" (<id b>) both have the slug <slug>` |
 | `pages` | `the model "<a>" (<id>) gives an empty slug` |
-| `pages` | `the model "<a>" (<id>) gives the slug index, which is the home page` |
+| `pages` | `the model "<a>" (<id>) gives the slug <slug>, which is reserved` (for `index` and `build-it-yourself`) |
 | `pages` | `the installed path <path> is in the settings folder but does not start with Resurrect-<id>-` |
 | `pages` | `<page> contains the banned phrase "<phrase>"` |
 | `pages` | `<page> contains a script element`, `<page> contains the event attribute <name>`, `<page> contains a javascript: link` |
 | `pages` | `index.html must have exactly one script element, <script src="search.js" defer></script>` |
 | `pages` | `<page> lacks the Content-Security-Policy line after <meta charset>, or it differs` |
+| `pages` | `<page> has an image with no alt text`, `<page> has an image whose src <src> is not a site file` |
+| `pages` | `style.css loads something external: <reason>`, `search.js loads something external: <reason>`, `search.js uses the banned name <name>`, `icon.svg loads something external: <reason>`, `icon.svg uses the banned name <name>` (for `<script` and `href`) |
+| `pages` | `<page> must have exactly the stylesheet link and the two icon links` |
+| `pages` | `<page> has the https:// link <href> without target="_blank"`, `<page> has the https:// link <href> without rel="noopener noreferrer"`, `<page> has the site link <href> with a target` |
+| `output` | `bad or repeated site file name: '<name>'` (a Package or Source_Archive named like a site file; see "Output folder") |
 
-Argument errors (exit 2, from argparse): no Data_File (`the following arguments are required: data-file`, Requirement 1.2), an unknown option, and a bad Release_Base (see "Release links").
+Argument errors (exit 2, from argparse): no Data_File (`the following arguments are required: data-file`, Requirement 1.2), an unknown option, a bad Release_Base and a bad `--repository` (see "Release links"), and `--repository is required with --release-base` when `--release-base` is given without `--repository` (Requirement 9.4).
 
 Lines on standard output while the work goes on:
 
@@ -482,11 +636,12 @@ Lines on standard output while the work goes on:
 - `Left out a print report for <model> on <date>: its SHA-256 <sha> is not the package SHA-256.` (1.7)
 - `Left out a removal report for <id> on <date>: its SHA-256 <sha> is not the package SHA-256.` (1.8)
 
-The success summary (Requirement 6.6), pages in the order `index.html`, then model pages by slug:
+The success summary (Requirement 6.6), pages in the order `index.html`, `build-it-yourself.html`, then model pages by slug:
 
 ```
 Site written to build/site:
   index.html
+  build-it-yourself.html
   brother-dcp-1610w-series.html
   ...
 Download links point to copies in build/site.
@@ -511,11 +666,27 @@ Example tests:
 - A bad `driver.commit`, a `driver.source` or `driver.commit_url` that is not https with a host, a `commit_url` holding `{commit}` or missing `driver.commit`: each stops naming the field (1.10).
 - Each kind of Private_Text in a free-text field stops naming the kind and not the text; "DCP-1610W", "ML-2010" and a plain sentence with a date and a macOS version do not stop (1.11, 1.12).
 - Only the given Data_Files and their Reports_Files are read: a second recipe folder with a broken `reports.json` does not stop the run (1.1).
-- Files written: `index.html`, one page per served model, none for an excluded one, `style.css`, `search.js`, the mark, and the copies when local (2.1, 2.2, 5.2).
-- Home_Page: `HOME_HEADING` and `HOME_PROBLEM` first in `<main>`; the search block with `hidden`, its label and placeholder; `SEARCH_HINT` shown; brand sections in order with models in order, over two drivers and manufacturers that differ only in case; the excluded-model Fold with its count, reasons and no links, and no Fold when nothing is excluded; the sources section (2.6 to 2.8, 2.10, 2.11).
-- Model_Page: the parts in the order of 3.19; the literal sentences of 3.3, 3.5, 3.7, 3.17, 3.18 and 5.6; the step lists equal the constants and each step and sub-step is its own `<li>`; `WHY_BLOCKED` inside step 1; exactly one `a.download`, linked to the Package; `format_size` for 0, 1, 1024, 1025, 1048575, 1048576 and 244904 gives "0 KB", "1 KB", "1 KB", "2 KB", "1024 KB", "1.0 MB" and "240 KB", and no byte count on the page; the status sentence of 3.17 or 3.18 outside the removal Fold; the technical Fold holds the credit, the commit link equal to `driver.commit_url` as written, the Source_Archive link, both files' facts and the path list (3.1 to 3.3, 3.8 to 3.11, 3.16 to 3.22, 5.6).
+- Files written: `index.html`, one page per served model, none for an excluded one, `style.css`, `search.js`, `icon.svg`, `icon.png`, the mark, and the copies when local (2.1, 2.2, 5.2).
+- Home_Page: `HOME_HEADING` and `HOME_PROBLEM` first in `<main>`; the search block with `hidden`, its label and placeholder; `SEARCH_HINT` shown; brand Folds in order, closed, each with `BRAND_SUMMARY` and its count, and models in order inside, over two drivers and manufacturers that differ only in case; then the Build_Block, the familiar section, the excluded-model Fold with its count, reasons and no links, and the sources section last (2.6 to 2.8, 2.10 to 2.13).
+- Excluded-model filter: with excluded entries of both `printer` values over two Data_Files, the Fold lists exactly the entries with `printer` `true`, with their reasons, and `{count}` is their number; with only `printer` `false` entries, and with no excluded entries, the Home_Page has no excluded-model Fold. The model name and reason of every `printer` `false` entry are in the page text of no generated page, read with `checks.page_text`; the test inputs make those values unique, so they cannot appear for another reason (2.7, 2.16).
+- Maker-fix line: a model with a `maker_fix_reason` has one `p.maker-fix-line` inside the technical Fold, after the driver credit and before the commit link, with `MAKER_FIX_LABEL` in `span.maker-fix-label` and the reason read back from `span.maker-fix`; a model with `null` has no `maker-fix-line` anywhere on its page. A model with a Maker_Fix sits in the brand Fold of its corrected `manufacturer` (3.26, 2.6).
+- Data_File format 2: `format` 1 stops naming `format`; a missing or bad `maker_fix_reason` and a missing or non-boolean `excluded[].printer` stop naming the field path, with the reason text of "Error Handling" (1.14).
+- Build links: the Build_Block `section.build-block` holds `HOME_BUILD_HEADING`, `HOME_BUILD_TEXT` and one `a.build-link` to `build-it-yourself.html` with `HOME_BUILD_LINK`, and no `a.download`; each Model_Page has one `a.build-link` to `build-it-yourself.html` with `MODEL_BUILD_LINK`, as the last item of the technical Fold; no other link to `build-it-yourself.html` on any page; `texts` has no `BUILD_LINK`, `KIRO_HEADING`, `KIRO_TEXT`, `KIRO_BUTTON`, `KIRO_BUTTON_MODEL` or `BUILD_KIRO` (2.13, 3.25, 9.5).
+- Kiro once: over the site generated from test inputs whose values do not contain "Kiro", the text `checks.page_text` reads from all pages together contains "Kiro", in any letter case, exactly once, on `build-it-yourself.html`, inside `BUILD_POWER`; no class name in any page and no file name of the site contains "kiro" in any letter case; no constant in `texts.py` other than `BUILD_POWER` contains "kiro" in any letter case (9.6, 9.7).
+- Colours: the set of hex colour values in `STYLESHEET` is exactly the table of "Look" plus the three mark colours, and the stylesheet holds no `rgb(`, `rgba(`, `hsl(`, `hsla(` ("Look").
+- Font sizes: the set of `font-size` values in `STYLESHEET` is exactly `26px`, `21px`, `17px` and `15px`, and the only `font:` shorthand is `font: inherit` ("Look", "Font sizes").
+- Site icon: `icon.svg` equals `ICON_SVG`; `check_assets` passes on it and stops on `https:`, `http://example.invalid/`, the namespace URL outside the exact `xmlns` attribute, `url(`, `@import`, `@font-face`, `<script` and `href` added to it. `icon.png` is a valid PNG: the signature, `IHDR` with 64 by 64, bit depth 8, colour type 6, correct CRCs for every chunk, `IDAT` that `zlib.decompress` reads to 64 rows of 1 + 64 * 4 bytes, `IEND` last; the four bar colours at the bar positions and alpha 0 elsewhere; two calls give the same bytes (2.14, 2.9, 4.9).
+- Head: every page has the stylesheet link and the two icon links of 4.12, and no other `<link>`; `SITE_NAME` is in the top row and in the `<title>` of every page, and is the window title of the Home_Page (4.12, 2.15).
+- Model_Page: the parts in the order of 3.19; the literal sentences of 3.3, 3.5, 3.7, 3.17, 3.18 and 5.6; `p.macos-support` right after the tested line and before the download button; the step lists equal the constants and each step and sub-step is its own `<li>`; `WHY_BLOCKED` inside step 1; exactly one `a.download`, linked to the Package, followed by `DOWNLOAD_LINE` as the only line before the install steps; `format_size` for 0, 1, 1024, 1025, 1048575, 1048576 and 244904 gives "0 KB", "1 KB", "1 KB", "2 KB", "1024 KB", "1.0 MB" and "240 KB", and no byte count on the page; the status sentence of 3.17 or 3.18 outside the removal Fold; the technical Fold holds, in this order, the source link, the credit, the commit link equal to `driver.commit_url` as written, both files' facts, the path list and the build link (3.1 to 3.3, 3.8 to 3.11, 3.16 to 3.22, 3.24, 3.25, 5.6).
 - Every Fixed_Text in `texts.py` equals the literal text in the test, which is copied from the requirements (6.7).
-- `STYLESHEET` and `SEARCH_SCRIPT` hold none of `http:`, `https:`, `url(`, `@import`, `@font-face`; `SEARCH_SCRIPT` starts with `"use strict"`, holds `addEventListener`, and holds none of the names banned in "Search script"; no page has an `<img>` or a `<link>` other than the stylesheet (4.3, 4.9).
+- `check_assets(STYLESHEET, SEARCH_SCRIPT, ICON_SVG)` passes; it stops on each of `http:`, `https:`, `url(`, `@import`, `@font-face` in the stylesheet or the script, and on each banned API name in the script, with the reason texts of "Error Handling". `SEARCH_SCRIPT` starts with `"use strict"` and holds `addEventListener`. No generated page has a `<link>` other than the stylesheet and the two icon links (4.3, 4.9, 4.12).
+- The image rule of `check_page` (4.11): a relative site file with non-empty `alt` passes; a `src` with a scheme, a leading `//`, a leading `/`, a `..` segment, a `src` naming a file not in the site, and a missing or empty `alt` each stop with the reason of "Error Handling". The CSP line of every page holds `img-src 'self'` (4.8).
+- Build_Page: `build-it-yourself.html` is written and listed in the summary; it holds `BUILD_HEADING`, `BUILD_INTRO`, the `h2` `BUILD_FOR_HEADING` with a `<ul>` of `BUILD_CASE_OWN` and `BUILD_CASE_NEW`, the `h2` `BUILD_HOW_HEADING` with an `<ol>` of two steps, and `BUILD_POWER`, in the order of "Build_Page", and has no script; with `--repository` the first step is `BUILD_STEP_REPO` with a link to the Repository_URL whose text is the Repository_URL, without it the first step is `BUILD_NO_REPO`; the second step is `BUILD_STEP_README`; `texts` has no `BUILD_OWN_MAC`, `BUILD_README`, `BUILD_ASSISTANT` or `BUILD_NOT_PUBLISHED` (9.1, 9.2). The Home_Page and each Model_Page link to it only through the build links (9.5). The slug `build-it-yourself` is reserved: a model with that slug stops (2.5).
+- `--repository`: a good https value (no query, no fragment) is accepted; a bad value exits 2 with the argparse message; `--release-base` without `--repository` exits 2 with `--repository is required with --release-base`, nothing read or written (9.3, 9.4).
+- The familiar section: `FAMILIAR_HEADING`, one item per `FAMILIAR_ITEMS` entry with its text, and a link to the URL for items that have one (and plain text for the item with `url` `None`), then `FAMILIAR_NOTE`; every `FAMILIAR_ITEMS` URL passes `is_https`; the section is after the Build_Block and before the excluded-model Fold (2.12).
+- The tested line: outside the FOR_YOU_HEADING box, with class `tested`, `TESTED_LABEL` in its own element, then `PRINTED` or `NOT_REPORTED`; the Vendor_Notes follow, also outside the box (3.23, 3.6). No footer holds a driver credit; the Home_Page shows each driver's credit once in the `sources` block (2.8, 3.11).
+- The source link as the first item of the technical Fold: class `source-link`, `SOURCE_LINK` with the Source_Archive size from `format_size`, the same href as the Source_Archive; it is the only link to the Source_Archive on the page, and no `a.source-link` is outside the Fold (3.24, 3.8).
+- External links: on a site generated with local copies and on one generated with a Release_Base and `--repository`, every `<a>` whose `href` starts with `https://` has `target="_blank"` and `rel="noopener noreferrer"`, and every `<a>` with a relative `href` has neither; `check_page` stops with the exact reasons of "Error Handling" on an `https://` link without `target`, one without `rel`, and a site link with `target` (4.13, 6.7).
 - The banned-phrase test over every generated page (4.5); a page and a Vendor_Note with "needs no driver" do not stop (4.7); `lang="en"` on every page (4.6).
 - Default `--out` is `build/site`, checked with the working folder set to a temporary folder (5.1).
 - With a Release_Base: no copies written, links `<Release_Base>/<Release_Tag>/<file name>` as in Property 9; `socket.socket` patched to fail, to show nothing connects (5.3).
@@ -567,7 +738,7 @@ All checks run before the first command that changes anything on GitHub (8.4). T
 1. The human says to publish (8.1).
 2. Per driver, with a Print_Report: the agent shows `package.sha256` and the SHA-256 of the latest Print_Report (8.5). If they differ, publishing of that driver stops before any command for it (8.6). With no Print_Report, the human must name the driver to publish without a print, for example splix when the human has no Samsung printer (8.7); those Model_Pages carry the sentence of Requirement 3.5.
 3. The agent checks the working tree is clean and every Reports_File is committed. If not, publishing stops and names the files (8.8).
-4. The agent runs the Generator with the final `--release-base` into a new empty folder (8.9). This one run applies the checks of Requirements 1, 4 and 5: the development-build check, the real SHA-256 of the Package and the Source_Archive, the Banned_Phrases and the Private_Text. If it exits non-zero, publishing stops and shows the Generator output. This folder is the one that is published; the Generator is not run again (8.11).
+4. The agent runs the Generator with the final `--release-base` and `--repository https://github.com/miraia-studio/macos-print-again` into a new empty folder (8.9). This one run applies the checks of Requirements 1, 4 and 5: the development-build check, the real SHA-256 of the Package and the Source_Archive, the Banned_Phrases and the Private_Text. If it exits non-zero, publishing stops and shows the Generator output. This folder is the one that is published; the Generator is not run again (8.11).
 5. The agent runs `gh release view <Release_Tag>` for each Release_Tag, read only, to learn whether the Release exists and which files it holds (8.10).
 
 6. Commit emails (8.22): the human names her GitHub noreply address and the agent shows it. The agent runs `git log --all --format='%H %ae %ce'` and `git config user.email`. `--all` covers every local branch and tag, including a local `gh-pages`. `git config user.email` must be the same address because the gh-pages commit of step 9 is made after this check. If any author or committer email or the configured email differs, publishing stops; the agent shows each such commit hash with both emails, or the configured email, and rewrites no commit.
@@ -581,7 +752,7 @@ All checks run before the first command that changes anything on GitHub (8.4). T
    - A Release with the tag that holds a file with a different SHA-256, or a file other than the two: publishing stops before any change and names the file that differs (8.14).
    - A Release with the tag that lacks one file: the agent uploads only the missing file with `gh release upload`, after a yes (8.15).
    - The agent never uses `--clobber` and never `gh release delete`; it replaces or deletes no published file (8.16).
-9. gh-pages (8.17): the agent replaces the whole content of the `gh-pages` branch with the folder of check 4 in one new commit, through `git worktree`, and pushes without force, so pages no longer generated are removed. The first time, the Pages source is set with `gh api` to branch `gh-pages`, folder `/`. The exact commands depend on the repository name, which the agent shows when they are due.
+9. gh-pages (8.17): the agent replaces the whole content of the `gh-pages` branch with the folder of check 4 in one new commit, through `git worktree`, and pushes without force, so pages no longer generated are removed. The first time, the Pages source is set with `gh api` to branch `gh-pages`, folder `/`. The repository is `miraia-studio/macos-print-again`; the agent shows the exact commands when they are due.
 10. After all commands run (8.20): the agent downloads the Package and the Source_Archive from each Release with `curl -L -o <temporary folder>/<file> <url>`, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes or deletes nothing on GitHub until the human says what to do (8.21).
 
 If any publishing command fails, the agent runs no later command, shows the error output, and says which steps were done and which were not (8.18). When publishing is run again, it starts from check 1; a second run creates no second Release for a tag and changes no published file (8.19).

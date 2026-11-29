@@ -22,7 +22,7 @@ from resurrect.builder.errors import Stop
 from resurrect.site.checks import is_https
 
 STEP = "data file"
-FORMAT = 1
+FORMAT = 2
 
 _ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -65,6 +65,10 @@ def _text(value: Any) -> bool:
 
 def _text_or_null(value: Any) -> bool:
     return value is None or isinstance(value, str)
+
+
+def _nonempty_or_null(value: Any) -> bool:
+    return value is None or _text(value)
 
 
 def _bool(value: Any) -> bool:
@@ -182,9 +186,11 @@ def _check_lists(data: dict) -> None:
         _check(entry, "product", name, _text_or_null)
         _check(entry, "device_id", name, _text_or_null)
         _check(entry, "hand_written", name, _bool)
+        _check(entry, "maker_fix_reason", name, _nonempty_or_null)
     for name, entry in _entries(data, "excluded"):
         for key in ("model_name", "source_file", "reason"):
             _check(entry, key, name, _text)
+        _check(entry, "printer", name, _bool)
 
 
 def check_fields(data: Any) -> None:

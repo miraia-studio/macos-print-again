@@ -66,7 +66,7 @@ class DataFileStops(unittest.TestCase):
 
     def test_bad_json(self):
         with SiteInputs() as inputs:
-            inputs.data_file.write_bytes(b'{\n  "format": 1,\n  oops\n}\n')
+            inputs.data_file.write_bytes(b'{\n  "format": 2,\n  oops\n}\n')
             self.assertStop(
                 f"{inputs.data_file} is not valid JSON: Expecting property "
                 "name enclosed in double quotes at line 3",
@@ -230,9 +230,11 @@ def _valid_data(draw) -> dict:
         "product": st.one_of(st.none(), st.text(max_size=20)),
         "device_id": st.one_of(st.none(), st.text(max_size=20)),
         "hand_written": st.booleans(),
+        "maker_fix_reason": st.one_of(st.none(), _texts),
     }), min_size=1, max_size=4))
     data["excluded"] = draw(st.lists(st.fixed_dictionaries({
         "model_name": _texts, "source_file": _texts, "reason": _texts,
+        "printer": st.booleans(),
     }), min_size=1, max_size=3))
     data["built_with"] = {"macos": draw(_texts), "builder": draw(_texts)}
     return data
@@ -248,6 +250,7 @@ _BAD_FILE = ["", "a/b", "/abs", ".hidden", 1, None]
 _BAD_SHA = ["", "0" * 63, "0" * 65, "A" * 64, "g" * 64, 1, None]
 _BAD_SIZE = [-1, 1.5, "1", True, None]
 _BAD_TEXT_OR_NULL = [0, True, [], {}]
+_BAD_REASON_OR_NULL = ["", 0, True, [], {}]
 
 
 def _bad_commit_url(data: dict) -> list:
@@ -262,7 +265,7 @@ def _bad_commit_url(data: dict) -> list:
 
 # (field path, bad values). "[i]" is replaced by a drawn position.
 _CASES = [
-    ("format", [2, 0, "1", 1.0, True, None]),
+    ("format", [1, 0, 3, "2", 2.0, True, None]),
     ("development_build", _BAD_BOOL),
     ("driver", _BAD_OBJECT),
     ("driver.id", ["", "A", "a_b", "-a", "a-", "a--b", "a/b", "a b", 1, None]),
@@ -302,11 +305,13 @@ _CASES = [
     ("models[i].product", _BAD_TEXT_OR_NULL),
     ("models[i].device_id", _BAD_TEXT_OR_NULL),
     ("models[i].hand_written", _BAD_BOOL),
+    ("models[i].maker_fix_reason", _BAD_REASON_OR_NULL),
     ("excluded", _BAD_LIST),
     ("excluded[i]", _BAD_OBJECT),
     ("excluded[i].model_name", _BAD_TEXT),
     ("excluded[i].source_file", _BAD_TEXT),
     ("excluded[i].reason", _BAD_TEXT),
+    ("excluded[i].printer", _BAD_BOOL + ["false"]),
     ("built_with", _BAD_OBJECT),
     ("built_with.macos", _BAD_TEXT),
     ("built_with.builder", _BAD_TEXT),

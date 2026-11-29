@@ -25,6 +25,7 @@ FIELDS = (
     "package_version", "licence", "filter", "build", "ppds",
     "exclude_rules", "hand_written",
 )
+OPTIONAL_FIELDS = ("maker_fixes",)
 LICENCE_FIELDS = ("spdx", "file")
 FILTER_FIELDS = ("built", "install_base")
 PPDS_FIELDS = {
@@ -32,10 +33,14 @@ PPDS_FIELDS = {
     "files": ("kind", "glob", "exclude_names"),
 }
 RULE_FIELDS = {
-    "filter_not": ("kind", "program", "reason"),
-    "cups_compression_in": ("kind", "values", "reason"),
-    "model_name_in": ("kind", "names", "reason"),
+    "filter_not": ("kind", "program", "printer", "reason"),
+    "cups_compression_in": ("kind", "values", "printer", "reason"),
+    "model_name_in": ("kind", "names", "printer", "reason"),
 }
+MAKER_FIX_FIELDS = ("source_file", "manufacturer", "model_name", "reason")
+# *ModelName of a Maker_Fix is also written as *ShortNickName, whose PPD
+# limit is 31 characters.
+SHORT_NICKNAME_MAX = 31
 
 _ID = re.compile(r"[a-z0-9-]+")
 _COMMIT = re.compile(r"[0-9a-f]{40}")
@@ -69,6 +74,17 @@ class ExcludeRule:
     program: Optional[str] = None
     values: List[int] = field(default_factory=list)
     names: List[str] = field(default_factory=list)
+    # True when the left-out entry is a real printer. Required in a
+    # recipe.json; the default is only for Recipes built directly in code.
+    printer: bool = True
+
+
+@dataclass
+class MakerFix:
+    source_file: str  # file name of a Generated_File
+    manufacturer: str
+    model_name: str  # starts with manufacturer and a space, at most 31 characters
+    reason: str
 
 
 @dataclass
@@ -92,6 +108,7 @@ class Recipe:
     ppds: PpdSource
     exclude_rules: List[ExcludeRule] = field(default_factory=list)
     hand_written: List[HandWritten] = field(default_factory=list)
+    maker_fixes: List[MakerFix] = field(default_factory=list)
     folder: Optional[Path] = None
     format: int = FORMAT
 
@@ -152,13 +169,14 @@ class _Checker:
 
     # Shapes
 
-    def fields(self, value: Any, name: Optional[str], allowed: Sequence[str]) -> None:
+    def fields(self, value: Any, name: Optional[str], allowed: Sequence[str],
+               optional: Sequence[str] = ()) -> None:
         if not isinstance(value, dict):
             if name is None:
                 raise Stop(STEP, f"{self.path}: the top level must be a JSON object")
             raise self.fail(name, "must be a JSON object")
         prefix = "" if name is None else name + "."
-        unknown = sorted(k for k in value if k not in allowed)
+        unknown = sorted(k for k in value if k not in allowed and k not in optional)
         if unknown:
             raise self.fail(prefix + unknown[0], "is not a known field")
         for key in allowed:
@@ -204,7 +222,7 @@ class _Checker:
     # The Recipe
 
     def recipe(self, raw: Any) -> Recipe:
-        self.fields(raw, None, FIELDS)
+        self.fields(raw, None, FIELDS, OPTIONAL_FIELDS)
 
         fmt = raw["format"]
         if isinstance(fmt, bool) or not isinstance(fmt, int) or fmt != FORMAT:
@@ -272,6 +290,7 @@ class _Checker:
             ppds=self.ppds(raw["ppds"]),
             exclude_rules=self.rules(raw["exclude_rules"]),
             hand_written=self.hand_written(raw["hand_written"]),
+            maker_fixes=self.maker_fixes(raw.get("maker_fixes", [])),
             folder=self.folder,
         )
 
@@ -328,10 +347,14 @@ class _Checker:
                     "must be filter_not, cups_compression_in or model_name_in",
                 )
             self.fields(rule, name, RULE_FIELDS[kind])
+            printer = rule["printer"]
+            if not isinstance(printer, bool):
+                raise self.fail(name + ".printer", "must be true or false")
             reason = self.text(rule["reason"], name + ".reason")
             if kind == "filter_not":
                 program = self.file_name(rule["program"], name + ".program")
-                result.append(ExcludeRule(kind=kind, reason=reason, program=program))
+                result.append(ExcludeRule(kind=kind, reason=reason, program=program,
+                                          printer=printer))
                 continue
             if kind == "model_name_in":
                 names = self.items(rule["names"], name + ".names")
@@ -339,14 +362,53 @@ class _Checker:
                     not isinstance(n, str) or not n.strip() for n in names
                 ):
                     raise self.fail(name + ".names", "must be a non-empty list of model names")
-                result.append(ExcludeRule(kind=kind, reason=reason, names=list(names)))
+                result.append(ExcludeRule(kind=kind, reason=reason, names=list(names),
+                                          printer=printer))
                 continue
             values = self.items(rule["values"], name + ".values")
             if not values or any(
                 isinstance(v, bool) or not isinstance(v, int) for v in values
             ):
                 raise self.fail(name + ".values", "must be a non-empty list of whole numbers")
-            result.append(ExcludeRule(kind=kind, reason=reason, values=list(values)))
+            result.append(ExcludeRule(kind=kind, reason=reason, values=list(values),
+                                      printer=printer))
+        return result
+
+    def ppd_string(self, value: Any, name: str) -> str:
+        # Written into a quoted PPD string, so printable ASCII without '"'.
+        value = self.text(value, name)
+        if any(not (" " <= c <= "~") or c == '"' for c in value):
+            raise self.fail(name, "must be printable ASCII without '\"'")
+        return value
+
+    def maker_fixes(self, value: Any) -> List[MakerFix]:
+        result: List[MakerFix] = []
+        for i, item in enumerate(self.items(value, "maker_fixes"), start=1):
+            name = f"maker_fixes[{i}]"
+            self.fields(item, name, MAKER_FIX_FIELDS)
+            source_file = self.file_name(item["source_file"], name + ".source_file")
+            manufacturer = self.ppd_string(item["manufacturer"], name + ".manufacturer")
+            model_name = self.ppd_string(item["model_name"], name + ".model_name")
+            if not model_name.startswith(manufacturer + " "):
+                raise self.fail(
+                    name + ".model_name",
+                    f'must start with the manufacturer "{manufacturer}" and a space',
+                )
+            if len(model_name) > SHORT_NICKNAME_MAX:
+                raise self.fail(
+                    name + ".model_name",
+                    f"must be at most {SHORT_NICKNAME_MAX} characters "
+                    "(the PPD limit for ShortNickName)",
+                )
+            reason = self.text(item["reason"], name + ".reason")
+            for j, earlier in enumerate(result, start=1):
+                if earlier.source_file == source_file:
+                    raise self.fail(
+                        name + ".source_file",
+                        f"names {source_file}, like maker_fixes[{j}]",
+                    )
+            result.append(MakerFix(source_file=source_file, manufacturer=manufacturer,
+                                   model_name=model_name, reason=reason))
         return result
 
     def hand_written(self, value: Any) -> List[HandWritten]:
@@ -399,9 +461,17 @@ def check_text(recipe: Recipe) -> str:
     if recipe.exclude_rules:
         lines.append("  Exclude rules:")
         for rule in recipe.exclude_rules:
-            lines.append(f"    - {rule.kind} {_rule_subject(rule)}: {rule.reason}")
+            flag = "printer" if rule.printer else "not a printer"
+            lines.append(f"    - {rule.kind} {_rule_subject(rule)} ({flag}): {rule.reason}")
     else:
         lines.append("  Exclude rules: none")
+    if recipe.maker_fixes:
+        lines.append("  Maker fixes:")
+        for fix in recipe.maker_fixes:
+            lines.append(f"    - {fix.source_file}: {fix.manufacturer}, "
+                         f"{fix.model_name}: {fix.reason}")
+    else:
+        lines.append("  Maker fixes: none")
     if recipe.hand_written:
         names = ", ".join(item.path for item in recipe.hand_written)
     else:

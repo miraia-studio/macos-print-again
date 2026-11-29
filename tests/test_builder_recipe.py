@@ -319,9 +319,12 @@ class PpdsFieldTest(_TempCase):
 
 class ExcludeRulesFieldTest(_TempCase):
     def test_rules(self):
-        good = {"kind": "filter_not", "program": "synthetic-filter", "reason": "synthetic"}
-        comp = {"kind": "cups_compression_in", "values": [19], "reason": "synthetic"}
-        model = {"kind": "model_name_in", "names": ["Synthetic One"], "reason": "synthetic"}
+        good = {"kind": "filter_not", "program": "synthetic-filter", "printer": True,
+                "reason": "synthetic"}
+        comp = {"kind": "cups_compression_in", "values": [19], "printer": True,
+                "reason": "synthetic"}
+        model = {"kind": "model_name_in", "names": ["Synthetic One"], "printer": False,
+                 "reason": "synthetic"}
         values_problem = "must be a non-empty list of whole numbers"
         names_problem = "must be a non-empty list of model names"
         self.check_cases([
@@ -330,7 +333,8 @@ class ExcludeRulesFieldTest(_TempCase):
              "must be a JSON object"),
             ("bad kind", setter("exclude_rules", [{"kind": "model"}]), "exclude_rules[1].kind",
              "must be filter_not, cups_compression_in or model_name_in"),
-            ("missing reason", setter("exclude_rules", [{"kind": "filter_not", "program": "p"}]),
+            ("missing reason", setter("exclude_rules", [{"kind": "filter_not", "program": "p",
+                                                         "printer": True}]),
              "exclude_rules[1].reason", "is missing"),
             ("empty reason", setter("exclude_rules", [dict(good, reason=" ")]),
              "exclude_rules[1].reason", "must not be empty"),
@@ -366,16 +370,134 @@ class ExcludeRulesFieldTest(_TempCase):
         raw = synthetic_raw()
         raw["exclude_rules"] = [{"kind": "model_name_in",
                                  "names": ["Synthetic One", "Synthetic Two"],
+                                 "printer": False,
                                  "reason": "synthetic: not a printer"}]
         loaded = recipe.load(write_folder(self.root, raw))
         rule = loaded.exclude_rules[0]
-        self.assertEqual((rule.kind, rule.names, rule.reason),
-                         ("model_name_in", ["Synthetic One", "Synthetic Two"],
+        self.assertEqual((rule.kind, rule.names, rule.printer, rule.reason),
+                         ("model_name_in", ["Synthetic One", "Synthetic Two"], False,
                           "synthetic: not a printer"))
         self.assertIn(
             "  Exclude rules:\n"
-            "    - model_name_in Synthetic One, Synthetic Two: synthetic: not a printer\n",
+            "    - model_name_in Synthetic One, Synthetic Two (not a printer): "
+            "synthetic: not a printer\n",
             recipe.check_text(loaded))
+
+
+    def test_printer_flag(self):
+        # Requirement 1.10: every Exclude_Rule needs printer, true or false.
+        model = {"kind": "model_name_in", "names": ["Synthetic One"], "reason": "synthetic"}
+        problem = "must be true or false"
+        self.check_cases([
+            ("printer missing", setter("exclude_rules", [model]),
+             "exclude_rules[1].printer", "is missing"),
+            ("printer missing in second", setter("exclude_rules", [
+                dict(model, printer=True), dict(model)]),
+             "exclude_rules[2].printer", "is missing"),
+            ("printer text", setter("exclude_rules", [dict(model, printer="false")]),
+             "exclude_rules[1].printer", problem),
+            ("printer number", setter("exclude_rules", [dict(model, printer=0)]),
+             "exclude_rules[1].printer", problem),
+            ("printer null", setter("exclude_rules", [dict(model, printer=None)]),
+             "exclude_rules[1].printer", problem),
+        ])
+
+    def test_printer_flag_loaded(self):
+        raw = synthetic_raw()
+        raw["exclude_rules"] = [
+            {"kind": "filter_not", "program": "p", "printer": True, "reason": "synthetic"},
+            {"kind": "cups_compression_in", "values": [19], "printer": False,
+             "reason": "synthetic"},
+        ]
+        loaded = recipe.load(write_folder(self.root, raw))
+        self.assertEqual([r.printer for r in loaded.exclude_rules], [True, False])
+
+
+def maker_fix(**changes) -> dict:
+    fix = {"source_file": "synthetic-one.ppd", "manufacturer": "Synthetic Maker",
+           "model_name": "Synthetic Maker One", "reason": "synthetic: wrong maker"}
+    fix.update(changes)
+    return fix
+
+
+class MakerFixFieldTest(_TempCase):
+    """Requirement 1.11 and the Maker_Fix rules of design.md."""
+
+    def test_optional_and_empty(self):
+        raw = synthetic_raw()
+        self.assertEqual(recipe.load(write_folder(self.root, raw)).maker_fixes, [])
+        raw["maker_fixes"] = []
+        self.assertEqual(recipe.load(write_folder(self.root, raw)).maker_fixes, [])
+
+    def test_loaded(self):
+        raw = synthetic_raw()
+        raw["maker_fixes"] = [maker_fix(), maker_fix(source_file="synthetic-two.ppd",
+                                                     manufacturer="Other",
+                                                     model_name="Other Two")]
+        fixes = recipe.load(write_folder(self.root, raw)).maker_fixes
+        self.assertEqual(
+            [(f.source_file, f.manufacturer, f.model_name, f.reason) for f in fixes],
+            [("synthetic-one.ppd", "Synthetic Maker", "Synthetic Maker One",
+              "synthetic: wrong maker"),
+             ("synthetic-two.ppd", "Other", "Other Two", "synthetic: wrong maker")])
+
+    def test_stops(self):
+        ascii_problem = "must be printable ASCII without '\"'"
+        no_reason = maker_fix()
+        del no_reason["reason"]
+        self.check_cases([
+            ("not list", setter("maker_fixes", {}), "maker_fixes", "must be a list"),
+            ("not object", setter("maker_fixes", [maker_fix(), "x"]), "maker_fixes[2]",
+             "must be a JSON object"),
+            ("missing field", setter("maker_fixes", [no_reason]),
+             "maker_fixes[1].reason", "is missing"),
+            ("unknown field", setter("maker_fixes", [maker_fix(product="(One)")]),
+             "maker_fixes[1].product", "is not a known field"),
+            ("source_file folder", setter("maker_fixes", [maker_fix(source_file="d/a.ppd")]),
+             "maker_fixes[1].source_file", "must be a file name without folders: d/a.ppd"),
+            ("source_file empty", setter("maker_fixes", [maker_fix(source_file="")]),
+             "maker_fixes[1].source_file", "must not be empty"),
+            ("manufacturer quote", setter("maker_fixes", [maker_fix(
+                manufacturer='Syn"thetic', model_name='Syn"thetic One')]),
+             "maker_fixes[1].manufacturer", ascii_problem),
+            ("model_name not ASCII", setter("maker_fixes", [maker_fix(
+                model_name="Synthetic Maker \u00e9")]),
+             "maker_fixes[1].model_name", ascii_problem),
+            ("model_name tab", setter("maker_fixes", [maker_fix(
+                model_name="Synthetic Maker\tOne")]),
+             "maker_fixes[1].model_name", ascii_problem),
+            ("model_name not text", setter("maker_fixes", [maker_fix(model_name=1)]),
+             "maker_fixes[1].model_name", "must be text"),
+            ("no manufacturer prefix", setter("maker_fixes", [maker_fix(
+                model_name="Other One")]),
+             "maker_fixes[1].model_name",
+             'must start with the manufacturer "Synthetic Maker" and a space'),
+            ("prefix without space", setter("maker_fixes", [maker_fix(
+                model_name="Synthetic MakerOne")]),
+             "maker_fixes[1].model_name",
+             'must start with the manufacturer "Synthetic Maker" and a space'),
+            ("only manufacturer", setter("maker_fixes", [maker_fix(
+                model_name="Synthetic Maker")]),
+             "maker_fixes[1].model_name",
+             'must start with the manufacturer "Synthetic Maker" and a space'),
+            ("32 characters", setter("maker_fixes", [maker_fix(
+                model_name="Synthetic Maker " + "x" * 16)]),
+             "maker_fixes[1].model_name",
+             "must be at most 31 characters (the PPD limit for ShortNickName)"),
+            ("reason empty", setter("maker_fixes", [maker_fix(reason=" ")]),
+             "maker_fixes[1].reason", "must not be empty"),
+            ("duplicate source file", setter("maker_fixes", [
+                maker_fix(), maker_fix(source_file="b.ppd"), maker_fix()]),
+             "maker_fixes[3].source_file", "names synthetic-one.ppd, like maker_fixes[1]"),
+        ])
+
+    def test_31_characters_accepted(self):
+        name = "Synthetic Maker " + "x" * 15
+        self.assertEqual(len(name), 31)
+        raw = synthetic_raw()
+        raw["maker_fixes"] = [maker_fix(model_name=name)]
+        loaded = recipe.load(write_folder(self.root, raw))
+        self.assertEqual(loaded.maker_fixes[0].model_name, name)
 
 
 class HandWrittenFieldTest(_TempCase):
@@ -438,9 +560,9 @@ class CheckTextTest(_TempCase):
         raw["ppds"] = {"kind": "files", "glob": "ppd/*.ppd",
                        "exclude_names": ["Synthetic-Fax.ppd", "Synthetic-Generic.ppd"]}
         raw["exclude_rules"] = [
-            {"kind": "filter_not", "program": "synthetic-filter",
+            {"kind": "filter_not", "program": "synthetic-filter", "printer": False,
              "reason": "synthetic: another filter is not built"},
-            {"kind": "cups_compression_in", "values": [19, 20],
+            {"kind": "cups_compression_in", "values": [19, 20], "printer": True,
              "reason": "synthetic: needs a library that is not built"},
         ]
         raw["build"] = [
@@ -463,11 +585,42 @@ class CheckTextTest(_TempCase):
             "  Settings files: ppd/*.ppd in the source, without Synthetic-Fax.ppd, "
             "Synthetic-Generic.ppd\n"
             "  Exclude rules:\n"
-            "    - filter_not synthetic-filter: synthetic: another filter is not built\n"
-            "    - cups_compression_in 19, 20: synthetic: needs a library that is not built\n"
+            "    - filter_not synthetic-filter (not a printer): "
+            "synthetic: another filter is not built\n"
+            "    - cups_compression_in 19, 20 (printer): "
+            "synthetic: needs a library that is not built\n"
+            "  Maker fixes: none\n"
             "  Hand-written settings files: ppd/Synthetic-One.ppd, ppd/Synthetic-Two.ppd\n"
         )
         self.assertEqual(recipe.check_text(recipe.load(folder)), expected)
+
+    def test_ppdc_kind_with_maker_fixes_and_both_printer_values(self):
+        raw = synthetic_raw()
+        raw["exclude_rules"] = [
+            {"kind": "model_name_in", "names": ["Synthetic Test", "Synthetic Test Duplex"],
+             "printer": False, "reason": "synthetic: not a printer"},
+            {"kind": "model_name_in", "names": ["Synthetic Three"],
+             "printer": True, "reason": "synthetic: a printer left out"},
+        ]
+        raw["maker_fixes"] = [
+            maker_fix(),
+            maker_fix(source_file="synthetic-two.ppd", manufacturer="Other",
+                      model_name="Other Two", reason="synthetic: listed under Synthetic"),
+        ]
+        raw["hand_written"] = []
+        text = recipe.check_text(recipe.load(write_folder(self.root, raw)))
+        self.assertTrue(text.endswith(
+            "  Settings files: made by ppdc from synthetic.drv\n"
+            "  Exclude rules:\n"
+            "    - model_name_in Synthetic Test, Synthetic Test Duplex (not a printer): "
+            "synthetic: not a printer\n"
+            "    - model_name_in Synthetic Three (printer): synthetic: a printer left out\n"
+            "  Maker fixes:\n"
+            "    - synthetic-one.ppd: Synthetic Maker, Synthetic Maker One: "
+            "synthetic: wrong maker\n"
+            "    - synthetic-two.ppd: Other, Other Two: synthetic: listed under Synthetic\n"
+            "  Hand-written settings files: none\n"
+        ), text)
 
     def test_files_kind_without_exclude_names(self):
         raw = synthetic_raw()
@@ -482,6 +635,7 @@ class CheckTextTest(_TempCase):
         self.assertTrue(text.endswith(
             "  Settings files: made by ppdc from synthetic.drv\n"
             "  Exclude rules: none\n"
+            "  Maker fixes: none\n"
             "  Hand-written settings files: none\n"
         ))
 
@@ -557,13 +711,14 @@ def recipe_objects(draw):
     """Either a random JSON object or a valid Recipe with random changes."""
     if draw(st.booleans()):
         return draw(st.dictionaries(
-            st.sampled_from(recipe.FIELDS) | st.text(max_size=10), json_values, max_size=16))
+            st.sampled_from(recipe.FIELDS + recipe.OPTIONAL_FIELDS) | st.text(max_size=10),
+            json_values, max_size=16))
     raw = synthetic_raw()
     if draw(st.booleans()):
         raw["hand_written"] = draw(st.lists(path_values, min_size=1, max_size=2))
         return raw
     for _ in range(draw(st.integers(min_value=1, max_value=3))):
-        key = draw(st.sampled_from(recipe.FIELDS))
+        key = draw(st.sampled_from(recipe.FIELDS + recipe.OPTIONAL_FIELDS))
         value = raw.get(key)
         if key not in raw:
             raw[key] = draw(field_values)
@@ -580,7 +735,7 @@ def recipe_objects(draw):
 
 
 class LoadPropertyTest(unittest.TestCase):
-    """**Validates: Requirements 1.1 to 1.8**"""
+    """**Validates: Requirements 1.1 to 1.8, 1.10, 1.11**"""
 
     @settings(max_examples=300, deadline=None,
               suppress_health_check=[HealthCheck.too_slow])

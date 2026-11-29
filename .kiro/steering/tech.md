@@ -42,7 +42,7 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
 
 ## Settings files (PPD)
 
-- Generated or upstream settings files keep every line, except the program name in `*cupsFilter` and `*cupsFilter2` and the `*NickName`.
+- Generated or upstream settings files keep every line, except the program name in `*cupsFilter` and `*cupsFilter2` and the `*NickName`, and, only for models named in the recipe's `maker_fixes`, the `*Manufacturer`, `*ModelName` and `*ShortNickName`. Nothing else changes.
 - `*NickName` is `<Manufacturer> <ModelName> (Resurrect)`. The manufacturer is added only when `*ModelName` does not already start with it.
 - Hand-written settings files live in `recipes/<id>/ppd/` and are added beside the generated ones, never in place of them. A hand-written file carries the values the printer announces over Bonjour: `ty` in `*ModelName`, `product` in `*Product`, and `usb_MFG` and `usb_MDL` in `*1284DeviceID`. Which of these macOS matches on is not known (see the installer lessons file).
 - Each settings file is checked with `cupstestppd -W filters`.

@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from resurrect.builder import ppd
 from resurrect.builder.errors import Stop
-from resurrect.builder.recipe import ExcludeRule
+from resurrect.builder.recipe import ExcludeRule, MakerFix
 
 BRLASER_FILTER = '*cupsFilter: "application/vnd.cups-raster 0 rastertobrlaser"'
 SPLIX_FILTER = '*cupsFilter: "application/vnd.cups-raster 0 rastertoqpdl"'
@@ -324,6 +324,192 @@ class WriteTest(StopMixin, unittest.TestCase):
             "synthetic-a.ppd and ppd/synthetic-b.ppd would both be installed as "
             "Resurrect-synthetic-Model-One.ppd.gz",
             ppd.prepare, [one, two], "synthetic", self.INSTALLED)
+
+
+# Maker_Fix examples: synthetic files with the lines that ppdc writes for
+# the two brlaser models listed under Brother (design.md "Settings files").
+
+MAKER_REASON = "synthetic: the driver lists this printer under Brother"
+
+
+def synthetic_ppdc_file(model: str, nick: str, product: str, device_id: str,
+                        short_nick: bool = True) -> bytes:
+    lines = [
+        '*PPD-Adobe: "4.3"',
+        "*% synthetic copy of the lines ppdc writes, for tests",
+        '*Manufacturer: "Brother"',
+        f'*Product: "{product}"',
+        f'*ModelName: "{model}"',
+    ]
+    if short_nick:
+        lines.append(f'*ShortNickName: "{model}"')
+    lines += [
+        f'*NickName: "{nick}"',
+        f'*1284DeviceID: "{device_id}"',
+        BRLASER_FILTER,
+        "*DefaultResolution: 600dpi",
+    ]
+    return "".join(line + "\n" for line in lines).encode("latin-1")
+
+
+FXP_DEVICE_ID = ("MFG:FX;CMD:PJL,PCL,PCLXL,URF;MDL:DocuPrint P265 dw;"
+                 "CLS:PRINTER;CID:FX Laser Type1;URF:...;")
+LNJ_DEVICE_ID = "MFG:Lenovo;CMD:PJL,PCL,PCLXL;MDL:LJ2650DN;CLS:PRINTER;"
+
+
+def fxp265d(short_nick: bool = True) -> ppd.SettingsFile:
+    return ppd.read("fxp265d.ppd", synthetic_ppdc_file(
+        "Brother DocuPrint P265 dw", "Fuji Xerox DocuPrint P265 dw, synthetic",
+        "(DocuPrint P265 dw)", FXP_DEVICE_ID, short_nick))
+
+
+def lnj2650d() -> ppd.SettingsFile:
+    return ppd.read("lnj2650d.ppd", synthetic_ppdc_file(
+        "Brother LJ2650DN", "Lenovo LJ2650DN, synthetic", "(LJ2650DN)",
+        LNJ_DEVICE_ID))
+
+
+FIX_FXP = MakerFix("fxp265d.ppd", "Fuji Xerox", "Fuji Xerox DocuPrint P265 dw",
+                   MAKER_REASON)
+FIX_LNJ = MakerFix("lnj2650d.ppd", "Lenovo", "Lenovo LJ2650DN", MAKER_REASON)
+
+
+class MakerFixTest(StopMixin, unittest.TestCase):
+    """Requirements 4.3, 4.6, 4.12, 4.13."""
+
+    INSTALLED = "rastertobrlaser-resurrect-6.2.8"
+
+    def prepared(self, files, fixes, rules=()):
+        decision = ppd.decide(files, list(rules), "rastertobrlaser", fixes)
+        return ppd.prepare(decision.kept, "brlaser", self.INSTALLED)
+
+    def check_row(self, original, p, manufacturer, model, product, device_id,
+                  file_name):
+        self.assertEqual(p.manufacturer, manufacturer)
+        self.assertEqual(p.model_name, model)
+        self.assertEqual(p.use_name, f"{model} (Resurrect)")
+        self.assertEqual(p.product, product)
+        self.assertEqual(p.device_id, device_id)
+        self.assertEqual(p.file_name, file_name)
+        self.assertEqual(p.maker_fix_reason, MAKER_REASON)
+        out = ppd.split_lines(p.data)
+        self.assertEqual(len(out), len(original.lines))
+        expected = {
+            '*Manufacturer: "Brother"\n': f'*Manufacturer: "{manufacturer}"\n',
+            f'*ModelName: "{original.model_name}"\n': f'*ModelName: "{model}"\n',
+            f'*ShortNickName: "{original.model_name}"\n':
+                f'*ShortNickName: "{model}"\n',
+            f'*NickName: "{original.nick_name}"\n':
+                f'*NickName: "{model} (Resurrect)"\n',
+            BRLASER_FILTER + "\n":
+                BRLASER_FILTER.replace("rastertobrlaser", self.INSTALLED) + "\n",
+        }
+        for before, after in zip(original.lines, out):
+            text = before.decode("latin-1")
+            self.assertEqual(after.decode("latin-1"), expected.get(text, text))
+        self.assertIn(f'*Product: "{product}"\n'.encode(), out)
+        self.assertIn(f'*1284DeviceID: "{device_id}"\n'.encode(), out)
+
+    def test_fxp265d_row(self):
+        original = fxp265d()
+        [p] = self.prepared([original], [FIX_FXP])
+        self.check_row(original, p, "Fuji Xerox", "Fuji Xerox DocuPrint P265 dw",
+                       "(DocuPrint P265 dw)", FXP_DEVICE_ID,
+                       "Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz")
+
+    def test_lnj2650d_row(self):
+        original = lnj2650d()
+        [p] = self.prepared([original], [FIX_LNJ])
+        self.check_row(original, p, "Lenovo", "Lenovo LJ2650DN", "(LJ2650DN)",
+                       LNJ_DEVICE_ID, "Resurrect-brlaser-LJ2650DN.ppd.gz")
+
+    def test_both_fixes_and_an_unfixed_file(self):
+        other = ppd.read("synthetic.ppd", synthetic_ppd())
+        prepared = self.prepared([fxp265d(), other, lnj2650d()],
+                                 [FIX_FXP, FIX_LNJ])
+        self.assertEqual([p.use_name for p in prepared],
+                         ["Fuji Xerox DocuPrint P265 dw (Resurrect)",
+                          "Synthetic Model One (Resurrect)",
+                          "Lenovo LJ2650DN (Resurrect)"])
+        self.assertIsNone(prepared[1].maker_fix_reason)
+        self.assertEqual(prepared[1].data, ppd.rewrite(other, self.INSTALLED))
+
+    def test_no_short_nick_name_added(self):
+        original = fxp265d(short_nick=False)
+        [p] = self.prepared([original], [FIX_FXP])
+        self.assertEqual(len(ppd.split_lines(p.data)), len(original.lines))
+        self.assertNotIn(b"*ShortNickName", p.data)
+        self.assertIn(b'*ModelName: "Fuji Xerox DocuPrint P265 dw"\n', p.data)
+
+    def test_crlf_ending_kept(self):
+        data = fxp265d().data.replace(b"\n", b"\r\n")
+        decision = ppd.decide([ppd.read("fxp265d.ppd", data)], [],
+                              "rastertobrlaser", [FIX_FXP])
+        out = decision.kept[0].data
+        self.assertIn(b'*Manufacturer: "Fuji Xerox"\r\n', out)
+        self.assertIn(b'*ShortNickName: "Fuji Xerox DocuPrint P265 dw"\r\n', out)
+
+    def test_exclusion_uses_name_as_read(self):
+        rule = rule_model_names(["Brother LJ2650DN"], "synthetic: left out")
+        decision = ppd.decide([fxp265d(), lnj2650d()], [rule],
+                              "rastertobrlaser", [FIX_FXP])
+        self.assertEqual([sf.model_name for sf in decision.kept],
+                         ["Fuji Xerox DocuPrint P265 dw"])
+        self.assertEqual(decision.excluded[0].model_name, "Brother LJ2650DN")
+
+    def test_fix_for_file_not_generated_stops(self):
+        self.assertStop(
+            "maker_fixes[2]: lnj2650d.ppd is not a settings file made from "
+            "the driver source",
+            ppd.decide, [fxp265d()], [], "rastertobrlaser", [FIX_FXP, FIX_LNJ])
+
+    def test_fix_for_excluded_file_stops(self):
+        rules = [rule_compression([19], "synthetic first"),
+                 rule_model_names(["Brother LJ2650DN"], "synthetic second")]
+        files = [ppd.read("synthetic.ppd", synthetic_ppd(
+                     extra=['*Synthetic: "cupsCompression 19"'])),
+                 lnj2650d()]
+        self.assertStop(
+            "maker_fixes[1]: lnj2650d.ppd is left out by exclude_rules[2]",
+            ppd.decide, files, rules, "rastertobrlaser", [FIX_LNJ])
+
+    def test_fix_for_hand_written_name_only_stops(self):
+        hand = ppd.read("ppd/lnj2650d.ppd", lnj2650d().data, hand_written=True)
+        other = ppd.read("synthetic.ppd", synthetic_ppd())
+        self.assertStop(
+            "maker_fixes[1]: lnj2650d.ppd is not a settings file made from "
+            "the driver source",
+            ppd.decide, [other, hand], [], "rastertobrlaser", [FIX_LNJ])
+
+    def test_fix_matches_file_name_of_a_glob_path(self):
+        sf = ppd.read("ppd/fxp265d.ppd", fxp265d().data)
+        decision = ppd.decide([sf], [], "rastertobrlaser", [FIX_FXP])
+        self.assertEqual(decision.kept[0].manufacturer, "Fuji Xerox")
+
+    def test_model_name_over_two_lines_stops(self):
+        data = fxp265d().data.replace(
+            b'*ModelName: "Brother DocuPrint P265 dw"\n',
+            b'*ModelName: "Brother DocuPrint\nP265 dw"\n')
+        line_no = data.split(b"\n").index(b'*ModelName: "Brother DocuPrint') + 1
+        self.assertStop(
+            f"fxp265d.ppd: the *ModelName value on line {line_no} "
+            "does not end on that line",
+            ppd.decide, [ppd.read("fxp265d.ppd", data)], [], "rastertobrlaser",
+            [FIX_FXP])
+
+    def test_printer_flag_kept_on_excluded(self):
+        rules = [ExcludeRule(kind="model_name_in", reason="synthetic: no printer",
+                             names=["Synthetic Test"], printer=False),
+                 ExcludeRule(kind="filter_not", reason="synthetic: other filter",
+                             program="rastertobrlaser", printer=True)]
+        files = [ppd.read("synthetic-test.ppd", synthetic_ppd(model="Synthetic Test")),
+                 ppd.read("synthetic-splix.ppd", synthetic_ppd(
+                     model="Synthetic Two", filters=[SPLIX_FILTER])),
+                 ppd.read("synthetic.ppd", synthetic_ppd())]
+        decision = ppd.decide(files, rules, "rastertobrlaser")
+        self.assertEqual([(e.source_file, e.printer) for e in decision.excluded],
+                         [("synthetic-test.ppd", False),
+                          ("synthetic-splix.ppd", True)])
 
 
 # Property tests. Every generated file is synthetic: filler keywords start

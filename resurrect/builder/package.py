@@ -134,10 +134,13 @@ def installed_paths(recipe, prepared: Sequence) -> List[Component]:
 
 
 def source_text(recipe, archive_name: str, archive_sha256: str,
-                ids: Sequence[str], components: Sequence[Component]) -> str:
+                ids: Sequence[str], components: Sequence[Component],
+                prepared: Sequence = ()) -> str:
     """The text of SOURCE.txt, in the layout of design.md. Installed files
     are listed by component (filter, settings files, documents), each
-    component sorted."""
+    component sorted. The "Maker names changed" block lists each prepared
+    file with a Maker_Fix, in file name order, and is left out when there
+    is none."""
     lines = [
         f"Driver: {recipe.id}",
         f"Source: {recipe.source}",
@@ -151,6 +154,13 @@ def source_text(recipe, archive_name: str, archive_sha256: str,
     ]
     for component in components:
         lines.extend(f.path for f in component.files)
+    fixed = sorted((p for p in prepared if p.maker_fix_reason is not None),
+                   key=lambda p: p.file_name)
+    if fixed:
+        lines += ["", "Maker names changed in these settings files:"]
+        lines += [f'{p.file_name}: *Manufacturer "{p.manufacturer}", '
+                  f'*ModelName "{p.model_name}". {p.maker_fix_reason}'
+                  for p in fixed]
     lines += [
         "",
         "Earlier versions of this package may have left "
@@ -182,7 +192,8 @@ def stage(recipe, filter_path, prepared: Sequence, src, archive_name: str,
         _write(ppds_root / item.file_name, item.gz, FILE_MODE)
     _write(docs_root / licence_name(recipe),
            _read(Path(src) / recipe.licence.file), FILE_MODE)
-    note = source_text(recipe, archive_name, archive_sha256, ids, components)
+    note = source_text(recipe, archive_name, archive_sha256, ids, components,
+                       prepared)
     _write(docs_root / SOURCE_NOTE, note.encode("utf-8"), FILE_MODE)
     return components
 

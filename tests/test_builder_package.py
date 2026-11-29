@@ -13,6 +13,7 @@ import stat
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -101,13 +102,13 @@ class MakePackageTest(Folders):
         old = os.umask(0o077)
         self.addCleanup(os.umask, old)
 
-    def make(self, r=None):
+    def make(self, r=None, files=PREPARED):
         fake = FakePackager()
         with mock.patch("resurrect.system.run", fake), \
                 contextlib.redirect_stdout(io.StringIO()):
             try:
                 result = package.make_package(
-                    r or recipe(), self.filter, PREPARED, self.src, ARCHIVE,
+                    r or recipe(), self.filter, files, self.src, ARCHIVE,
                     ARCHIVE_SHA, PREFIX, self.work, self.out)
             except Stop as stop:
                 result = stop
@@ -169,6 +170,36 @@ class MakePackageTest(Folders):
             "/usr/libexec/cups/filter/synthetic-filter-resurrect-<version>\n"
             "and Resurrect-synthetic-*.ppd.gz files that this version does not list.\n"
         ))
+
+    def test_source_text_with_maker_fixes(self):  # 5.6
+        reason = "synthetic: the driver lists these under another maker"
+        fixed = [
+            replace(prepared("Resurrect-synthetic-Zed.ppd.gz", "Zed"),
+                    manufacturer="Other Maker", model_name="Other Maker Zed",
+                    maker_fix_reason=reason),
+            PREPARED[0],
+            replace(prepared("Resurrect-synthetic-Alpha.ppd.gz", "Alpha"),
+                    manufacturer="Third", model_name="Third Alpha",
+                    maker_fix_reason=reason + " too"),
+        ]
+        self.make(files=fixed)
+        text = (self.work / "stage" / "docs" / "SOURCE.txt").read_text(encoding="utf-8")
+        self.assertIn(
+            "/Library/Printers/Resurrect/synthetic/SOURCE.txt\n"
+            "\n"
+            "Maker names changed in these settings files:\n"
+            'Resurrect-synthetic-Alpha.ppd.gz: *Manufacturer "Third", '
+            f'*ModelName "Third Alpha". {reason} too\n'
+            'Resurrect-synthetic-Zed.ppd.gz: *Manufacturer "Other Maker", '
+            f'*ModelName "Other Maker Zed". {reason}\n'
+            "\n"
+            "Earlier versions of this package may have left ", text)
+        self.assertEqual(text.count("Maker names changed"), 1)
+
+    def test_source_text_without_maker_fixes_has_no_block(self):  # 5.6
+        self.make()
+        text = (self.work / "stage" / "docs" / "SOURCE.txt").read_text(encoding="utf-8")
+        self.assertNotIn("Maker names changed", text)
 
     def test_command_argument_lists(self):
         result, fake = self.make()

@@ -20,7 +20,7 @@ from resurrect.builder import __version__
 from resurrect.builder.errors import Stop
 
 STEP = "output"
-FORMAT = 1
+FORMAT = 2
 DATA_FILE = "data.json"
 PLACEHOLDER_PREFIX = "invalid.resurrect"
 DEVELOPMENT_LINE = (
@@ -81,12 +81,14 @@ def build_data(recipe, package_result, prefix: str, archive_path,
         "product": p.product,
         "device_id": p.device_id,
         "hand_written": bool(p.hand_written),
+        "maker_fix_reason": p.maker_fix_reason,
     } for p in prepared]
     models.sort(key=lambda m: (m["model_name"], m["settings_file"]))
     left_out = [{
         "model_name": e.model_name,
         "source_file": e.source_file,
         "reason": e.reason,
+        "printer": bool(e.printer),
     } for e in excluded]
     left_out.sort(key=lambda e: (e["source_file"], e["model_name"]))
     installed = sorted(

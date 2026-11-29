@@ -122,7 +122,8 @@ def prepare_settings(recipe, src, work) -> Tuple[List[ppd.Prepared], List[ppd.Ex
     Settings_File. Returns the prepared files and the excluded models.
     Raises Stop at "settings files"."""
     files = collect(recipe, src, work)
-    decision = ppd.decide(files, recipe.exclude_rules, recipe.upstream_program)
+    decision = ppd.decide(files, recipe.exclude_rules, recipe.upstream_program,
+                          recipe.maker_fixes)
     prepared = ppd.prepare(decision.kept, recipe.id, recipe.installed_filter)
     check_gzipped(prepared, work)
     return prepared, decision.excluded

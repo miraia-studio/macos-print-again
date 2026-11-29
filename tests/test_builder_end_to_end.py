@@ -140,7 +140,8 @@ class EndToEndTest(unittest.TestCase):
 
     def test_data_file_facts(self):  # 6.6
         data = self.data()
-        self.assertEqual(data["format"], 1)
+        self.assertEqual(data["format"], 2)
+        self.assertEqual([m["maker_fix_reason"] for m in data["models"]], [None, None])
         self.assertIs(data["development_build"], True)
         self.assertEqual(data["driver"]["commit"], self.commit)
         self.assertEqual(data["package"]["version"], "1")

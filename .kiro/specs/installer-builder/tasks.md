@@ -2,7 +2,7 @@
 
 ## Overview
 
-The work follows the module list in design.md, pure code first. `recipe.py` and `ppd.py` need no external commands. The synthetic driver comes before the first task that needs real tools. `source.py`, `compile.py`, `package.py` and `pkgcheck.py` each wrap one group of commands. `__main__.py` joins them last. Task 11 is the only one that fetches real driver source, and the human runs it.
+The work follows the module list in design.md, pure code first. `recipe.py` and `ppd.py` need no external commands. The synthetic driver comes before the first task that needs real tools. `source.py`, `compile.py`, `package.py` and `pkgcheck.py` each wrap one group of commands. `__main__.py` joins them last. Tasks 11, 12.3 and 13.6 are the only ones that may fetch real driver source, and the human runs them.
 
 Rules for every task:
 - Every new module and test module starts with `from __future__ import annotations`. Forms such as `str | None` appear only in annotations. No `match` statements. Python 3.9.
@@ -11,7 +11,7 @@ Rules for every task:
 - Tests need no printer, no network, no `sudo`. A test that needs a tool (`git`, `clang`, `ppdc`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil`, `lsbom`, `installer`) is skipped with the tool named when it is missing.
 - Synthetic inputs live under `tests/` and say "synthetic" in their names or content.
 - No task runs `sudo`, installs a package, changes a print queue, or sends anything to a printer.
-- No task fetches anything from the network. Only the human's run in task 11 does, after the human answers the builder's question.
+- No task fetches anything from the network. Only the human's runs in tasks 11, 12.3 and 13.6 may, after the human answers the builder's question.
 - No commit, push or publishing unless the human says so.
 - No task creates documentation, status or summary files. Only task 10 changes the README.
 - Every task ends with a test run: `.venv/bin/python -m unittest -v` for the new test module, then the whole suite. The commands and their output are shown in the chat. A task is not complete while any test fails or was not run.
@@ -134,7 +134,42 @@ Rules for every task:
     - _Requirements: 1.9_
   - [x] 12.3 The human builds from the fork herself. The Cache still holds a clone with the pdewacht origin, which stops the build (Requirement 2.3); the human moves it aside or gives another `--cache`.
 
+- [ ] 13. Maker_Fixes, the `printer` flag and Data_File format 2
+  - [x] 13.1 In `recipe.py`: the optional `maker_fixes` list and the required `printer` flag on every Exclude_Rule, with the rules and stop texts of design.md ("Recipe format"), and the `check` text with the `printer` flags and the Maker_Fixes. `recipe.py` is at 427 lines; if it would pass 500, split it and say so. Update the existing tests in `tests/test_builder_recipe.py` and the synthetic recipes these changes break. Tests: each new stop with its exact text, and the `check` text with a Maker_Fix and both `printer` values. Run the tests.
+    - _Requirements: 1.2, 1.7, 1.10, 1.11, 7.5_
+  - [x] 13.2 In `ppd.py`: the Maker_Fix check (step 3 of "Settings files") and the `*Manufacturer`, `*ModelName` and `*ShortNickName` rewrite (step 5), with the `printer` flag kept on each `Excluded` entry. Example tests in `tests/test_builder_ppd.py` as in design.md "Maker_Fix examples". Run the tests.
+    - _Requirements: 4.3, 4.6, 4.12, 4.13, 7.5_
+  - [x] 13.3 Property test in `tests/test_builder_ppd.py`: for any Maker_Fix, the rewritten settings file differs from the original only in the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName` and `*cupsFilter`/`*cupsFilter2` lines, as in design.md "Maker_Fix property". Run the tests.
+    - _Requirements: 4.6, 4.12_
+  - [x] 13.4 In `data.py`: `format` 2, `maker_fix_reason` and `excluded[].printer`. In `package.py`: the "Maker names changed" block of `SOURCE.txt`. Update the existing tests in `tests/test_builder_main.py`, `tests/test_builder_package.py` and the other test modules these changes break. Tests as in design.md "Data_File format 2". Run the whole suite.
+    - _Requirements: 5.6, 6.6, 6.12_
+  - [x] 13.5 Change `recipes/brlaser/recipe.json` as planned in design.md: remove the `model_name_in` rule for "Brother DocuPrint P265 dw" and "Brother LJ2650DN"; give the Test Driver rule `"printer": false`; add the two `maker_fixes` entries for `fxp265d.ppd` (Fuji Xerox) and `lnj2650d.ppd` (Lenovo), each with the reason "The driver lists this printer under Brother. Its own name and maker are in the driver's NickName and device ID." Update `tests/test_recipe_brlaser.py`. Show `/usr/bin/python3 -m resurrect.builder check recipes/brlaser` and its output. Run the whole suite.
+    - _Requirements: 1.9_
+  - [ ] 13.6 The development build (the human runs it). The agent shows the command and what it will do, and runs nothing itself:
+    ```
+    /usr/bin/python3 -m resurrect.builder build recipes/brlaser --out build/dist/brlaser-6.2.8-format2 --keep-work
+    ```
+    A new `--out` is needed because `build/dist/brlaser-6.2.8` exists. The pinned commit is already in the Cache, so the builder may not ask the fetch question. If it asks, the human answers it herself; no `--yes`. The human pastes the output. Expected, from design.md (not results): "Left out (2):" with the two test entries; "Fuji Xerox DocuPrint P265 dw  ->  Fuji Xerox DocuPrint P265 dw (Resurrect)" and "Lenovo LJ2650DN  ->  Lenovo LJ2650DN (Resurrect)" among the models; the development-build line. If anything differs, the agent reports the difference and does not change the expectation to match.
+  - [ ] 13.7 Read-only checks after 13.6, each shown before it runs: `check recipes/brlaser`; in `build/dist/brlaser-6.2.8-format2/data.json`, `format`, the two models' entries and the `excluded` list; in the kept work folder, the two staged files `stage/ppds/Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz` and `stage/ppds/Resurrect-brlaser-LJ2650DN.ppd.gz`, read with Python's `gzip` module without writing anything. The agent reports, for each of the two files, the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName`, `*Product` and `*1284DeviceID` lines as read. The expected `*Product` values, "(DocuPrint P265 dw)" and "(LJ2650DN)", are worked out from the pattern, not seen; report what the files hold. Do not install the package. If a check failed in the build, report it; do not change a check to make it pass.
+    - _Requirements: 4.12, 6.12_
+
 ## Notes
 
 - The build that goes to the real check is not part of this spec. Its identifier prefix and the licence are decided in `product.md`.
 - `fakeprinter/` and its spec do not change.
+
+## Task Dependency Graph
+
+Tasks 1 to 12 are done. Tasks 13.6 and 13.7 need the human and are not in the graph; they go in the order of this file, after 13.5.
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["13.1"] },
+    { "id": 1, "tasks": ["13.2"] },
+    { "id": 2, "tasks": ["13.3"] },
+    { "id": 3, "tasks": ["13.4"] },
+    { "id": 4, "tasks": ["13.5"] }
+  ]
+}
+```

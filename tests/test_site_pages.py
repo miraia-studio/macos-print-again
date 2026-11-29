@@ -170,8 +170,29 @@ def model_of(driver: Driver, name: str) -> dict:
     return next(m for m in driver.data["models"] if m["model_name"] == name)
 
 
-def sections(tree: TreeParser) -> List[Node]:
-    return tree.root.find("body").find_all("section")
+def main_of(tree: TreeParser) -> Node:
+    return tree.root.find("main")
+
+
+class ModelParts:
+    """The parts of a parsed Model_Page, found by their elements and
+    classes as in the design's "Model_Page"."""
+
+    def __init__(self, tree: TreeParser):
+        main = main_of(tree)
+        self.main = main
+        self.for_you = main.find("section", "card for-you")
+        self.tested = main.find("p", "tested")
+        self.notes = [n for n in main.nodes() if n.attrs.get("class") == "note"]
+        self.get = main.find("div", "get")
+        self.install = main.find("ol", "steps")
+        self.not_done = main.find("section", "card")
+        self.removal = main.find("section", "removal")
+        self.tech = main.find("details", "tech")
+
+
+def parts_of(page: str) -> ModelParts:
+    return ModelParts(parse(page))
 
 
 class CommonPageTests(unittest.TestCase):
@@ -196,42 +217,46 @@ class HomePageTests(unittest.TestCase):
         self.another = make_driver(other_driver_data())
         self.page = pages.home_page([self.synthetic, self.another], LINKS)
         self.tree = parse(self.page)
+        self.main = main_of(self.tree)
 
-    def test_intro_literal(self):
-        intro = ("This site is for people with an older printer and a Mac, whose "
-                 "pages do not print or come out blank. For each printer model "
-                 "listed below, you get one installer package with an existing "
-                 "open-source driver, step-by-step instructions, and the source "
-                 "code of the exact version we built. The drivers are written by "
-                 "their open-source authors; we only package them.")
-        self.assertEqual(texts.HOME_INTRO, intro)
-        paragraphs = [p.text() for p in self.tree.root.find_all("p")]
-        self.assertIn(intro, paragraphs)
-        # The intro comes before the first driver section.
-        body = self.tree.root.find("body")
-        order = [n.tag for n in body.nodes()]
-        intro_at = next(i for i, n in enumerate(body.nodes())
-                        if n.tag == "p" and n.text() == intro)
-        self.assertLess(intro_at, order.index("section"))
+    def test_heading_and_problem_first(self):
+        heading = "Does your printer print blank pages from your Mac?"
+        problem = ("macOS can pick a general driver that the printer does not "
+                   "understand. The pages can then come out blank, or nothing "
+                   "prints, and macOS shows no error. Find your printer below. "
+                   "For each model you get one free installer with an "
+                   "open-source driver, and short steps. The drivers are written "
+                   "by their open-source authors; we only package them.")
+        self.assertEqual(texts.HOME_HEADING, heading)
+        self.assertEqual(texts.HOME_PROBLEM, problem)
+        hero = self.main.nodes()[0]
+        self.assertEqual([n.tag for n in hero.nodes()[:2]], ["h1", "p"])
+        self.assertEqual(hero.nodes()[0].text(), heading)
+        self.assertEqual(hero.nodes()[1].text(), problem)
+        # The heading and the problem come before the first brand Fold.
+        top = self.main.nodes()
+        brand_at = next(i for i, n in enumerate(top)
+                        if n.attrs.get("class") == "brand")
+        self.assertLess(0, brand_at)
 
-    def test_models_grouped_under_driver_in_id_order(self):
-        found = sections(self.tree)
-        self.assertEqual([s.find("h2").text() for s in found],
-                         ["another synthetic driver", "synthetic driver"])
-        another, synthetic = found
-        self.assertEqual([a.text() for a in another.find_all("a", "model-name")],
-                         ["Another Synthetic Model"])
-        self.assertEqual([a.text() for a in synthetic.find_all("a", "model-name")],
-                         ["Synthetic One", "Synthetic Two"])
+    def test_models_grouped_by_brand_in_name_order(self):
+        found = self.main.find_all("details", "brand")
+        self.assertEqual([s.find("summary").text() for s in found],
+                         ["Synthetic (3)"])
+        self.assertEqual(
+            [a.text() for a in found[0].find("ul", "model-list")
+             .find_all("a", "model-name")],
+            ["Another Synthetic Model", "Synthetic One", "Synthetic Two"])
 
     def test_model_links_are_slug_html(self):
-        synthetic = sections(self.tree)[1]
-        hrefs = [a.attrs["href"] for a in synthetic.find_all("a", "model-name")]
-        self.assertEqual(hrefs, ["synthetic-one.html", "synthetic-two.html"])
+        brand = self.main.find("details", "brand")
+        hrefs = [a.attrs["href"] for a in brand.find_all("a", "model-name")]
+        self.assertEqual(hrefs, ["another-synthetic-model.html",
+                                 "synthetic-one.html", "synthetic-two.html"])
 
     def test_excluded_model_with_reason_and_no_link(self):
-        synthetic = sections(self.tree)[1]
-        excluded = [li for li in synthetic.find_all("li")
+        fold = self.main.find("details", "excluded")
+        excluded = [li for li in fold.find_all("li")
                     if li.find_all("span", "reason")]
         self.assertEqual(len(excluded), 1)
         item = excluded[0]
@@ -246,19 +271,22 @@ class HomePageTests(unittest.TestCase):
         self.assertNotIn("synthetic-excluded.html", hrefs)
 
     def test_driver_name_credit_licence_source(self):
-        synthetic = sections(self.tree)[1]
-        lines = [p.text() for p in synthetic.find_all("p")]
+        sources = self.main.find("section", "sources")
+        self.assertEqual(sources.find("h2").text(), "Where the drivers come from")
+        self.assertEqual([h.text() for h in sources.find_all("h3")],
+                         ["another synthetic driver", "synthetic driver"])
+        lines = [p.text() for p in sources.find_all("p")]
         self.assertIn("Credit: Synthetic Author.", lines)
         self.assertIn("Licence: GPL-2.0-or-later.", lines)
         source = "https://example.invalid/synthetic/driver.git"
         self.assertIn(f"Source: {source}", lines)
-        self.assertIn(source, [a.attrs["href"] for a in synthetic.find_all("a")])
+        self.assertIn(source, [a.attrs["href"] for a in sources.find_all("a")])
 
     def test_development_line(self):
         line = "Development build. Do not publish."
         self.assertEqual(texts.DEVELOPMENT, line)
         marked = [p.text() for p in self.tree.root.find_all("p", "development")]
-        self.assertEqual(marked, [line, line])
+        self.assertEqual(marked, [line])
         released = make_driver(synthetic_data(development_build=False))
         tree = parse(pages.home_page([released], LINKS))
         self.assertEqual(tree.root.find_all("p", "development"), [])
@@ -266,7 +294,7 @@ class HomePageTests(unittest.TestCase):
 
 
 class ModelPageTests(unittest.TestCase):
-    """Requirements 3.1 to 3.11, 5.6."""
+    """Requirements 3.1 to 3.11, 3.19 to 3.21, 5.6."""
 
     def setUp(self):
         self.driver = make_driver()
@@ -275,51 +303,64 @@ class ModelPageTests(unittest.TestCase):
                       ARCHIVE_FILE: "https://example.invalid/r/" + ARCHIVE_FILE}
         self.page = pages.model_page(self.driver, self.model, self.links)
         self.tree = parse(self.page)
-        self.sections = sections(self.tree)
+        self.parts = ModelParts(self.tree)
+        self.for_you_line = texts.FOR_YOU.format(model_name="Synthetic One")
 
-    def test_section_order(self):
-        body = self.tree.root.find("body")
-        top = body.nodes()
-        self.assertEqual(top[0].tag, "h1")
-        self.assertEqual(top[0].find("span", "model-name").raw_text(),
-                         "Synthetic One")
-        self.assertEqual(top[1].attrs.get("class"), "development")
-        self.assertEqual([n.tag for n in top[2:]], ["section"] * 7)
-        headings = [s.find_all("h2")[0].text() if s.find_all("h2") else None
-                    for s in self.sections]
-        self.assertEqual(headings, [
-            None, "Download", "Install the driver", "Add the printer",
-            "What this installer does not do", "Driver and source code",
-            "Remove the driver"])
-        self.assertEqual(self.sections[0].find("p").text(), texts.NOT_REPORTED)
+    def test_part_order(self):
+        top = self.parts.main.nodes()
+        self.assertEqual([(n.tag, n.attrs.get("class")) for n in top], [
+            ("nav", None), ("h1", None), ("p", "development"),
+            ("section", "card for-you"), ("p", "tested"),
+            ("p", "macos-support"), ("div", "get"), ("ol", "steps"),
+            ("section", "card"), ("section", "removal"), ("details", "tech")])
+        nav = top[0]
+        self.assertEqual(nav.find("a").attrs["href"], "index.html")
+        self.assertEqual(nav.find("a").text(), texts.SITE_NAME)
+        self.assertEqual(nav.find("span", "crumb").raw_text(), "Synthetic")
+        self.assertEqual(top[1].raw_text(), "Synthetic One on a Mac")
+        self.assertEqual(self.parts.for_you.find("h2").text(), "Is this for you?")
+        self.assertEqual(self.parts.not_done.find("h2").text(),
+                         "What this does not do")
+        self.assertEqual(self.parts.removal.find("h2").text(),
+                         "Remove the driver again")
+        self.assertEqual(self.parts.tech.find("summary").text(),
+                         "Technical details: driver, licence, checksums and "
+                         "installed files")
 
     def test_not_reported_literal(self):
         sentence = ("Nobody has reported a print with this model yet. "
                     "It is on the list of the driver's authors.")
         self.assertEqual(texts.NOT_REPORTED, sentence)
-        self.assertEqual([p.text() for p in self.sections[0].find_all("p")],
-                         [sentence])
+        self.assertEqual([p.text() for p in self.parts.for_you.find_all("p")],
+                         [self.for_you_line])
+        self.assertEqual(self.parts.tested.text(),
+                         f"{texts.TESTED_LABEL} {sentence}")
 
     def test_printed_and_vendor_note(self):
         reports = synthetic_reports(site_inputs.sha256(site_inputs.PACKAGE_BYTES))
         later = dict(reports["print_reports"][0], date="2026-03-05", macos="27.1")
         reports["print_reports"].append(later)
         driver = make_driver(reports=reports)
-        tree = parse(pages.model_page(driver, model_of(driver, "Synthetic One"),
-                                      LINKS))
-        first = sections(tree)[0]
-        lines = [p.text() for p in first.find_all("p")]
-        self.assertEqual(lines, [
-            "Printed on paper with macOS 27 on 5 March 2026.",
+        found = parts_of(pages.model_page(
+            driver, model_of(driver, "Synthetic One"), LINKS))
+        self.assertEqual([p.text() for p in found.for_you.find_all("p")],
+                         [self.for_you_line])
+        self.assertEqual(found.tested.text(),
+                         f"{texts.TESTED_LABEL} "
+                         "Printed on paper with macOS 27 on 5 March 2026.")
+        self.assertEqual([n.text() for n in found.notes], [
             "A synthetic sentence about the vendor driver. "
             "(Checked on 3 January 2026.)"])
-        self.assertEqual(first.find("span", "vendor-note").raw_text(),
+        self.assertEqual(found.notes[0].find("span", "vendor-note").raw_text(),
                          "A synthetic sentence about the vendor driver.")
         # The other model has no report and no note.
-        tree = parse(pages.model_page(driver, model_of(driver, "Synthetic Two"),
-                                      LINKS))
-        self.assertEqual([p.text() for p in sections(tree)[0].find_all("p")],
-                         [texts.NOT_REPORTED])
+        other = parts_of(pages.model_page(
+            driver, model_of(driver, "Synthetic Two"), LINKS))
+        self.assertEqual([p.text() for p in other.for_you.find_all("p")],
+                         [texts.FOR_YOU.format(model_name="Synthetic Two")])
+        self.assertEqual(other.tested.text(),
+                         f"{texts.TESTED_LABEL} {texts.NOT_REPORTED}")
+        self.assertEqual(other.notes, [])
 
     def test_report_for_other_package_is_left_out_silently(self):
         driver = make_driver(reports=synthetic_reports("f" * 64))
@@ -328,69 +369,97 @@ class ModelPageTests(unittest.TestCase):
             page = pages.model_page(driver, model_of(driver, "Synthetic One"),
                                     LINKS)
         self.assertEqual(out.getvalue(), "")
-        tree = parse(page)
-        self.assertEqual(sections(tree)[0].find("p").text(), texts.NOT_REPORTED)
+        parts = parts_of(page)
+        self.assertEqual(parts.tested.text(),
+                         f"{texts.TESTED_LABEL} {texts.NOT_REPORTED}")
         self.assertIn(texts.REMOVAL_UNTRIED,
-                      [p.text() for p in sections(tree)[6].find_all("p")])
+                      [p.text() for p in parts.removal.find_all("p")])
 
     def test_downloads(self):
-        download = self.sections[1]
         data = self.driver.data
-        for key, label in (("package", "Installer package"),
-                           ("source_archive", "Source code archive")):
-            facts = data[key]
-            link = next(a for a in download.find_all("a")
-                        if a.text() == facts["file"])
-            self.assertEqual(link.attrs["href"], self.links[facts["file"]])
-            self.assertIn(f"{label}: {facts['file']}",
-                          [p.text() for p in download.find_all("p")])
-            items = [li.text() for li in download.find_all("li")]
-            self.assertIn(f"Size: {facts['size']} bytes.", items)
-            self.assertIn(f"SHA-256: {facts['sha256']}", items)
-            self.assertIn(facts["sha256"], [c.raw_text() for c in
-                                            download.find_all("code", "sha256")])
+        package, archive = data["package"], data["source_archive"]
+        # One download button, for the Package only.
+        buttons = self.tree.root.find_all("a", "download")
+        self.assertEqual(len(buttons), 1)
+        self.assertEqual(buttons[0].attrs["href"], self.links[package["file"]])
+        self.assertEqual(buttons[0].text(), "Download the installer")
+        size = texts.format_size(package["size"])
         support = "This package supports macOS 13 and later. Only macOS 26 was tested."
         self.assertEqual(texts.MACOS_SUPPORT, support)
-        self.assertEqual(download.find_all("p")[-1].text(), support)
+        self.assertEqual(self.parts.main.find("p", "macos-support").text(),
+                         support)
+        # DOWNLOAD_LINE is the only line under the button.
+        self.assertEqual([p.text() for p in self.parts.get.find_all("p")], [
+            f"{package['file']}, {size}. Free. Not signed yet, so step 1 takes "
+            "a few more clicks."])
+        # The technical Fold: the source link first, and the only link to
+        # the archive; then sizes and SHA-256, no bytes.
+        tech = self.parts.tech
+        first = tech.nodes()[1]
+        self.assertEqual(first.find("a", "source-link").text(),
+                         f"{texts.SOURCE_LINK}, "
+                         f"{texts.format_size(archive['size'])}")
+        archive_links = [a for a in self.tree.root.find_all("a")
+                         if a.attrs.get("href") == self.links[archive["file"]]]
+        self.assertEqual(archive_links, [first.find("a", "source-link")])
+        lines = [p.text() for p in tech.find_all("p")]
+        self.assertIn(f"Installer package: {package['file']}", lines)
+        self.assertIn(f"Source code archive: {archive['file']}", lines)
+        items = [li.text() for li in tech.find_all("li")]
+        for facts in (package, archive):
+            self.assertIn(f"Size: {texts.format_size(facts['size'])}.", items)
+            self.assertIn(f"SHA-256: {facts['sha256']}", items)
+            self.assertIn(facts["sha256"], [c.raw_text() for c in
+                                            tech.find_all("code", "sha256")])
+        self.assertNotIn("bytes", self.tree.root.text())
 
-    def test_open_anyway_steps_each_own_li(self):
-        install = self.sections[2]
-        lists = install.find_all("ol")
-        self.assertEqual(len(lists), 1)
-        items = lists[0].nodes()
-        self.assertEqual([n.tag for n in items], ["li"] * len(texts.OPEN_ANYWAY_STEPS))
-        expected = [collapse(s.format(file=PACKAGE_FILE))
-                    for s in texts.OPEN_ANYWAY_STEPS]
-        self.assertEqual([li.text() for li in items], expected)
-        for li in items:
-            self.assertEqual(li.nodes(), [])
+    def test_install_steps_each_own_li(self):
+        install = self.parts.install
+        steps = install.nodes()
+        self.assertEqual([n.tag for n in steps], ["li"] * len(texts.INSTALL_STEPS))
+        use = self.model["use_name"]
+        for li, (step, subs) in zip(steps, texts.INSTALL_STEPS):
+            self.assertEqual(li.find("span", "step").text(), collapse(step))
+            sub_lists = [n for n in li.nodes() if n.tag == "ol"]
+            if not subs:
+                self.assertEqual(sub_lists, [])
+                continue
+            self.assertEqual(len(sub_lists), 1)
+            items = sub_lists[0].nodes()
+            self.assertEqual([n.tag for n in items], ["li"] * len(subs))
+            self.assertEqual([n.text() for n in items],
+                             [collapse(s.format(file=PACKAGE_FILE, use_name=use))
+                              for s in subs])
+            for item in items:
+                self.assertEqual(item.find_all("ol") + item.find_all("ul"), [])
+        # WHY_BLOCKED inside step 1, before its sub-steps.
+        first = steps[0].nodes()
+        self.assertEqual(first[1].tag, "p")
+        self.assertEqual(first[1].text(), texts.WHY_BLOCKED)
+        self.assertEqual(first[2].tag, "ol")
 
     def test_use_name_and_steps(self):
-        section = self.sections[3]
-        self.assertEqual(section.find("span", "use-name").raw_text(),
+        step = self.parts.install.nodes()[1]
+        self.assertEqual(step.find("span", "use-name").raw_text(),
                          "Synthetic One (Resurrect)")
-        self.assertIn("The Use field should say: Synthetic One (Resurrect)",
-                      [p.text() for p in section.find_all("p")])
-        add, by_hand = section.find_all("ol")
-        use = self.model["use_name"]
-        self.assertEqual([li.text() for li in add.nodes()],
-                         [collapse(s.format(use_name=use))
-                          for s in texts.ADD_PRINTER_STEPS])
-        self.assertEqual(section.find("h3").text(),
+        fold = step.find("details")
+        self.assertEqual(fold.find("summary").text(),
                          "If the Use field says something else")
-        self.assertEqual([li.text() for li in by_hand.nodes()],
+        use = self.model["use_name"]
+        self.assertEqual([li.text() for li in fold.find("ol").nodes()],
                          [collapse(s.format(use_name=use))
                           for s in texts.CHOOSE_BY_HAND_STEPS])
 
     def test_not_done_literal(self):
-        sentence = ("This installer does not make the printer visible to an "
-                    "iPhone. It does nothing for scanning.")
+        sentence = ("This installer adds printing only. It does not make the "
+                    "printer visible to an iPhone, and it does not set up "
+                    "scanning on a model that can scan.")
         self.assertEqual(texts.NOT_DONE, sentence)
-        self.assertEqual([p.text() for p in self.sections[4].find_all("p")],
+        self.assertEqual([p.text() for p in self.parts.not_done.find_all("p")],
                          [sentence])
 
     def test_source_credit_licence_commit(self):
-        lines = [p.text() for p in self.sections[5].find_all("p")]
+        lines = [p.text() for p in self.parts.tech.find_all("p")][1:5]
         self.assertEqual(lines, [
             "Driver: synthetic driver.",
             "Credit: Synthetic Author.",
@@ -403,11 +472,17 @@ class ModelPageTests(unittest.TestCase):
                "?view=parallel&w=1")
         data["driver"]["commit_url"] = url
         driver = make_driver(data)
-        tree = parse(pages.model_page(driver, driver.data["models"][0], LINKS))
-        links = sections(tree)[5].find_all("a")
+        tech = parts_of(pages.model_page(driver, driver.data["models"][0],
+                                         LINKS)).tech
+        links = [a for a in tech.find_all("a") if a.text() == COMMIT]
         self.assertEqual(len(links), 1)
         self.assertEqual(links[0].attrs["href"], url)
-        self.assertEqual(links[0].text(), COMMIT)
+        self.assertEqual([a.attrs["href"] for a in tech.find_all("a")],
+                         [LINKS[ARCHIVE_FILE], url, "build-it-yourself.html"])
+        last = tech.nodes()[-1]
+        self.assertEqual(last.attrs.get("class"), "build-model")
+        self.assertEqual(last.find("a", "build-link").text(),
+                         texts.MODEL_BUILD_LINK)
 
     def test_development_line_absent_when_false(self):
         driver = make_driver(synthetic_data(development_build=False))
@@ -420,26 +495,28 @@ class ModelPageTests(unittest.TestCase):
 
 
 class RemovalSectionTests(unittest.TestCase):
-    """Requirements 3.12 to 3.18."""
+    """Requirements 3.12 to 3.18, 3.22."""
 
     def setUp(self):
         data = synthetic_data()
         data["installed"] = brlaser_like_installed(DRIVER_ID)
         self.data = data
         self.driver = make_driver(data)
-        self.removal = self.render(self.driver)
+        self.parts = self.render(self.driver)
+        self.removal = self.parts.removal
 
     @staticmethod
-    def render(driver: Driver) -> Node:
-        tree = parse(pages.model_page(driver, driver.data["models"][0], LINKS))
-        return sections(tree)[6]
+    def render(driver: Driver) -> ModelParts:
+        return parts_of(pages.model_page(driver, driver.data["models"][0], LINKS))
 
     def steps(self) -> List[Node]:
-        return self.removal.find("ol").nodes()
+        return self.removal.find("details").find("ol").nodes()
 
     def test_step_order_and_count(self):
         items = self.steps()
         self.assertEqual(len(items), 4)
+        self.assertEqual(self.removal.find("summary").text(),
+                         "Show the 4 removal steps")
         self.assertEqual(items[0].own_text(), collapse(texts.REMOVE_PRINTER))
         self.assertTrue(items[0].own_text().startswith(
             "Open the Apple menu, choose System Settings, then click "
@@ -462,32 +539,34 @@ class RemovalSectionTests(unittest.TestCase):
         self.assertEqual([li.own_text() for li in items[1:]],
                          [settings, notes, filters])
 
-    def test_settings_step_lists_its_paths(self):
-        items = self.steps()
-        settings_paths = [e["path"] for e in self.data["installed"][:3]]
-        self.assertEqual([c.raw_text() for c in items[1].find_all("code", "path")],
-                         settings_paths)
-        for li in (items[0], items[2], items[3]):
+    def test_steps_list_no_path(self):
+        installed = [e["path"] for e in self.data["installed"]]
+        for li in self.steps():
             self.assertEqual(li.find_all(cls="path"), [])
+            self.assertEqual(li.nodes(), [])
+            for path in installed:
+                self.assertNotIn(path, li.raw_text())
 
     def test_every_path_shown_and_source_note(self):
         installed = [e["path"] for e in self.data["installed"]]
-        self.assertEqual(self.removal.find("h3").text(), "Files the installer placed")
-        lists = [n for n in self.removal.nodes() if n.tag == "ul"]
-        self.assertEqual(len(lists), 1)
-        self.assertEqual([c.raw_text() for c in lists[0].find_all("code", "path")],
+        tech = self.parts.tech
+        self.assertEqual(tech.find("h3").text(), "Files the installer places (6)")
+        self.assertEqual([li.raw_text() for li in tech.find_all("li", "path")],
                          installed)
+        self.assertEqual(len(self.parts.main.find_all(cls="path")),
+                         len(installed))
         note_path = f"/Library/Printers/Resurrect/{DRIVER_ID}/SOURCE.txt"
-        self.assertEqual(self.removal.find_all("p")[-1].text(),
-                         f"The file {note_path} lists the same paths.")
-        self.assertEqual(self.removal.find_all("p")[-1].find("code", "path")
-                         .raw_text(), note_path)
+        # The line after the path list, before the build link.
+        note = tech.find_all("p")[-2]
+        self.assertEqual(note.text(), f"The file {note_path} lists the same paths.")
+        self.assertEqual(note.find("code").raw_text(), note_path)
 
     def test_files_in_other_folder_are_named(self):
         data = synthetic_data()
         data["installed"] = brlaser_like_installed(DRIVER_ID) + [
             {"path": "/usr/libexec/cups/filter/synthetic-second", "mode": "755"}]
-        items = self.render(make_driver(data)).find("ol").nodes()
+        removal = self.render(make_driver(data)).removal
+        items = removal.find("details").find("ol").nodes()
         self.assertEqual(len(items), 4)
         self.assertIn(f"Select the files rasterto{DRIVER_ID}-resurrect-1.0 and "
                       "synthetic-second.", items[3].own_text())
@@ -509,17 +588,18 @@ class RemovalSectionTests(unittest.TestCase):
         sentence = ("Nobody has tried these removal steps yet. They will be "
                     "checked on a real Mac before we call them tested.")
         self.assertEqual(texts.REMOVAL_UNTRIED, sentence)
-        first = self.removal.find_all("p")[0]
+        first = self.removal.nodes()[1]
+        self.assertEqual(first.tag, "p")
         self.assertEqual(first.text(), sentence)
         self.assertLess(self.removal.nodes().index(first),
-                        self.removal.nodes().index(self.removal.find("ol")))
+                        self.removal.nodes().index(self.removal.find("details")))
 
     def test_tried_sentence(self):
         reports = synthetic_reports(site_inputs.sha256(site_inputs.PACKAGE_BYTES))
         reports["removal_reports"].append(
             {"date": "2026-02-07", "macos": "26.3", "package_sha256": "e" * 64})
-        removal = self.render(make_driver(self.data, reports))
-        self.assertEqual(removal.find_all("p")[0].text(),
+        removal = self.render(make_driver(self.data, reports)).removal
+        self.assertEqual(removal.nodes()[1].text(),
                          "These removal steps were tried on macOS 26 on "
                          "4 January 2026.")
 
@@ -559,7 +639,8 @@ def _round_trip_driver(model_name: str, use_name: str, excluded_name: str,
     data["models"] = [dict(data["models"][0], model_name=model_name,
                            use_name=use_name)]
     data["excluded"] = [{"model_name": excluded_name,
-                         "source_file": "synthetic.drv", "reason": reason}]
+                         "source_file": "synthetic.drv", "reason": reason,
+                         "printer": True}]
     settings = [f"{SETTINGS}Resurrect-{DRIVER_ID}-{s}" for s in settings_suffixes]
     data["installed"] = ([{"path": p, "mode": "644"} for p in settings]
                          + [{"path": p, "mode": "644"} for p in paths])
@@ -606,20 +687,19 @@ class EscapingRoundTripTests(unittest.TestCase):
                          [reason])
 
         page = parse(pages.model_page(driver, driver.data["models"][0], links)).root
-        self.assertEqual([s.raw_text() for s in page.find_all("span", "model-name")],
-                         [model_name])
+        # On the Model_Page the model name is plain text in the heading, not
+        # a model-name element (design, "Model_Page").
+        self.assertEqual(page.find_all(cls="model-name"), [])
+        self.assertEqual(page.find("main").find("h1").raw_text(),
+                         model_name + " on a Mac")
         self.assertEqual([s.raw_text() for s in page.find_all("span", "use-name")],
                          [use_name])
         self.assertEqual([s.raw_text() for s in page.find_all("span", "vendor-note")],
                          [sentence])
-        removal = page.find("body").find_all("section")[6]
-        shown = [n for n in removal.nodes() if n.tag == "ul"][0]
-        self.assertEqual([c.raw_text() for c in shown.find_all("code", "path")],
+        tech = page.find("details", "tech")
+        self.assertEqual([c.raw_text() for c in tech.find_all("li", "path")],
                          installed)
-        if settings_suffixes:
-            step = removal.find("ol").nodes()[1]
-            self.assertEqual([c.raw_text() for c in step.find_all("code", "path")],
-                             installed[:len(settings_suffixes)])
+        self.assertEqual(len(page.find_all(cls="path")), len(installed))
         hrefs = [a.attrs.get("href") for a in page.find_all("a")]
         self.assertIn(links[PACKAGE_FILE], hrefs)
         self.assertIn(links[ARCHIVE_FILE], hrefs)
@@ -658,7 +738,7 @@ def _removal_driver(paths: List[str]) -> Driver:
 
 
 class RemovalStepsPropertyTests(unittest.TestCase):
-    """Property 8. Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16."""
+    """Property 8. Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16, 3.22."""
 
     # Feature: website, Property 8: Removal steps by folder
     @settings(max_examples=200, deadline=None)
@@ -689,10 +769,8 @@ class RemovalStepsPropertyTests(unittest.TestCase):
                 count = len(members[folder])
                 self.assertIn(texts.SELECT_PREFIX.format(count=count,
                                                          id=DRIVER_ID), step.text)
-                self.assertEqual(list(step.paths), members[folder])
             elif folder == _NOTES:
                 self.assertIn(f"Select the folder {DRIVER_ID}.", step.text)
-                self.assertEqual(step.paths, ())
             else:
                 names = [p[len(folder):] for p in members[folder]]
                 if len(names) == 1:
@@ -701,19 +779,25 @@ class RemovalStepsPropertyTests(unittest.TestCase):
                     select = ("Select the files " + ", ".join(names[:-1])
                               + " and " + names[-1] + ".")
                 self.assertIn(select, step.text)
-                self.assertEqual(step.paths, ())
+            # No step text holds a full installed path (Requirement 3.14).
+            # Compared by word, because a drawn folder such as /synthetic-a/b/
+            # holds the path /synthetic-a/b as a prefix without naming it.
+            words = step.text.split()
+            words = set(words) | {w.rstrip(".,") for w in words}
+            for path in paths:
+                self.assertNotIn(path, words)
 
-        # Every path appears in the rendered removal section, in order.
-        tree = parse(pages.model_page(driver, driver.data["models"][0], LINKS))
-        removal = sections(tree)[6]
-        listed = [n for n in removal.nodes() if n.tag == "ul"][0]
-        self.assertEqual([c.raw_text() for c in listed.find_all("code", "path")],
+        # Every path appears once as a path element, in order, in the
+        # technical Fold; the removal Fold holds the steps.
+        parts = parts_of(pages.model_page(driver, driver.data["models"][0], LINKS))
+        self.assertEqual([c.raw_text() for c in parts.tech.find_all("li", "path")],
                          paths)
-        items = removal.find("ol").nodes()
+        self.assertEqual(len(parts.main.find_all(cls="path")), len(paths))
+        items = parts.removal.find("details").find("ol").nodes()
         self.assertEqual(len(items), len(steps))
         self.assertEqual([li.own_text() for li in items],
                          [collapse(s.text) for s in steps])
-        note = removal.find_all("p")[-1].find("code", "path").raw_text()
+        note = parts.tech.find_all("p")[-2].find("code").raw_text()
         self.assertEqual(note, _NOTES + "SOURCE.txt")
 
 

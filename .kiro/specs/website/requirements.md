@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The website generator reads the Data_File of one or more drivers and each driver's Reports_File, and writes a static site: a Home_Page and one Model_Page per model. The site is viewed locally first, then published after the human says yes. This spec also covers the real check on paper and publishing; both are task lists the agent walks through with the human, not programs.
+The website generator reads the Data_File of one or more drivers and each driver's Reports_File, and writes a static site: a Home_Page and one Model_Page per model. The site is called printagain (SITE_NAME). The name inside the package stays resurrect. The site is viewed locally first, then published after the human says yes. This spec also covers the real check on paper and publishing; both are task lists the agent walks through with the human, not programs.
 
 Binding rules are in `.kiro/steering/product.md` (model page contents, the two fixed sentences, the real check), `.kiro/steering/tech.md` (the website section) and `.kiro/steering/structure.md`. The Data_File format is fixed in `.kiro/specs/installer-builder/design.md`. This document does not repeat them.
 
@@ -16,9 +16,13 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 - **Removal_Report**: the human's confirmation that the removal steps of the Model_Page worked for this driver: date, macOS version and Package SHA-256, all given by the human.
 - **Shown**: a Print_Report or Removal_Report is shown when its SHA-256 equals the Package SHA-256 in the Data_File (see Requirement 1 criteria 7 and 8).
 - **Home_Page**: `index.html`.
+- **Build_Page**: `build-it-yourself.html`, a page about building an installer from a recipe on one's own Mac.
+- **Repository_URL**: the URL given with `--repository`, an `https://` URL with a host name, no query and no fragment, for example `https://github.com/<owner>/<repo>`. For publishing and for the local run of task 10.9, the Repository_URL is `https://github.com/miraia-studio/macos-print-again`.
+- **Site_Icon**: the two files `icon.svg` and `icon.png` at the top of the site, both showing the four-bar mark of the design.
+- **Build_Block**: the plain card on the Home_Page that points to the Build_Page, with HOME_BUILD_HEADING, HOME_BUILD_TEXT and a text link with HOME_BUILD_LINK.
 - **Search_Script**: `search.js`, the only script of the site. Its text is the fixed constant `SEARCH_SCRIPT` of the Generator.
 - **Fold**: a `<details>` element with a `<summary>` line. Its content is hidden until the visitor opens it.
-- **Fixed_Text**: one of the constants listed under "Fixed texts" at the end of this document, word for word. Placeholders in braces are filled from the Data_File; `{count}` is the number of items in the list the text heads.
+- **Fixed_Text**: one of the constants listed under "Fixed texts" at the end of this document, word for word. Placeholders in braces are filled from the Data_File, except `{link}` in BUILD_STEP_REPO, which is filled from the Repository_URL; `{count}` is the number of items in the list the text heads.
 - **Model_Page**: `<slug>.html` at the top level of the site, one per model in the Data_File.
 - **Slug**: `model_name` in lowercase, each run of characters other than ASCII letters and digits replaced by one `-`, leading and trailing `-` removed.
 - **Release_Base**: the URL given with `--release-base`, an `https://` URL with a host name, for example `https://github.com/<owner>/<repo>/releases/download`.
@@ -48,6 +52,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 11. IF any text field of a Print_Report, Vendor_Note or Removal_Report contains Private_Text, THEN THE Generator SHALL stop and name the file, the entry by its position in its list, the field and the kind of Private_Text, without printing the matched text.
 12. THE repository SHALL contain an automated test that checks that each kind of Private_Text stops the Generator, and that model names such as "DCP-1610W" and plain sentences do not count as Private_Text.
 13. IF the Generator stops under any criterion of this requirement, THEN THE Generator SHALL exit with a non-zero status and SHALL leave the output folder unchanged.
+14. IF a Data_File has a `format` other than 2, a model whose `maker_fix_reason` is neither non-empty text nor `null`, or an excluded entry whose `printer` is not `true` or `false`, THEN THE Generator SHALL stop and name the file and the field.
 
 ### Requirement 2: Pages and file names
 
@@ -55,17 +60,22 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 #### Acceptance Criteria
 
-1. WHEN the Generator runs, THE Generator SHALL write the Home_Page, one Model_Page per model listed in each Data_File, one stylesheet, and the Search_Script `search.js`.
+1. WHEN the Generator runs, THE Generator SHALL write the Home_Page, the Build_Page `build-it-yourself.html`, one Model_Page per model listed in each Data_File, one stylesheet, the Search_Script `search.js`, and the Site_Icon files `icon.svg` and `icon.png`.
 2. THE Generator SHALL write no Model_Page for an excluded model.
 3. THE Generator SHALL name each Model_Page `<slug>.html`, where the Slug of the model contains only `a`-`z`, `0`-`9` and `-`.
 4. IF two models get the same Slug, whether from one driver or from two, THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming both models and their drivers.
-5. IF the Slug of a model is empty or equals `index`, THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming that model and its driver.
-6. THE Home_Page SHALL list every served model of every Data_File grouped by its `models[].manufacturer` under the heading BRAND_HEADING, with the manufacturers in alphabetical order and the models of each manufacturer in `model_name` order, each linked to its Model_Page.
-7. WHEN at least one Data_File lists an excluded model, THE Home_Page SHALL list every excluded model in one Fold with the summary EXCLUDED_SUMMARY, below the model list, each as `<model_name>: <reason>` without a link.
-8. THE Home_Page SHALL show, in a section headed SOURCES_HEADING below the model list, each driver's name, credit, licence and source URL.
+5. IF the Slug of a model is empty or equals a reserved slug (`index` or `build-it-yourself`), THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming that model and its driver.
+6. THE Home_Page SHALL list every served model of every Data_File in one Fold per `models[].manufacturer`, with the class `brand` and the summary BRAND_SUMMARY, where `{count}` is the number of served models of that manufacturer. Each brand Fold SHALL be closed in the HTML (no `open` attribute). The brand Folds SHALL be in alphabetical order of the manufacturer, case ignored, and the models in each Fold in `model_name` order, each linked to its Model_Page.
+7. WHEN at least one Data_File lists an excluded entry with `printer` `true`, THE Home_Page SHALL list every excluded entry with `printer` `true` in one Fold with the summary EXCLUDED_SUMMARY, below the brand Folds, each as `<model_name>: <reason>` without a link, where `{count}` is the number of such entries. WHEN no Data_File lists such an entry, THE Home_Page SHALL have no excluded-model Fold.
+8. THE Home_Page SHALL show, in one small muted block at the bottom of the page headed SOURCES_HEADING, each driver's name, credit, licence and source URL, each shown once.
 9. WHEN the Generator runs twice on the same inputs with the same arguments, THE Generator SHALL write the same set of file names, with the same bytes in each file.
 10. THE Home_Page SHALL show HOME_HEADING as its main heading and HOME_PROBLEM after it, as the first text of the main content, above the search field.
-11. THE Home_Page SHALL have a search field labelled SEARCH_LABEL, with the placeholder SEARCH_PLACEHOLDER. Without the Search_Script, every served model SHALL be visible and linked and the page SHALL show SEARCH_HINT. With the Search_Script, the hint SHALL be hidden and typing SHALL filter the model list as described in the design.
+11. THE Home_Page SHALL have a search field labelled SEARCH_LABEL, with the placeholder SEARCH_PLACEHOLDER. Without the Search_Script, the brand Folds SHALL stay closed, every served model SHALL be linked in the HTML, and the page SHALL show SEARCH_HINT. With the Search_Script, the hint SHALL be hidden; typing SHALL open each brand Fold with a match, hide the non-matching models in it and hide each brand Fold without a match; clearing the field SHALL close the brand Folds the search opened and show every model and brand again, as described in the design.
+12. THE Home_Page SHALL show, after the Build_Block of criterion 13 and before the excluded-model Fold of criterion 7, a section headed FAMILIAR_HEADING with one item per entry of the fixed list FAMILIAR_ITEMS of the design, each item showing the item's text and, when the item has a URL, its source name and date as a link to that URL, followed by FAMILIAR_NOTE. Each FAMILIAR_ITEMS URL SHALL pass `is_https`.
+13. THE Home_Page SHALL show, after the last brand Fold and before the section of criterion 12, the Build_Block: a plain card with the class `build-block` that holds HOME_BUILD_HEADING as its heading, HOME_BUILD_TEXT, and a plain text link to `build-it-yourself.html` with the class `build-link` and the text HOME_BUILD_LINK. The Build_Block SHALL hold no button.
+14. THE Generator SHALL write `icon.svg` and `icon.png` with the four-bar mark of the design, and `icon.png` SHALL be a valid PNG image of 64 by 64 pixels.
+15. THE Generator SHALL show SITE_NAME next to the mark in the top row of every page, in the `<title>` of every page, and as the window title of the Home_Page.
+16. THE Generator SHALL write the model name and the reason of an excluded entry with `printer` `false` on no page.
 
 ### Requirement 3: Model page contents
 
@@ -75,15 +85,15 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 1. THE Model_Page SHALL show the model's `use_name` from the Data_File in the add-printer step as the exact name to expect in the "Use" field, and SHALL give numbered steps for choosing that name by hand in Printers & Scanners, in a Fold with the summary BY_HAND_SUMMARY.
 2. THE Model_Page SHALL give the install steps `INSTALL_STEPS` of the design as three numbered steps (open the installer, add the printer, print), with the "Open Anyway" sub-steps naming each button and setting exactly as macOS shows it, with the names confirmed under Requirement 7 criterion 6.
-3. THE Model_Page SHALL say that the Package supports macOS 13 and later and that only macOS 26 was tested.
+3. THE Model_Page SHALL say, in one line with the class `macos-support`, that the Package supports macOS 13 and later and that only macOS 26 was tested.
 4. WHEN a shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Printed on paper with macOS <major version> on <date>." It SHALL use the shown Print_Report with the latest date. The major version SHALL be the part of that report's macOS version before the first dot. The date SHALL be written as the day without a leading zero, the English month name and the four-digit year, for example "22 November 2026".
 5. WHEN no shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Nobody has reported a print with this model yet. It is on the list of the driver's authors."
-6. WHEN one or more Vendor_Notes exist for the model, THE Model_Page SHALL show each Vendor_Note sentence unchanged, with its check date in the format given in criterion 4.
+6. WHEN one or more Vendor_Notes exist for the model, THE Model_Page SHALL show each Vendor_Note sentence unchanged, with its check date in the format given in criterion 4, after the tested line of criterion 23 and the macOS support line of criterion 3, and outside the FOR_YOU_HEADING box.
 7. THE Model_Page SHALL carry exactly these sentences: "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan."
-8. THE Model_Page SHALL show in the technical Fold, for the Package and for the Source_Archive, the file name, the size given by `format_size` of criterion 20, and the SHA-256 from the Data_File, and a download link for the Source_Archive as given in Requirement 5. THE Model_Page SHALL show no byte count.
+8. THE Model_Page SHALL show in the technical Fold, for the Package and for the Source_Archive, the file name, the size given by `format_size` of criterion 20, and the SHA-256 from the Data_File. The download link for the Source_Archive in the technical Fold is the source link of criterion 24. THE Model_Page SHALL show no byte count.
 9. THE Model_Page SHALL link to the upstream commit at the Data_File `driver.commit_url`, as written.
-10. THE Model_Page SHALL contain no image element. Each install step and each sub-step SHALL be a separate `<li>`, so that a screenshot can be added after any step without editing the text of a step.
-11. THE Model_Page SHALL credit the driver with its name, its credit and its licence identifier from the Data_File.
+10. THE Model_Page SHALL contain an image element only as allowed by Requirement 4 criterion 11. Each install step and each sub-step SHALL be a separate `<li>`, so that a screenshot can be added after any step without editing the text of a step.
+11. THE Model_Page SHALL credit the driver with its name, its credit and its licence identifier from the Data_File, only inside the technical Fold of criterion 19.
 12. THE Model_Page SHALL have a section headed REMOVAL_HEADING on removing the driver, with numbered steps that need no Terminal, in a Fold with the summary REMOVAL_SUMMARY. The first step SHALL be to delete the printer in Printers & Scanners.
 13. After the first step, THE Model_Page SHALL give one numbered step per folder that holds a path of the Data_File `installed` list, in the order in which each folder first appears in that list. Each step SHALL name the folder and the files in it that belong to the Package, and SHALL say: open the folder in Finder with Go > Go to Folder, select the files the step names, choose Move to Trash, and confirm with an administrator password.
 14. THE step for the folder `/Library/Printers/PPDs/Contents/Resources/` SHALL name its files only by the common prefix `Resurrect-<driver id>-` and the number of `installed` paths in that folder, and SHALL list none of those paths.
@@ -91,10 +101,14 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 16. THE Model_Page SHALL show every path in the Data_File `installed` list in the technical Fold under FILES_HEADING, followed by a line that names the note file `/Library/Printers/Resurrect/<driver id>/SOURCE.txt` as the file that lists the same paths.
 17. WHEN the driver has no shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "Nobody has tried these removal steps yet. They will be checked on a real Mac before we call them tested."
 18. WHEN the driver has a shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "These removal steps were tried on macOS <major version> on <date>." It SHALL use the shown Removal_Report with the latest date, with the major version and the date written as in criterion 4.
-19. THE Model_Page SHALL show its parts in this order: (1) a link to the Home_Page, the model's manufacturer, the heading MODEL_HEADING, and the line of Requirement 5 criterion 6 for a development build; (2) a box headed FOR_YOU_HEADING with FOR_YOU, then the sentence of criterion 4 or 5, then the Vendor_Notes of criterion 6; (3) the download button of criterion 20; (4) the install steps of criterion 2; (5) a box headed NOT_DONE_HEADING with the sentences of criterion 7; (6) the removal section of criteria 12 to 18; (7) one Fold with the summary TECH_SUMMARY that holds the driver credit of criterion 11, the commit link of criterion 9, the facts of criterion 8 and the path list of criterion 16.
-20. THE Model_Page SHALL have exactly one download button: a link to the Package as given in Requirement 5, with the class `download` and the text DOWNLOAD_BUTTON, followed by DOWNLOAD_LINE, where `{size}` is the Package size written by `format_size` as given in the design, and by the sentences of criterion 3. The sizes in the technical Fold of criterion 8 use the same `format_size`.
+19. THE Model_Page SHALL show its parts in this order: (1) a link to the Home_Page, the model's manufacturer, the heading MODEL_HEADING, and the line of Requirement 5 criterion 6 for a development build; (2) a box headed FOR_YOU_HEADING with FOR_YOU; (3) the tested line of criterion 23, then the macOS support line of criterion 3, then the Vendor_Notes of criterion 6, all outside the box; (4) the download button and the file line of criterion 20; (5) the install steps of criterion 2; (6) a box headed NOT_DONE_HEADING with the sentences of criterion 7; (7) the removal section of criteria 12 to 18; (8) one Fold with the summary TECH_SUMMARY that holds, in this order, the source link of criterion 24, the driver credit of criterion 11, the maker-fix line of criterion 26 when the model has one, the commit link of criterion 9, the facts of criterion 8, the path list of criterion 16, and last the build link of criterion 25.
+20. THE Model_Page SHALL have exactly one download button: a link to the Package as given in Requirement 5, with the class `download` and the text DOWNLOAD_BUTTON, followed by DOWNLOAD_LINE as the only line under the button, where `{size}` is the Package size written by `format_size` as given in the design. The sizes in the technical Fold of criterion 8 use the same `format_size`.
 21. THE Model_Page SHALL show WHY_BLOCKED in the install step that opens the installer.
 22. THE Model_Page SHALL show each path of the Data_File `installed` list exactly once as page text with the class `path`; the only other place a full installed path appears in the page text SHALL be the line of criterion 16 that names `SOURCE.txt`.
+23. THE Model_Page SHALL show, after the FOR_YOU_HEADING box and before the download button, a line with the class `tested` that holds the label TESTED_LABEL in its own element, followed by the sentence of criterion 4 or criterion 5.
+24. THE Model_Page SHALL show, as the first item of the technical Fold of criterion 19, a link to the Source_Archive with the class `source-link` and the text SOURCE_LINK followed by the Source_Archive size written by `format_size`, using the same href rule as the download button of Requirement 5.
+25. THE Model_Page SHALL show, as the last item of the technical Fold of criterion 19, one plain text link to `build-it-yourself.html` with the class `build-link` and the text MODEL_BUILD_LINK. The link SHALL have the plain link style of the design's "Look", with no button style.
+26. WHEN a model's `maker_fix_reason` is not `null`, THE Model_Page SHALL show in the technical Fold one line with the class `maker-fix-line` that holds MAKER_FIX_LABEL in its own element, followed by the `maker_fix_reason` in an element with the class `maker-fix`. WHEN it is `null`, THE Model_Page SHALL have no such line.
 
 ### Requirement 4: Safe, honest output
 
@@ -103,15 +117,18 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 #### Acceptance Criteria
 
 1. THE Generator SHALL escape every value taken from a Data_File or Reports_File before writing it into HTML text or an HTML attribute value, replacing `&`, `<`, `>`, `"` and `'` with character references.
-2. THE Generator SHALL write each model name, "Use" name, excluded-model reason, installed path and Vendor_Note sentence so that the text or attribute value a standard HTML parser reads back from the page equals the input value; a hypothesis property test SHALL check this for strings that include `&`, `<`, `>`, `"`, `'` and non-ASCII characters.
-3. THE Generator SHALL write every page with no attribute whose name starts with `on` in any letter case and no attribute value that starts with `javascript:` in any letter case after leading whitespace is removed. Model_Pages SHALL have no `<script>` element. The Home_Page SHALL have exactly one `<script>` element, `<script src="search.js" defer></script>`, empty and with no other attribute. The Search_Script SHALL be a fixed text of the Generator, built from no Data_File or Reports_File value, and SHALL load nothing.
+2. THE Generator SHALL write each model name, "Use" name, excluded-model reason, maker-fix reason, installed path and Vendor_Note sentence so that the text or attribute value a standard HTML parser reads back from the page equals the input value; a hypothesis property test SHALL check this for strings that include `&`, `<`, `>`, `"`, `'` and non-ASCII characters.
+3. THE Generator SHALL write every page with no attribute whose name starts with `on` in any letter case and no attribute value that starts with `javascript:` in any letter case after leading whitespace is removed. Model_Pages and the Build_Page SHALL have no `<script>` element. The Home_Page SHALL have exactly one `<script>` element, `<script src="search.js" defer></script>`, empty and with no other attribute. The Search_Script SHALL be a fixed text of the Generator, built from no Data_File or Reports_File value, and SHALL load nothing. An `<img>` element is allowed only under criterion 11.
 4. IF the text a standard HTML parser reads from the Home_Page or a Model_Page contains a Banned_Phrase, THEN THE Generator SHALL stop and name the page and the phrase.
 5. THE repository SHALL contain an automated test that generates the site from test inputs and checks every generated page for each Banned_Phrase.
 6. THE Generator SHALL write every page with `lang="en"` on the `<html>` element, and all text the Generator itself adds to a page SHALL be in English.
 7. WHEN a page text or a Vendor_Note contains text such as "needs no driver" and no Banned_Phrase, THE Generator SHALL write the page without a stop; an automated test SHALL check this.
-8. THE Generator SHALL write on every page, as the first element after `<meta charset="utf-8">`, exactly `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">`.
-9. THE Generator SHALL write pages, `style.css` and `search.js` that load nothing from outside the site: no `http:` or `https:` URL, `url(`, `@import` or `@font-face` in `style.css` or `search.js`, no `<link>` element other than `<link rel="stylesheet" href="style.css">`, and no `<img>` element on any page.
-10. THE Home_Page SHALL hold every served model and its link to the Model_Page in its HTML, so that the page text a standard HTML parser reads with the `<script>` element removed lists and links every served model; an automated test SHALL check this.
+8. THE Generator SHALL write on every page, as the first element after `<meta charset="utf-8">`, exactly `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">`.
+9. THE Generator SHALL write pages, `style.css` and `search.js` that load nothing from outside the site: no `http:` or `https:` URL, `url(`, `@import` or `@font-face` in `style.css` or `search.js`, no banned API name of the design in `search.js`, no `<link>` element other than `<link rel="stylesheet" href="style.css">` and the two icon links of criterion 12, and no `<img>` element that breaks criterion 11. In `icon.svg`: no `http:` or `https:` other than the exact attribute `xmlns="http://www.w3.org/2000/svg"`, no `url(`, `@import`, `@font-face`, `<script` or `href`. IF `style.css`, `search.js` or `icon.svg` breaks this rule, THEN THE Generator SHALL stop and name the file and the reason.
+10. THE Home_Page SHALL hold every served model and its link to the Model_Page in its HTML, inside the closed brand Folds, so that the page text a standard HTML parser reads with the `<script>` element removed lists and links every served model; an automated test SHALL check this.
+11. THE Generator SHALL write an `<img>` element only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, and no `..` segment) that names a file the site contains, and only with a non-empty `alt` attribute. IF a page would hold an `<img>` that breaks this rule, THEN THE Generator SHALL stop and name the page and the reason.
+12. THE Generator SHALL write on every page, in `<head>` after the stylesheet link, exactly `<link rel="icon" href="icon.svg" type="image/svg+xml">` and then `<link rel="icon" href="icon.png" type="image/png">`.
+13. THE Generator SHALL write every `<a>` element whose `href` starts with `https://` with `target="_blank"` and `rel="noopener noreferrer"`. These links are the source links of the familiar section, the commit link, the driver source links in the sources block, the repository link on the Build_Page, and the Package and Source_Archive links when a Release_Base is given. THE Generator SHALL write every `<a>` element whose `href` is a relative file name of the site (a Model_Page, the Build_Page, the Home_Page, or a local copy of a Package or Source_Archive) with neither a `target` nor a `rel` attribute. IF a page would hold an `https://` link that lacks `target="_blank"` or `rel="noopener noreferrer"`, or a relative link with a `target` attribute, THEN THE Generator SHALL stop and name the page and the link.
 
 ### Requirement 5: Local view and download links
 
@@ -196,17 +213,32 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 21. IF a downloaded SHA-256 differs from the Data_File, THEN THE agent SHALL tell the human which file differs, SHALL not describe publishing as done, and SHALL change or delete nothing on GitHub until the human says what to do.
 22. Before the first `git push`, THE agent SHALL ask the human for her GitHub noreply address, show it, and run the read-only commands `git log --all --format='%H %ae %ce'` and `git config user.email`. IF any commit has an author or committer email other than that address, or `git config user.email` is not that address, THEN THE agent SHALL stop publishing, show the hash and both emails of each such commit or the configured email, and change no commit.
 
+### Requirement 9: The build-it-yourself page and the repository link
+
+**User Story:** As a person whose printer is not on this site, or who wants the installer built on my own Mac, I want a page that tells me how to build it myself, so that I can make an installer from an open-source driver.
+
+#### Acceptance Criteria
+
+1. THE Generator SHALL write the Build_Page `build-it-yourself.html` with, in this order: BUILD_HEADING as its heading; BUILD_INTRO; the subheading BUILD_FOR_HEADING; a bullet list of BUILD_CASE_OWN and BUILD_CASE_NEW; the subheading BUILD_HOW_HEADING; a numbered list of the repository step of criterion 2 and BUILD_STEP_README; and the power sentence BUILD_POWER.
+2. WHERE `--repository` is given, THE Build_Page SHALL show as the first numbered step BUILD_STEP_REPO, with `{link}` a link to the Repository_URL that has the Repository_URL as its text. WHERE `--repository` is not given, THE Build_Page SHALL show BUILD_NO_REPO as the first numbered step.
+3. IF the value of `--repository` is not an `https://` URL with a host name, or has a query or a fragment, THEN THE Generator SHALL exit with status 2 and a message that names the given value, before reading any Data_File or writing any file.
+4. IF a Release_Base is given and `--repository` is not given, THEN THE Generator SHALL exit with status 2 and a message that says `--repository` is required with `--release-base`, before reading any Data_File or writing any file.
+5. THE Generator SHALL link to the Build_Page from the Build_Block of the Home_Page with the text HOME_BUILD_LINK (Requirement 2 criterion 13) and from each Model_Page with the text MODEL_BUILD_LINK (Requirement 3 criterion 25), and from no other place.
+6. THE Generator SHALL name Kiro in page text only in BUILD_POWER on the Build_Page. No page title, heading, button, link text, other Fixed_Text or label SHALL contain "Kiro" in any letter case, and no class name or file name of the site SHALL contain "kiro" in any letter case.
+7. THE repository SHALL contain an automated test that generates the site from test inputs whose values do not contain "Kiro" and checks that the text a standard HTML parser reads from all generated pages together contains "Kiro", in any letter case, exactly once, on `build-it-yourself.html`.
+
 ## Fixed texts
 
 Each line below is one Fixed_Text, word for word.
 
+- SITE_NAME: "printagain"
 - HOME_HEADING: "Does your printer print blank pages from your Mac?"
 - HOME_PROBLEM: "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them."
 - SEARCH_LABEL: "Find your printer model"
 - SEARCH_PLACEHOLDER: "For example DCP-1610W"
-- SEARCH_HINT: "Press Command-F and type your model number to find it on this page."
+- SEARCH_HINT: "Open your printer's brand below to see its models."
 - SEARCH_NONE: "No model matches. Try only the number, for example 1610."
-- BRAND_HEADING: "{manufacturer} printers"
+- BRAND_SUMMARY: "{manufacturer} ({count})"
 - EXCLUDED_SUMMARY: "Models the driver lists but this installer does not serve ({count})"
 - SOURCES_HEADING: "Where the drivers come from"
 - MODEL_HEADING: "{model_name} on a Mac"
@@ -222,3 +254,22 @@ Each line below is one Fixed_Text, word for word.
 - TECH_SUMMARY: "Technical details: driver, licence, checksums and installed files"
 - FILES_HEADING: "Files the installer places ({count})"
 - BY_HAND_SUMMARY: "If the Use field says something else"
+- TESTED_LABEL: "How far this model is tested:"
+- SOURCE_LINK: "Source code of this exact version"
+- MAKER_FIX_LABEL: "Maker and model name changed by us:"
+- HOME_BUILD_HEADING: "Build the installer yourself"
+- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac."
+- HOME_BUILD_LINK: "How to build it yourself"
+- MODEL_BUILD_LINK: "Build this installer yourself on your own Mac"
+- FAMILIAR_HEADING: "Does this look familiar?"
+- FAMILIAR_NOTE: "These are other people's reports. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26."
+- BUILD_HEADING: "Build the installer yourself"
+- BUILD_INTRO: "You can build the same installer on your own Mac. Everything on this site is made from public code."
+- BUILD_FOR_HEADING: "This is for you if"
+- BUILD_CASE_OWN: "your printer is here, but you want a package built on your own Mac;"
+- BUILD_CASE_NEW: "your printer is not here, but an open-source driver supports it."
+- BUILD_HOW_HEADING: "How"
+- BUILD_STEP_REPO: "Open the repository: {link}"
+- BUILD_STEP_README: "Follow the README. The build shows every command before it runs and never asks for your password."
+- BUILD_NO_REPO: "The link to the source repository is added when the site is published."
+- BUILD_POWER: "For Kiro, we are preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet."

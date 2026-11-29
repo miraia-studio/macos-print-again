@@ -2,10 +2,11 @@
 
 ## Overview
 
-Tasks 1 to 9 are the base, already built and committed: one module and its tests each, the Data_File, the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line. Task 10 changes the pages to the new outline, the search script and the policy line, generates the local site, and gives it to the human for a first look. Task 11 adds the tests for the new pages. Task 12 is a checkpoint and a second look. Tasks 13 and 15 are agent procedures with the human, not code: the real check on paper and publishing. Task 14 adds the LICENSE file and the README section.
+Tasks 1 to 9 are the base, already built and committed: one module and its tests each, the Data_File, the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line. Task 10 changes the pages to the new outline, the search script and the policy line, generates the local site, and gives it to the human for a first look. Task 10.6 adds the third look (colours, mark and icons, the name printagain, folded brands, the Kiro buttons) before that look. Task 10.7 replaces those Kiro buttons with plain build links, so that Kiro is named once on the site. Task 10.8 reads Data_File format 2 (Maker_Fixes and the `printer` flag of the installer-builder). Task 10.10 makes the Build_Page short, sets one body font size, and leaves only the file line under the download button. Task 10.11 makes every external link open in a new tab. Task 10.9 regenerates the local site from the human's new development build. Task 11 adds the tests for the new pages. Task 12 is a checkpoint and a second look. Tasks 13 and 15 are agent procedures with the human, not code: the real check on paper and publishing. Task 14 adds the LICENSE file and the README section.
 
 Where a run stops:
-- A run of several tasks in one go ends after task 10.3. A later run, started after 10.4 is done, ends after task 12.1. The agent then reports and waits.
+- A run of several tasks in one go ends after task 10.11. A later run, started after 10.4 is done, ends after task 12.1. The agent then reports and waits.
+- Task 10.9 starts only after the human says that her development build of installer-builder task 13.6 is done. It is not part of a run of several tasks.
 - Tasks 10.4, 12.2, 13, 14 and 15 are never part of such a run. The human starts each of them herself, and the agent does them one step at a time with her: it shows the step, waits for her answer, and only then goes on to the next step.
 
 Rules for every task:
@@ -115,23 +116,48 @@ Rules for every task:
     - **Property 10, Property 11, Property 12** (command-line part)
     - **Validates: Requirements 1.13, 6.4**
 
-- [ ] 10. The new pages, first look (a run of several tasks ends after 10.3)
-  - [ ] 10.1 `texts.py`: the new Fixed_Texts, NOT_DONE reworded, SITE_NAME, SITE_LINE, the labels, INSTALL_STEPS with the comment `# Not verified on macOS 26. Confirm in the real check.`, and `format_size`. Remove HOME_INTRO, OPEN_ANYWAY_STEPS and ADD_PRINTER_STEPS. Update the existing tests in `tests/test_site_texts.py` that these changes break. No new property tests. Run the tests.
+- [ ] 10. The new pages, first look (a run of several tasks ends after 10.11)
+  - [x] 10.1 `texts.py`: the new Fixed_Texts, NOT_DONE reworded, SITE_NAME, SITE_LINE, the labels, INSTALL_STEPS with the comment `# Not verified on macOS 26. Confirm in the real check.`, and `format_size`. Remove HOME_INTRO, OPEN_ANYWAY_STEPS and ADD_PRINTER_STEPS. Update the existing tests in `tests/test_site_texts.py` that these changes break. No new property tests. Run the tests.
     - _Requirements: Fixed texts, 2.10, 3.2, 3.7, 3.20_
-  - [ ] 10.2 `pages.py`, the new `script.py` with `SEARCH_SCRIPT`, the new `STYLESHEET` as in the design's "Look", the common head with the CSP line, and the Home_Page and Model_Page outlines. `check_page` with the new script and CSP rules. `output.py` and `__main__.py` write `search.js`. Update the existing tests in `tests/test_site_pages.py`, `tests/test_site_checks.py`, `tests/test_site_main.py` and `tests/test_site_output.py` that the new outline breaks, keeping each test's purpose. Write no new tests here. Run the whole suite.
+  - [x] 10.2 `pages.py`, the new `script.py` with `SEARCH_SCRIPT`, the new `STYLESHEET` as in the design's "Look", the common head with the CSP line, and the Home_Page and Model_Page outlines. `check_page` with the new script and CSP rules. `output.py` and `__main__.py` write `search.js`. Update the existing tests in `tests/test_site_pages.py`, `tests/test_site_checks.py`, `tests/test_site_main.py` and `tests/test_site_output.py` that the new outline breaks, keeping each test's purpose. Write no new tests here. Run the whole suite.
     - _Requirements: 2.1, 2.6 to 2.8, 2.10, 2.11, 3.1 to 3.22, 4.1 to 4.3, 4.6, 4.8, 4.9_
-  - [ ] 10.3 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. If the Generator stops, the agent reports the stop and changes no check. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
+  - [x] 10.3 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. If the Generator stops, the agent reports the stop and changes no check. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
     - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6_
-  - [ ] 10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.3, and asks again. 10.4 is done only when she says the look is right.
+  - [x] 10.5 Implement the changes of the second look: the new Look (`style.py` STYLESHEET: the window card, the CSS logo mark, the accent colour), the tested line outside the FOR_YOU box with the Vendor_Notes, the credits (no footer credit, the Home_Page sources block, credit only in the Model_Page technical Fold), the source link next to the download button, the image rule and the new CSP line with `img-src 'self'`, `check_assets`, `--repository`, the Build_Page `build-it-yourself.html` and the BUILD_LINK from the Home_Page and each Model_Page, the familiar section with FAMILIAR_ITEMS and FAMILIAR_NOTE, and the reserved slug `build-it-yourself`. Add the new Fixed_Texts to `texts.py`. Update the existing tests in `tests/test_site_*.py` that these changes break, keeping each test's purpose; write no new tests here. Run the whole suite. Then regenerate the local site as in 10.3.
+    - _Requirements: 2.1, 2.5, 2.8, 2.12, 2.13, 3.6, 3.11, 3.19, 3.23, 3.24, 3.25, 4.3, 4.8, 4.9, 4.11, 9.1, 9.2, 9.3, 9.4, 9.5_
+  - [x] 10.6 Implement the third look: the exact colours, the four-bar mark, `icon.svg` and `icon.png` with the icon links, the asset check for `icon.svg`, SITE_NAME printagain, the folded brands and the search that opens them, the Kiro block and the model-page Kiro button, the Build_Page text, and removal of BUILD_LINK. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.3 with `--repository https://github.com/miraia/macos-print-again`. The repository link may not resolve until the repository is public; the agent says so when it shows the output.
+    - _Requirements: 2.1, 2.6, 2.9, 2.11, 2.12, 2.13, 2.14, 2.15, 3.19, 3.25, 4.9, 4.10, 4.12, 9.1, 9.5_
+  - [x] 10.7 Name Kiro once: the Build_Block on the Home_Page, the plain build link on the Model_Page, the new Build_Page texts, removal of the Kiro texts and classes. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.6, with `--repository https://github.com/miraia-studio/macos-print-again`.
+    - In `texts.py`: add HOME_BUILD_HEADING, HOME_BUILD_TEXT, HOME_BUILD_LINK, MODEL_BUILD_LINK, BUILD_OWN_MAC and BUILD_ASSISTANT; give BUILD_HEADING and BUILD_POWER their new wording; remove KIRO_HEADING, KIRO_TEXT, KIRO_BUTTON, KIRO_BUTTON_MODEL and BUILD_KIRO.
+    - In `pages.py`: the Build_Block `section.card.build-block` with an `a.build-link`, the Model_Page `p.build-model` with an `a.build-link`, and the Build_Page order of the design.
+    - In `style.py`: remove `.kiro`, `.kiro-button`, `.kiro-outline`, `.kiro-model` and the soft accent colour; add the plain `build-link` style of the design's "Look".
+    - _Requirements: 2.12, 2.13, 3.19, 3.25, 9.1, 9.5, 9.6; Fixed texts_
+  - [x] 10.8 Read data format 2: `maker_fix_reason`, `excluded[].printer`, the excluded fold with printers only, the maker-fix line in the technical fold. Update the existing tests and test inputs (`tests/site_inputs.py`) these changes break; write no new tests. Run the whole suite.
+    - In `datafile.py`: `format` 2 only, and the field rules of the design's Data_File table for `models[].maker_fix_reason` and `excluded[].printer`.
+    - In `texts.py`: MAKER_FIX_LABEL. In `pages.py`: the excluded Fold with `printer` `true` entries only and no Fold without them; the `maker-fix-line` in the technical Fold.
+    - After this task the Generator stops on `build/dist/brlaser-6.2.8/data.json`, which is format 1. The local site is regenerated in 10.9.
+    - _Requirements: 1.3, 1.14, 2.7, 2.16, 3.19, 3.26, 4.1, 4.2; Fixed texts_
+  - [x] 10.10 The short Build_Page, the one-body-size rule in the stylesheet, and the Model_Page download area with only the file line. Update the existing tests these changes break; write no new tests. Run the whole suite.
+    - In `texts.py`: add BUILD_INTRO, BUILD_FOR_HEADING, BUILD_HOW_HEADING, BUILD_STEP_REPO and BUILD_STEP_README; give BUILD_CASE_OWN and BUILD_CASE_NEW their new wording; remove BUILD_OWN_MAC, BUILD_README, BUILD_ASSISTANT and BUILD_NOT_PUBLISHED.
+    - In `pages.py`: `build_page` in the order of the design's "Build_Page", with the repository step or BUILD_NO_REPO as the first `<li>` of the `<ol>`; on the Model_Page, `p.macos-support` right after the tested line, only DOWNLOAD_LINE under the button, and the technical Fold starting with the `a.source-link` and ending with the `p.build-model`; the Source_Archive file name in the Fold as plain text.
+    - In `style.py`: only the four font sizes of the design's "Font sizes"; remove the heading-size rules inside blocks (such as `.sources h2`), the narrow-screen size changes and the size rules of `.lead`, `ul`, `.steps`, `.brand > summary` and `.download`.
+    - _Requirements: 3.3, 3.6, 3.8, 3.19, 3.20, 3.24, 3.25, 9.1, 9.2, 9.5; Fixed texts; design "Look"_
+  - [x] 10.11 External links open in a new tab: `target="_blank"` and `rel="noopener noreferrer"` on every `https://` link, none on site links, and the page check for it. Update the existing tests these changes break; write no new tests. Run the whole suite.
+    - In `pages.py`: one helper that writes every `<a>`, as in the design's "Pages" (Links).
+    - In `checks.py`: the link rule of `check_page`, with the reason texts of "Error Handling".
+    - _Requirements: 2.8, 2.12, 3.9, 3.20, 3.24, 4.13, 5.3, 9.2_
+  - [ ] 10.9 After the human's development build with the updated recipe (installer-builder task 13.6), regenerate the local site as in 10.6 with `--repository https://github.com/miraia-studio/macos-print-again`, from the Data_File of that build, `build/dist/brlaser-6.2.8-format2/data.json`. If the Generator stops, the agent reports the stop and changes no check.
+    - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6, 9.2_
+  - [ ] 10.4 Only when the human starts it. The agent gives the human `python3 -m http.server -d build/site` and the two addresses to open, `http://localhost:8000/` and `http://localhost:8000/brother-dcp-1610w-series.html`, and does not start the server. The human says what she sees, on a wide window and a narrow one, with and without the search. The agent changes text, layout or colours only with her word, shows each change, reruns the suite and 10.9, and asks again. 10.4 is done only when she says the look is right.
 
 - [ ] 11. Tests for the new pages (starts only after 10.4 is done)
   - [ ] 11.1 Tests in `tests/test_site_texts.py`: each Fixed_Text as a literal string equals its constant; `format_size` examples (0, 1, 1024, 1025, 1048575, 1048576, and the brlaser package size 244904 bytes, which gives "240 KB"); the property for `format_size`. Run the tests.
     - **Property 14: Size text**
     - **Validates: Requirements 3.7, 3.8, 3.20, 6.7**
-  - [ ] 11.2 Home_Page example tests in `tests/test_site_pages.py`: heading and problem first; the search block has `hidden` and the hint is shown in the HTML; brands in order with their models; the excluded Fold with its count; the sources section; the development line once. Run the tests.
-    - _Requirements: 2.6 to 2.8, 2.10, 2.11, 4.10, 5.6_
-  - [ ] 11.3 Model_Page example tests in `tests/test_site_pages.py`: the order of parts; FOR_YOU; one download button with class `download` and DOWNLOAD_LINE; INSTALL_STEPS with each sub-step its own `<li>`; WHY_BLOCKED; the by-hand Fold; NOT_DONE; the removal heading with its sentence outside the Fold and the steps inside it; the settings step with its count and no path list; the technical Fold with sizes from `format_size` and SHA-256, and no byte counts; each installed path once as a `path` element. Run the tests.
-    - _Requirements: 3.1, 3.2, 3.7, 3.8, 3.10, 3.12 to 3.14, 3.16 to 3.22_
+  - [ ] 11.2 Home_Page example tests in `tests/test_site_pages.py`: heading and problem first; the search block has `hidden` and SEARCH_HINT is shown in the HTML; the order brand Folds, Build_Block, familiar section, excluded Fold, sources last; the excluded Fold with its count; the development line once. The brand Folds themselves are tested in 11.19. Run the tests.
+    - _Requirements: 2.7, 2.8, 2.10, 2.11, 2.12, 2.13, 5.6_
+  - [ ] 11.3 Model_Page example tests in `tests/test_site_pages.py`: the order of parts of 3.19; FOR_YOU; `p.macos-support` with MACOS_SUPPORT right after the tested line and before the button; one download button with class `download`, followed by DOWNLOAD_LINE as the only line before the install steps; the technical Fold starts with the `a.source-link` and ends with the `a.build-link`; INSTALL_STEPS with each sub-step its own `<li>`; WHY_BLOCKED; the by-hand Fold; NOT_DONE; the removal heading with its sentence outside the Fold and the steps inside it; the settings step with its count and no path list; the technical Fold with sizes from `format_size` and SHA-256, and no byte counts; each installed path once as a `path` element. Run the tests.
+    - _Requirements: 3.1, 3.2, 3.3, 3.7, 3.8, 3.10, 3.12 to 3.14, 3.16 to 3.22, 3.24, 3.25_
   - [ ] 11.4 `check_page` example tests in `tests/test_site_checks.py`: a script on a Model_Page; zero, two, or a changed script element on the Home_Page; a missing or changed CSP line; `http:`, `https:`, `url(`, `@import` or `@font-face` in the stylesheet or the script; the banned API names in the script. Exact reason texts. Run the tests.
     - _Requirements: 4.3, 4.8, 4.9, 6.7_
   - [ ] 11.5 Property test in `tests/test_site_checks.py`, Property 2 as updated. Run the tests.
@@ -140,21 +166,56 @@ Rules for every task:
   - [ ] 11.6 Property test in `tests/test_site_pages.py`, Property 8 as updated. Run the tests.
     - **Property 8: Removal steps by folder**
     - **Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16, 3.22**
-  - [ ] 11.7 Property test in `tests/test_site_main.py`. Run the tests.
+  - [ ] 11.7 Property test in `tests/test_site_main.py`, Property 13 as updated: the models sit in closed brand Folds with their counts. Run the tests.
     - **Property 13: Policy line and models without the script**
     - **Validates: Requirements 4.8, 4.10, 2.6, 2.11**
-  - [ ] 11.8 Property test in `tests/test_site_pages.py`, Property 1 as updated, if the classed elements moved. Run the tests.
+  - [ ] 11.8 Property test in `tests/test_site_pages.py`, Property 1 as updated, with the maker-fix reason among the values. Run the tests.
     - **Property 1: Escaping round trip**
-    - **Validates: Requirements 4.1, 4.2, 3.1, 3.6**
+    - **Validates: Requirements 4.1, 4.2, 3.1, 3.6, 3.26**
   - [ ] 11.9 Property test in `tests/test_site_texts.py` for `format_size`, if 11.1 did not already write it. Run the tests.
     - **Property 14: Size text**
     - **Validates: Requirements 3.8, 3.20**
   - [ ] 11.10 Tests in `tests/test_site_main.py`: `search.js` is written and equals `SEARCH_SCRIPT` byte for byte. The design's success summary lists pages only, so the test checks that `search.js` is not listed there. Property 6 (Determinism) still covers `search.js`. Run the tests.
     - **Property 6: Determinism**
     - **Validates: Requirements 2.1, 2.9, 4.3**
+  - [ ] 11.11 Build_Page and familiar section in `tests/test_site_pages.py`: `build_page` holds, in the design's order, BUILD_HEADING, BUILD_INTRO, the `h2` BUILD_FOR_HEADING with a `<ul>` of BUILD_CASE_OWN and BUILD_CASE_NEW, the `h2` BUILD_HOW_HEADING with an `<ol>` of two steps, and BUILD_POWER, and has no script; with a Repository_URL the first step is BUILD_STEP_REPO with a link whose href and text are the Repository_URL, without one the first step is BUILD_NO_REPO; the second step is BUILD_STEP_README; `texts` has no BUILD_OWN_MAC, BUILD_README, BUILD_ASSISTANT or BUILD_NOT_PUBLISHED; the familiar section is after the Build_Block and before the excluded Fold, with FAMILIAR_HEADING, one item per FAMILIAR_ITEMS entry, a link for items with a URL and plain text for the item with none, then FAMILIAR_NOTE; every FAMILIAR_ITEMS URL passes `is_https`. Run the tests.
+    - _Requirements: 2.12, 9.1, 9.2_
+  - [ ] 11.12 `--repository` and the Build_Page in `tests/test_site_main.py`: `build-it-yourself.html` is written and listed in the summary; a good `--repository` value is accepted; a bad value exits 2 with the argparse message, nothing read or written; `--release-base` without `--repository` exits 2 with `--repository is required with --release-base`; a model whose slug is `build-it-yourself` stops. Run the tests.
+    - _Requirements: 2.1, 2.5, 9.3, 9.4_
+  - [ ] 11.13 Tested line, credits and source link in `tests/test_site_pages.py`: the tested line has class `tested`, holds TESTED_LABEL in its own element and then the sentence of 3.4 or 3.5, and sits outside the FOR_YOU box; the Vendor_Notes follow it, outside the box; no footer holds a driver credit; the Home_Page `sources` block shows each driver's name, credit, licence and source once; the Vendor_Notes come after the `p.macos-support` line; the source link has class `source-link`, text SOURCE_LINK and the Source_Archive size from `format_size`, with the Source_Archive href, is the first item of the technical Fold, and is the only link to the Source_Archive on the page. Run the tests.
+    - _Requirements: 2.8, 3.3, 3.6, 3.8, 3.11, 3.23, 3.24_
+  - [ ] 11.14 Image rule, CSP and asset check in `tests/test_site_checks.py`: the CSP line holds `img-src 'self'`; `check_page` accepts an `<img>` with a relative site file and a non-empty `alt`, and stops on a `src` with a scheme, a leading `//`, a leading `/`, a `..` segment, a file not in the site, and on a missing or empty `alt`, each with its exact reason; `check_assets` stops on `http:`, `https:`, `url(`, `@import`, `@font-face` in the stylesheet or the script and on each banned API name in the script, each with its exact reason. The `icon.svg` part of `check_assets` is tested in 11.16. Run the tests.
+    - _Requirements: 4.8, 4.9, 4.11, 6.7_
+  - [ ] 11.15 Colours in the new `tests/test_site_style.py`: the set of hex colour values in `STYLESHEET`, compared without regard to case, is exactly the colour table of the design's "Look" plus `#00A3D9`, `#D6247F` and `#F2C200`; the stylesheet holds none of `rgb(`, `rgba(`, `hsl(`, `hsla(`. Run the tests.
+    - _Requirements: 4.9; design "Look"_
+  - [ ] 11.16 `icon.svg` in the new `tests/test_site_icon.py`: the written `icon.svg` equals `ICON_SVG` byte for byte; it holds the four bars in the design's order and colours and the dark-mode rule for the fourth bar; `check_assets` passes on it and stops, with its exact reason, on `https:`, `http://example.invalid/`, the namespace URL outside the exact `xmlns` attribute, `url(`, `@import`, `@font-face`, `<script` and `href` added to it. Run the tests.
+    - _Requirements: 2.1, 2.14, 4.9, 6.7_
+  - [ ] 11.17 `icon.png` in the new `tests/test_site_icon_png.py`: parse the bytes with `struct`: the PNG signature, then `IHDR` (64 by 64, bit depth 8, colour type 6, compression 0, filter 0, interlace 0), `IDAT`, and `IEND` last; the CRC of every chunk equals `zlib.crc32` of its type and data; `zlib.decompress` of the `IDAT` data gives 64 rows of one filter byte 0 and 64 RGBA pixels; the bar pixels have the design's colours with alpha 255 and every other pixel has alpha 0; two calls of `icon_png()` and two runs of `main` give the same bytes. Run the tests.
+    - _Requirements: 2.1, 2.9, 2.14_
+  - [ ] 11.18 Icon links in the new `tests/test_site_head.py`: every generated page (Home_Page, Build_Page, each Model_Page) holds, after the stylesheet link, exactly `<link rel="icon" href="icon.svg" type="image/svg+xml">` and `<link rel="icon" href="icon.png" type="image/png">`, and no other `<link>`; `check_page` stops with its exact reason on a page with a missing icon link or an extra `<link>`. Run the tests.
+    - _Requirements: 4.9, 4.12, 6.7_
+  - [ ] 11.19 Brand folds in the new `tests/test_site_brands.py`, with the `<script>` element removed: one `details.brand` per manufacturer, in alphabetical order with case ignored, over two drivers; no `open` attribute; each summary is BRAND_SUMMARY with the manufacturer and its count of served models; the models inside in `model_name` order; every served model linked once as `a.model-name` to `<slug>.html`; no `hidden` on a Fold or an item. Run the tests.
+    - _Requirements: 2.6, 2.11, 4.10_
+  - [ ] 11.20 Build_Block, build link and Kiro once, in the new `tests/test_site_build.py`: on the Home_Page the `section.build-block` comes after the last brand Fold and before the familiar section, and holds HOME_BUILD_HEADING, HOME_BUILD_TEXT and one `a.build-link` to `build-it-yourself.html` with HOME_BUILD_LINK, and no `a.download`; on each Model_Page one `a.build-link` to `build-it-yourself.html` with MODEL_BUILD_LINK is the last item of the technical Fold. Kiro once: over the site generated by `main` from test inputs whose values do not contain "Kiro", the text `checks.page_text` reads from all pages together contains "Kiro", in any letter case, exactly once, on `build-it-yourself.html`, inside BUILD_POWER; no class name in any page and no file name of the site contains "kiro" in any letter case; no constant in `texts` other than BUILD_POWER contains "kiro" in any letter case. Run the tests.
+    - _Requirements: 2.13, 3.19, 3.25, 9.5, 9.6, 9.7_
+  - [ ] 11.21 SITE_NAME in `tests/test_site_head.py`: SITE_NAME is "printagain"; it is in the top row and in the `<title>` of every page, and is the window title of the Home_Page. Run the tests.
+    - _Requirements: 2.15_
+  - [ ] 11.22 Old texts gone, in `tests/test_site_build.py`: `texts` has no `BUILD_LINK`, `KIRO_HEADING`, `KIRO_TEXT`, `KIRO_BUTTON`, `KIRO_BUTTON_MODEL` or `BUILD_KIRO`; no link to `build-it-yourself.html` sits outside the technical Fold of a Model_Page; the only links to `build-it-yourself.html` are the `a.build-link` of the Build_Block and the `a.build-link` at the end of the technical Fold of each Model_Page. Run the tests.
+    - _Requirements: 3.19, 3.25, 9.5_
+  - [ ] 11.23 Excluded-model filter in the new `tests/test_site_excluded.py`, as in the design's "Excluded-model filter" test: the Fold lists only entries with `printer` `true`, with their reasons and count; no Fold with only `printer` `false` entries or with none; the model name and reason of each `printer` `false` entry are on no generated page. Run the tests.
+    - _Requirements: 2.7, 2.16_
+  - [ ] 11.24 Maker-fix line in the new `tests/test_site_maker.py`, as in the design's "Maker-fix line" test: one `p.maker-fix-line` in the technical Fold after the driver credit and before the commit link, MAKER_FIX_LABEL in `span.maker-fix-label`, the reason read back from `span.maker-fix`; no line for a model with `null`; the model in the brand Fold of its corrected manufacturer. MAKER_FIX_LABEL as a literal string equals its constant. Run the tests.
+    - _Requirements: 2.6, 3.19, 3.26, 6.7_
+  - [ ] 11.25 Data_File format 2 in `tests/test_site_datafile.py`: `format` 1 stops naming `format`; a missing, empty or non-text `maker_fix_reason` and a missing or non-boolean `excluded[].printer` each stop naming the field path, with the exact reason text. Extend the Property 10 generator of 2.3 with these fields. Run the tests.
+    - **Property 10: Data_File checks name the field**
+    - **Validates: Requirements 1.3, 1.14**
+  - [ ] 11.26 Font sizes in `tests/test_site_style.py`: the set of `font-size` values in `STYLESHEET` is exactly `26px`, `21px`, `17px` and `15px`, and the only `font:` shorthand is `font: inherit`. Run the tests.
+    - _Requirements: design "Look", "Font sizes"_
+  - [ ] 11.27 External links in the new `tests/test_site_links.py`, as in the design's "External links" test: over a site generated by `main` with local copies, and one generated with a Release_Base and `--repository`, every `<a>` whose `href` starts with `https://` has `target="_blank"` and `rel="noopener noreferrer"`, and every `<a>` with a relative `href` has neither; `check_page` stops, with its exact reason, on an `https://` link without `target`, one without `rel`, and a site link with `target`. Run the tests.
+    - _Requirements: 4.13, 6.7_
 
 - [ ] 12. Checkpoint and second look
-  - [ ] 12.1 Run `.venv/bin/python -m unittest` and show the output, then regenerate the local site as in 10.3. A run of several tasks ends here.
+  - [ ] 12.1 Run `.venv/bin/python -m unittest` and show the output, then regenerate the local site as in 10.9. A run of several tasks ends here.
     - _Requirements: 5.1, 6.6_
   - [ ] 12.2 Only when the human starts it: she looks at the site again as in 10.4.
 
@@ -179,19 +240,21 @@ Rules for every task:
     - _Requirements: 7.10 to 7.14, 7.16_
   - [ ] 13.9 The agent changes the constants in `texts.py` to the names and wording the human gave, runs `.venv/bin/python -m unittest` and shows the output, and regenerates the site. The Package is not rebuilt.
     - _Requirements: 7.6, 7.10, 7.14_
+  - [ ] 13.10 The screenshots. The human takes screenshots of the "Open Anyway" and "Add Printer" windows during the check. With the human, the agent decides where the image files live in the site and how an install step names its image, and changes `structure.md` to say so, with the human's approval. The agent adds each `<img>` with a non-empty `alt` and a site-relative `src` that names a file the site contains (Requirement 4.11), reruns the suite and regenerates the site. No image is added until the files and the naming are decided here.
+    - _Requirements: 3.10, 4.11, 7.6_
 
 - [ ] 14. LICENSE, README and checkpoint
   - Never part of a run of several tasks. The human starts it; the agent shows each file before it writes it.
   - [ ] 14.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.
-  - [ ] 14.2 Update the README: replace "The licence of our own code is not chosen yet" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options, the one script `search.js` for the model search on the home page, and viewing the site with `python3 -m http.server -d build/site`. No other README change.
+  - [ ] 14.2 Update the README: replace "The licence of our own code is not chosen yet" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options (including `--repository`), the one script `search.js` for the model search on the home page, and viewing the site with `python3 -m http.server -d build/site`. Ensure the README documents building an installer from a recipe yourself, so that the Build_Page `build-it-yourself.html` can point to it; the builder's `check` and `build` sections already cover this, so add only what is missing. No other README change.
   - [ ] 14.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 15. Publishing (agent procedure, only after the human says to publish)
-  - Never part of a run of several tasks. Each sub-task and each command is done one at a time, after her answer to the step before. The repository name must come from the human before 15.1.
+  - Never part of a run of several tasks. Each sub-task and each command is done one at a time, after her answer to the step before. The repository is `miraia-studio/macos-print-again` (product.md); the Repository_URL is `https://github.com/miraia-studio/macos-print-again`. Before 15.1 the agent reminds the human of the open point in design.md: the owner, the organisation `miraia-studio`, differs from `marie0901` in the identifier prefix and the licence.
   - Binding: Requirement 8, the website section of `tech.md`, and "Publishing (agent procedure)" in design.md.
   - Nothing in this task starts until the human says to publish. Every `git push`, `gh` and Pages command is shown in full and run only after a yes for that command. A "no" stops publishing, and the agent lists the steps not done. A failed command stops publishing, and the agent shows the error and says which steps were done.
-  - [ ] 15.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.
-    - _Requirements: 8.1, 8.4 to 8.10, 8.22_
+  - [ ] 15.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` and `--repository https://github.com/miraia-studio/macos-print-again` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.
+    - _Requirements: 8.1, 8.4 to 8.10, 8.22, 9.2, 9.4_
   - [ ] 15.2 GitHub commands, only after all checks pass: `git push` of the main branch; per Release_Tag, create, skip, stop or upload only the missing file as in the design, never `--clobber` and never `gh release delete`; replace the whole `gh-pages` content with the folder from 15.1 in one new commit and push without force; set the Pages source the first time.
     - _Requirements: 8.2, 8.3, 8.11 to 8.19_
   - [ ] 15.3 The agent downloads the Package and the Source_Archive from each Release, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes nothing on GitHub until the human says what to do.
@@ -200,8 +263,8 @@ Rules for every task:
 ## Notes
 
 - Property tests are required; each one checks a property of design.md.
-- A run of several tasks ends after 10.3. A later run, started after 10.4 is done, ends after 12.1. Tasks 10.4, 12.2, 13, 14 and 15 need the human and are done one step at a time: the agent shows each command or file and waits for her answer.
-- The dependency graph below lists only the tasks a run may do. Tasks 1 to 9 are done. Waves 12 to 14 are the run that ends after 10.3. Waves 15 to 19 start only after 10.4 is done. Tasks that share a test file are in different waves. Tasks 10.4, 12.2 and 13 to 15 are not in the graph and go in the order of this file.
+- A run of several tasks ends after 10.11. A later run, started after 10.4 is done, ends after 12.1. Tasks 10.4, 12.2, 13, 14 and 15 need the human and are done one step at a time: the agent shows each command or file and waits for her answer. Task 10.9 waits for the human's development build.
+- The dependency graph below lists only the tasks a run may do. Tasks 1 to 9 are done. Waves 12 to 20 are the run that ends after 10.11. Waves 21 to 27 start only after 10.4 is done. Tasks that share a test file are in different waves. Tasks 10.9, 10.4, 12.2 and 13 to 15 are not in the graph and go in the order of this file.
 - `fakeprinter/` and its spec do not change. The power and the splix recipe are not part of this spec.
 
 ## Task Dependency Graph
@@ -224,11 +287,19 @@ Rules for every task:
     { "id": 12, "tasks": ["10.1"] },
     { "id": 13, "tasks": ["10.2"] },
     { "id": 14, "tasks": ["10.3"] },
-    { "id": 15, "tasks": ["11.1", "11.2", "11.4", "11.10"] },
-    { "id": 16, "tasks": ["11.3", "11.5", "11.7", "11.9"] },
-    { "id": 17, "tasks": ["11.6"] },
-    { "id": 18, "tasks": ["11.8"] },
-    { "id": 19, "tasks": ["12.1"] }
+    { "id": 15, "tasks": ["10.5"] },
+    { "id": 16, "tasks": ["10.6"] },
+    { "id": 17, "tasks": ["10.7"] },
+    { "id": 18, "tasks": ["10.8"] },
+    { "id": 19, "tasks": ["10.10"] },
+    { "id": 20, "tasks": ["10.11"] },
+    { "id": 21, "tasks": ["11.1", "11.2", "11.4", "11.7", "11.15", "11.16", "11.17", "11.18", "11.19", "11.20", "11.23", "11.24", "11.25", "11.27"] },
+    { "id": 22, "tasks": ["11.3", "11.5", "11.9", "11.10", "11.21", "11.22", "11.26"] },
+    { "id": 23, "tasks": ["11.6", "11.12", "11.14"] },
+    { "id": 24, "tasks": ["11.8"] },
+    { "id": 25, "tasks": ["11.11"] },
+    { "id": 26, "tasks": ["11.13"] },
+    { "id": 27, "tasks": ["12.1"] }
   ]
 }
 ```

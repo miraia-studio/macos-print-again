@@ -61,6 +61,9 @@ BASE = "https://example.invalid/synthetic/releases/download/"
 BASE_SHOWN = "https://example.invalid/synthetic/releases/download"
 TAG = f"{DRIVER_ID}-1.0"
 MODEL_PAGES = ["synthetic-one.html", "synthetic-two.html"]
+BUILD_PAGE = "build-it-yourself.html"
+# --release-base needs --repository (Requirement 9.4).
+REPOSITORY = "https://example.invalid/synthetic/repository"
 
 
 def snapshot(path) -> Any:
@@ -252,7 +255,8 @@ class DataFileStopTest(MainTestCase):
                          f"are both for driver {DRIVER_ID}.")
 
     def test_development_build_with_release_base(self) -> None:
-        self.assert_stop(self.args("--release-base", BASE),
+        self.assert_stop(self.args("--release-base", BASE,
+                                   "--repository", REPOSITORY),
                          f"Stopped at data file: {self.data_file} is a "
                          "development build and cannot be published with "
                          "--release-base.")
@@ -360,7 +364,7 @@ class PagesStopTest(MainTestCase):
         self.with_models("Index", "Synthetic Two")
         self.assert_stop(self.args(),
                          f'Stopped at pages: the model "Index" ({DRIVER_ID}) '
-                         "gives the slug index, which is the home page.")
+                         "gives the slug index, which is reserved.")
 
     def test_settings_file_without_prefix(self) -> None:
         data = synthetic_data()
@@ -386,8 +390,9 @@ class PagesStopTest(MainTestCase):
 
     def test_script_element(self) -> None:
         self.home_returns('<html lang="en"><script></script></html>',
-                          "Stopped at pages: index.html contains a script "
-                          "element.")
+                          "Stopped at pages: index.html must have exactly one "
+                          'script element, <script src="search.js" '
+                          "defer></script>.")
 
     def test_event_attribute(self) -> None:
         self.home_returns('<html lang="en"><p onClick="x">synthetic</p></html>',
@@ -639,7 +644,8 @@ class DeterminismPropertyTest(unittest.TestCase):
                     args = [str(f) for f in files] + [
                         "--out", str(out), "--recipes", str(recipes)]
                     if release_base is not None:
-                        args += ["--release-base", release_base]
+                        args += ["--release-base", release_base,
+                                 "--repository", REPOSITORY]
                     code, _, err = run(args)
                     self.assertEqual((code, err), (0, ""))
                     outs.append(out)
@@ -705,12 +711,14 @@ class SuccessTest(MainTestCase):
             f"No reports for {DRIVER_ID}: {self.reports_path} does not exist.",
             f"Site written to {self.out}:",
             "  index.html",
+            f"  {BUILD_PAGE}",
             "  synthetic-one.html",
             "  synthetic-two.html",
             f"Download links point to copies in {self.out}.",
         ]))
         self.assertEqual(sorted(os.listdir(self.out)), sorted([
-            MARK_NAME, "index.html", "style.css", PACKAGE_FILE, ARCHIVE_FILE,
+            MARK_NAME, "index.html", BUILD_PAGE, "style.css", "search.js",
+            "icon.svg", "icon.png", PACKAGE_FILE, ARCHIVE_FILE,
         ] + MODEL_PAGES))
         self.assertEqual((self.out / MARK_NAME).read_bytes(),
                          MARK_TEXT.encode("utf-8"))
@@ -813,13 +821,16 @@ class ReleaseBaseTest(MainTestCase):
         with mock.patch("socket.socket",
                         side_effect=OSError("synthetic: no network in tests")) \
                 as sock:
-            code, out, err = run(self.args("--release-base", BASE))
+            code, out, err = run(self.args("--release-base", BASE,
+                                           "--repository", REPOSITORY))
         self.assertEqual((code, err), (0, ""))
         sock.assert_not_called()
         self.assertTrue(out.endswith(
             f"Download links point to {BASE_SHOWN}/.\n"))
         self.assertEqual(sorted(os.listdir(self.out)), sorted(
-            [MARK_NAME, "index.html", "style.css"] + MODEL_PAGES))
+            [MARK_NAME, "index.html", BUILD_PAGE, "style.css", "search.js",
+             "icon.svg", "icon.png"]
+            + MODEL_PAGES))
         for name in MODEL_PAGES:
             links = hrefs(self.page(name))
             self.assertIn(f"{BASE_SHOWN}/{TAG}/{PACKAGE_FILE}", links)
@@ -887,9 +898,11 @@ def expected_link(stem: str, tag: str, file_name: str) -> str:
 _NAME_ALPHABET = ("abcdefghijklmnopqrstuwxyzABCDEFGHIJKLMNOPQRSTUWXYZ0123456789"
                   " -_+.%&#?=~!@,;'()\u00e9")
 # A file name is never one the Generator writes itself: index.html,
-# style.css, the mark, or any page. Every name ending in ".html" is left out,
-# which covers every <slug>.html. Compared case-insensitively.
-_SITE_NAMES = {"index.html", "style.css", MARK_NAME}
+# style.css, search.js, icon.svg, icon.png, the mark, or any page. Every name
+# ending in ".html" is left out, which covers every <slug>.html. Compared
+# case-insensitively.
+_SITE_NAMES = {"index.html", "style.css", "search.js", "icon.svg", "icon.png",
+               MARK_NAME}
 _FILE_NAME = st.text(alphabet=_NAME_ALPHABET, min_size=1, max_size=30).filter(
     lambda n: not n.startswith(".") and n.strip() != ""
     and n.lower() not in _SITE_NAMES and not n.lower().endswith(".html"))
@@ -952,7 +965,8 @@ class ReleaseLinkPropertyTest(MainTestCase):
                     "synthetic: no network in tests")) as sock:
                 code, _, err = run([str(data_file), "--out", str(out),
                                     "--recipes", str(recipes),
-                                    f"--release-base={value}"])
+                                    f"--release-base={value}",
+                                    "--repository", REPOSITORY])
             self.assertEqual((code, err), (0, ""))
             sock.assert_not_called()
             self.assertFalse({package_file, archive_file}
@@ -998,7 +1012,7 @@ class BannedPhraseTest(MainTestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(tuple(checks.BANNED), BANNED_PHRASES)
         names = sorted(n for n in os.listdir(self.out) if n.endswith(".html"))
-        self.assertEqual(names, sorted(["index.html"] + MODEL_PAGES))
+        self.assertEqual(names, sorted(["index.html", BUILD_PAGE] + MODEL_PAGES))
         for name in names:
             text = checks.page_text(self.page(name))
             normal = " ".join(text.split()).lower()

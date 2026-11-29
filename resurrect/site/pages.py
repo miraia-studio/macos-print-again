@@ -4,10 +4,11 @@
 Data_File ``installed`` list, as in the design's "Removal steps".
 Values stay unescaped there; the page code escapes them when it renders.
 
-``home_page`` and ``model_page`` render the pages as in the design's
-"Pages". Every value from a Data_File or Reports_File goes through
-``html.escape(value, quote=True)``. The fixed texts come from texts.py and
-are escaped too, because some hold ``&``, ``>`` or ``"``.
+``home_page``, ``model_page`` and ``build_page`` render the pages as in the
+design's "Pages". Every value from a Data_File or Reports_File goes through
+``html.escape(value, quote=True)`` (layout.e). The HTML helpers and the
+common frame of every page are in layout.py, split out so that this file
+stays under 500 lines.
 
 The shown reports are chosen here with ``reports.shown`` and a ``say``
 that prints nothing. The lines for left-out reports are printed once, by
@@ -16,17 +17,21 @@ the caller in step ``reports``; the pages never print.
 from __future__ import annotations
 
 import datetime
-import html
 import posixpath
-import string
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional
 
 from resurrect.builder.errors import Stop
 from resurrect.site import reports as reports_module
 from resurrect.site import texts
-from resurrect.site.checks import slug
+from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
+from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
+                                   link, ol, p, page, span)
+from resurrect.site.style import STYLESHEET
+
+__all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page",
+           "STYLESHEET"]
 
 SETTINGS_FOLDER = "/Library/Printers/PPDs/Contents/Resources/"
 NOTES_PARENT = "/Library/Printers/Resurrect/"
@@ -34,13 +39,10 @@ NOTES_PARENT = "/Library/Printers/Resurrect/"
 
 @dataclass(frozen=True)
 class Step:
-    """One numbered removal step.
-
-    ``text`` is the plain, unescaped step text. ``paths`` are installed
-    paths to show in a list below the step; empty for most steps."""
+    """One numbered removal step. ``text`` is the plain, unescaped step
+    text. No step text holds a full installed path."""
 
     text: str
-    paths: Tuple[str, ...] = ()
 
 
 def _names(names: List[str]) -> str:
@@ -50,9 +52,9 @@ def _names(names: List[str]) -> str:
     return "the files " + ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def _folder_step(folder: str, middle: str, paths: Tuple[str, ...] = ()) -> Step:
-    text = " ".join((texts.OPEN_FOLDER.format(folder=folder), middle, texts.TRASH))
-    return Step(text, paths)
+def _folder_step(folder: str, middle: str) -> Step:
+    return Step(" ".join((texts.OPEN_FOLDER.format(folder=folder), middle,
+                          texts.TRASH)))
 
 
 def removal_steps(driver: Driver) -> List[Step]:
@@ -77,7 +79,7 @@ def removal_steps(driver: Driver) -> List[Step]:
                                         f"settings folder but does not start "
                                         f"with {prefix}")
             middle = texts.SELECT_PREFIX.format(count=len(paths), id=driver_id)
-            steps.append(_folder_step(folder, middle, tuple(paths)))
+            steps.append(_folder_step(folder, middle))
         elif folder == notes_folder:
             middle = texts.SELECT_FOLDER.format(id=driver_id)
             steps.append(_folder_step(NOTES_PARENT, middle))
@@ -88,131 +90,111 @@ def removal_steps(driver: Driver) -> List[Step]:
     return steps
 
 
-# Rendering.
-
-STYLESHEET = """\
-body {
-  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 1.05rem;
-  line-height: 1.5;
-  color: #1d1d1f;
-  background: #ffffff;
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
-}
-h1 { font-size: 1.8rem; line-height: 1.25; }
-h2 { font-size: 1.35rem; margin-top: 2rem; }
-h3 { font-size: 1.1rem; margin-top: 1.5rem; }
-li { margin: 0.4rem 0; }
-code, .path { font-family: Menlo, Monaco, monospace; font-size: 0.9rem; }
-.sha256 { word-break: break-all; }
-.path { word-break: break-all; }
-.development {
-  border: 2px solid #b00020;
-  color: #b00020;
-  padding: 0.5rem 0.75rem;
-  font-weight: bold;
-}
-a { color: #0645ad; }
-"""
-
-_FORMATTER = string.Formatter()
-
-
-def _e(value: object) -> str:
-    """Escape one value for HTML text or an attribute value."""
-    return html.escape(str(value), quote=True)
-
-
-def _fill(template: str, **fragments: str) -> str:
-    """Fill a fixed text from texts.py. The literal parts are escaped; each
-    placeholder is replaced by its fragment, which is HTML the caller made
-    from escaped values."""
-    parts: List[str] = []
-    for literal, name, _spec, _conv in _FORMATTER.parse(template):
-        parts.append(html.escape(literal, quote=True))
-        if name is not None:
-            parts.append(fragments[name])
-    return "".join(parts)
-
-
-def _span(cls: str, value: object, tag: str = "span") -> str:
-    """An element of class cls that holds the escaped value and nothing else."""
-    return f'<{tag} class="{cls}">{_e(value)}</{tag}>'
-
-
-def _link(href: str, text_html: str, cls: Optional[str] = None) -> str:
-    attr = f' class="{cls}"' if cls else ""
-    return f'<a href="{_e(href)}"{attr}>{text_html}</a>'
-
-
-def _page(title: str, body: Iterable[str]) -> str:
-    lines = [
-        "<!DOCTYPE html>",
-        '<html lang="en">',
-        "<head>",
-        '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"<title>{title}</title>",
-        '<link rel="stylesheet" href="style.css">',
-        "</head>",
-        "<body>",
-    ]
-    lines.extend(body)
-    lines.extend(["</body>", "</html>", ""])
-    return "\n".join(lines)
-
-
-def _development(driver: Driver) -> List[str]:
-    if driver.data["development_build"]:
-        return [f'<p class="development">{_fill(texts.DEVELOPMENT)}</p>']
-    return []
-
-
 def _date(value: str) -> str:
     return texts.format_date(datetime.date.fromisoformat(value))
 
 
-def _ol(items: Iterable[str]) -> List[str]:
-    """One <ol> with each item, already HTML, as its own <li>."""
-    return ["<ol>"] + [f"<li>{item}</li>" for item in items] + ["</ol>"]
-
-
-def _path_list(paths: Iterable[str]) -> List[str]:
-    return (["<ul>"] + [f"<li>{_span('path', p, 'code')}</li>" for p in paths]
-            + ["</ul>"])
-
-
 # Home_Page.
 
-def _home_driver(driver: Driver) -> List[str]:
-    info = driver.data["driver"]
-    lines = [
-        "<section>",
-        f"<h2>{_e(info['name'])}</h2>",
-    ]
-    lines.extend(_development(driver))
-    lines.append(f"<p>{_fill(texts.CREDIT_LINE, credit=_e(info['credit']))}</p>")
-    lines.append(f"<p>{_fill(texts.LICENCE_LINE, licence=_e(info['licence']['spdx']))}</p>")
-    source = _link(info["source"], _e(info["source"]))
-    lines.append(f"<p>{_fill(texts.SOURCE_LINE, source=source)}</p>")
-    lines.append(f"<h3>{_fill(texts.MODELS_HEADING)}</h3>")
-    lines.append("<ul>")
-    models = sorted(driver.data["models"], key=lambda m: m["model_name"])
-    for model in models:
-        name = model["model_name"]
-        href = slug(name) + ".html"
-        lines.append(f"<li>{_link(href, _e(name), 'model-name')}</li>")
-    lines.append("</ul>")
-    excluded = driver.data["excluded"]
-    if excluded:
-        lines.append(f"<h3>{_fill(texts.EXCLUDED_HEADING)}</h3>")
-        lines.append("<ul>")
-        for entry in excluded:
-            lines.append(f"<li>{_span('model-name', entry['model_name'])}: "
-                         f"{_span('reason', entry['reason'])}</li>")
-        lines.append("</ul>")
+def _hero(drivers: List[Driver]) -> List[str]:
+    lines = ['<div class="hero">',
+             f"<h1>{fill(texts.HOME_HEADING)}</h1>",
+             p(fill(texts.HOME_PROBLEM))]
+    if any(d.data["development_build"] for d in drivers):
+        lines.append(development())
+    lines.extend([
+        '<div class="search" hidden>',
+        f'<label for="q">{fill(texts.SEARCH_LABEL)}</label>',
+        f'<input id="q" type="search" placeholder="{e(texts.SEARCH_PLACEHOLDER)}"'
+        ' autocomplete="off">',
+        "</div>",
+        p(fill(texts.SEARCH_HINT), "search-hint"),
+        '<p class="search-none" hidden>' + fill(texts.SEARCH_NONE) + "</p>",
+        "</div>",
+    ])
+    return lines
+
+
+def _familiar() -> List[str]:
+    """The familiar section of Requirement 2.12: one item per FAMILIAR_ITEMS
+    entry, its source and date as a link when it has a URL, else as plain
+    text; then FAMILIAR_NOTE. A URL that fails is_https is a stop, so a
+    wrong constant can never reach a page."""
+    lines = ['<section class="familiar">',
+             f"<h2>{fill(texts.FAMILIAR_HEADING)}</h2>", "<ul>"]
+    for text, source, date, url in texts.FAMILIAR_ITEMS:
+        where = fill(texts.FAMILIAR_SOURCE, source=e(source), date=e(date))
+        if url is not None:
+            if not is_https(url):
+                raise Stop("pages", f"the familiar item URL {url} is not an "
+                                    "https:// URL with a host name")
+            where = link(url, where)
+        lines.append(f'<li>{e(text)} <span class="familiar-source">{where}'
+                     "</span></li>")
+    lines.extend(["</ul>", p(fill(texts.FAMILIAR_NOTE)), "</section>"])
+    return lines
+
+
+def _brands(drivers: List[Driver]) -> List[str]:
+    """One closed brand Fold per manufacturer (Requirement 2.6): summary
+    BRAND_SUMMARY with the number of served models, then the model links
+    in model_name order, ties by driver id. No Fold and no item carries
+    hidden in the HTML (4.10)."""
+    groups: Dict[str, List[tuple]] = {}
+    for driver in drivers:
+        for model in driver.data["models"]:
+            groups.setdefault(model["manufacturer"], []).append(
+                (model["model_name"], driver.id))
+    lines: List[str] = []
+    for manufacturer in sorted(groups, key=lambda m: (m.casefold(), m)):
+        models = sorted(groups[manufacturer])
+        summary = fill(texts.BRAND_SUMMARY, manufacturer=e(manufacturer),
+                       count=e(len(models)))
+        items = [f"<li>{link(slug(name) + '.html', e(name), 'model-name')}</li>"
+                 for name, _driver_id in models]
+        lines.extend(fold(summary, ['<ul class="model-list">'] + items
+                          + ["</ul>"], "brand"))
+    return lines
+
+
+def _build_block() -> List[str]:
+    """The Build_Block of Requirement 2.13, a plain card and the only link
+    from the Home_Page to the Build_Page (9.5). No button."""
+    return ['<section class="card build-block">',
+            f"<h2>{fill(texts.HOME_BUILD_HEADING)}</h2>",
+            p(fill(texts.HOME_BUILD_TEXT)),
+            p(link(BUILD, fill(texts.HOME_BUILD_LINK), "build-link")),
+            "</section>"]
+
+
+def _excluded(drivers: List[Driver]) -> List[str]:
+    """The excluded-model Fold (Requirement 2.7): only entries with
+    ``printer`` true. Entries with ``printer`` false are on no page (2.16)."""
+    entries = [entry for driver in drivers for entry in driver.data["excluded"]
+               if entry["printer"] is True]
+    if not entries:
+        return []
+    items = [f"{span('model-name', x['model_name'])}: "
+             f"{span('reason', x['reason'])}" for x in entries]
+    summary = fill(texts.EXCLUDED_SUMMARY, count=e(len(entries)))
+    return fold(summary, ["<ul>"] + [f"<li>{i}</li>" for i in items] + ["</ul>"],
+                "excluded")
+
+
+def _sources(drivers: List[Driver]) -> List[str]:
+    """The small muted block at the bottom of the Home_Page (Requirement
+    2.8): each driver's name, credit, licence and source URL, once."""
+    lines = ['<section class="sources">',
+             f"<h2>{fill(texts.SOURCES_HEADING)}</h2>"]
+    for driver in drivers:
+        info = driver.data["driver"]
+        source = link(info["source"], e(info["source"]))
+        lines.extend([
+            f"<h3>{e(info['name'])}</h3>",
+            p(fill(texts.CREDIT_LINE, credit=e(info["credit"]))),
+            p(fill(texts.LICENCE_LINE, licence=e(info["licence"]["spdx"]))),
+            p(fill(texts.SOURCE_LINE, source=source)),
+        ])
     lines.append("</section>")
     return lines
 
@@ -221,13 +203,11 @@ def home_page(drivers: Iterable[Driver], links: Mapping[str, str]) -> str:
     """The Home_Page, index.html. ``links`` is not used on this page; it is
     taken so both page functions have the same inputs."""
     del links
-    body = [
-        f"<h1>{_fill(texts.HOME_TITLE)}</h1>",
-        f"<p>{_fill(texts.HOME_INTRO)}</p>",
-    ]
-    for driver in sorted(drivers, key=lambda d: d.id):
-        body.extend(_home_driver(driver))
-    return _page(_fill(texts.HOME_TITLE), body)
+    ordered = sorted(drivers, key=lambda d: d.id)
+    main = (_hero(ordered) + _brands(ordered) + _build_block() + _familiar()
+            + _excluded(ordered) + _sources(ordered))
+    return page(fill(texts.HOME_TITLE), fill(texts.SITE_NAME), main,
+                script=True)
 
 
 # Model_Page.
@@ -251,110 +231,138 @@ def _vendor_notes(driver: Driver, model_name: str) -> List[dict]:
     return [n for n in found.vendor_notes if n["model_name"] == model_name]
 
 
-def _report_section(driver: Driver, model_name: str,
-                    shown: reports_module.Shown) -> List[str]:
+def _for_you(model_name: str) -> List[str]:
+    """The FOR_YOU_HEADING box. It holds nothing else (design, "Model_Page")."""
+    return ['<section class="card for-you">',
+            f"<h2>{fill(texts.FOR_YOU_HEADING)}</h2>",
+            p(fill(texts.FOR_YOU, model_name=e(model_name))),
+            "</section>"]
+
+
+def _tested(driver: Driver, model_name: str,
+            shown: reports_module.Shown) -> List[str]:
+    """The tested line of Requirement 3.23, the macOS support line (3.3),
+    then the Vendor_Notes (3.6), all outside the FOR_YOU_HEADING box."""
     report = reports_module.latest(shown.print_reports, model_name)
     if report is None:
-        sentence = _fill(texts.NOT_REPORTED)
+        sentence = fill(texts.NOT_REPORTED)
     else:
-        sentence = _fill(texts.PRINTED, major=_e(texts.major(report["macos"])),
-                         date=_e(_date(report["date"])))
-    lines = ["<section>", f"<p>{sentence}</p>"]
+        sentence = fill(texts.PRINTED, major=e(texts.major(report["macos"])),
+                        date=e(_date(report["date"])))
+    label = f'<span class="tested-label">{fill(texts.TESTED_LABEL)}</span>'
+    lines = [p(f"{label} {sentence}", "tested"),
+             p(fill(texts.MACOS_SUPPORT), "macos-support")]
     for note in _vendor_notes(driver, model_name):
-        text = _fill(texts.VENDOR_NOTE,
-                     sentence=_span("vendor-note", note["sentence"]),
-                     date=_e(_date(note["checked"])))
-        lines.append(f"<p>{text}</p>")
-    lines.append("</section>")
+        lines.append(p(fill(texts.VENDOR_NOTE,
+                            sentence=span("vendor-note", note["sentence"]),
+                            date=e(_date(note["checked"]))), "note"))
     return lines
 
 
-def _download(label: str, facts: dict, links: Mapping[str, str]) -> List[str]:
-    name = facts["file"]
-    link = _link(links[name], _e(name))
-    sha = _span("sha256", facts["sha256"], "code")
-    return [
-        f"<p>{_fill(label, link=link)}</p>",
-        "<ul>",
-        f"<li>{_fill(texts.SIZE_LINE, size=_e(facts['size']))}</li>",
-        f"<li>{_fill(texts.SHA256_LINE, sha256=sha)}</li>",
-        "</ul>",
-    ]
+def _download(driver: Driver, links: Mapping[str, str]) -> List[str]:
+    """The download button and DOWNLOAD_LINE, the only line under it
+    (Requirement 3.20)."""
+    package = driver.data["package"]
+    line = fill(texts.DOWNLOAD_LINE, file=e(package["file"]),
+                size=e(texts.format_size(package["size"])))
+    return ['<div class="get">',
+            link(links[package["file"]], fill(texts.DOWNLOAD_BUTTON),
+                 "download"),
+            p(line),
+            "</div>"]
 
 
-def _download_section(driver: Driver, links: Mapping[str, str]) -> List[str]:
-    lines = ["<section>", f"<h2>{_fill(texts.DOWNLOAD_HEADING)}</h2>"]
-    lines.extend(_download(texts.PACKAGE_LABEL, driver.data["package"], links))
-    lines.extend(_download(texts.ARCHIVE_LABEL, driver.data["source_archive"],
-                           links))
-    lines.append(f"<p>{_fill(texts.MACOS_SUPPORT)}</p>")
-    lines.append("</section>")
-    return lines
+def _install(driver: Driver, model: dict) -> List[str]:
+    file_html = e(driver.data["package"]["file"])
+    use_span = span("use-name", model["use_name"])
+    use_html = e(model["use_name"])
+    by_hand = fold(fill(texts.BY_HAND_SUMMARY),
+                   ol(fill(s, use_name=use_html)
+                      for s in texts.CHOOSE_BY_HAND_STEPS))
+    items: List[str] = []
+    for number, (step, subs) in enumerate(texts.INSTALL_STEPS, start=1):
+        parts = [f'<span class="step">{fill(step)}</span>']
+        if number == 1:
+            parts.append(p(fill(texts.WHY_BLOCKED)))
+        if subs:
+            parts.extend(ol(fill(s, file=file_html, use_name=use_span)
+                            for s in subs))
+        if number == 2:
+            parts.extend(by_hand)
+        items.append("\n".join(parts))
+    return ol(items, "steps")
 
 
-def _install_section(driver: Driver) -> List[str]:
-    file_html = _e(driver.data["package"]["file"])
-    steps = [_fill(step, file=file_html) for step in texts.OPEN_ANYWAY_STEPS]
-    return (["<section>", f"<h2>{_fill(texts.INSTALL_HEADING)}</h2>"]
-            + _ol(steps) + ["</section>"])
+def _not_done() -> List[str]:
+    return ['<section class="card">', f"<h2>{fill(texts.NOT_DONE_HEADING)}</h2>",
+            p(fill(texts.NOT_DONE)), "</section>"]
 
 
-def _add_printer_section(model: dict) -> List[str]:
-    use_html = _e(model["use_name"])
-    line = _fill(texts.USE_NAME_LINE, use_name=_span("use-name", model["use_name"]))
-    lines = ["<section>", f"<h2>{_fill(texts.ADD_PRINTER_HEADING)}</h2>",
-             f"<p>{line}</p>"]
-    lines.extend(_ol(_fill(s, use_name=use_html) for s in texts.ADD_PRINTER_STEPS))
-    lines.append(f"<h3>{_fill(texts.BY_HAND_HEADING)}</h3>")
-    lines.extend(_ol(_fill(s, use_name=use_html)
-                     for s in texts.CHOOSE_BY_HAND_STEPS))
-    lines.append("</section>")
-    return lines
-
-
-def _not_done_section() -> List[str]:
-    return ["<section>", f"<h2>{_fill(texts.NOT_DONE_HEADING)}</h2>",
-            f"<p>{_fill(texts.NOT_DONE)}</p>", "</section>"]
-
-
-def _source_section(driver: Driver) -> List[str]:
-    info = driver.data["driver"]
-    commit = _link(info["commit_url"], _e(info["commit"]))
-    return [
-        "<section>",
-        f"<h2>{_fill(texts.SOURCE_HEADING)}</h2>",
-        f"<p>{_fill(texts.DRIVER_LINE, name=_e(info['name']))}</p>",
-        f"<p>{_fill(texts.CREDIT_LINE, credit=_e(info['credit']))}</p>",
-        f"<p>{_fill(texts.LICENCE_LINE, licence=_e(info['licence']['spdx']))}</p>",
-        f"<p>{_fill(texts.COMMIT_LINE, commit=commit)}</p>",
-        "</section>",
-    ]
-
-
-def _removal_section(driver: Driver, shown: reports_module.Shown) -> List[str]:
+def _removal(driver: Driver, shown: reports_module.Shown) -> List[str]:
     report = reports_module.latest(shown.removal_reports)
     if report is None:
-        sentence = _fill(texts.REMOVAL_UNTRIED)
+        sentence = fill(texts.REMOVAL_UNTRIED)
     else:
-        sentence = _fill(texts.REMOVAL_TRIED,
-                         major=_e(texts.major(report["macos"])),
-                         date=_e(_date(report["date"])))
-    lines = ["<section>", f"<h2>{_fill(texts.REMOVAL_HEADING)}</h2>",
-             f"<p>{sentence}</p>", "<ol>"]
-    for step in removal_steps(driver):
-        if step.paths:
-            lines.append(f"<li>{_e(step.text)}")
-            lines.extend(_path_list(step.paths))
-            lines.append("</li>")
-        else:
-            lines.append(f"<li>{_e(step.text)}</li>")
-    lines.append("</ol>")
-    lines.append(f"<h3>{_fill(texts.INSTALLED_HEADING)}</h3>")
-    lines.extend(_path_list(entry["path"] for entry in driver.data["installed"]))
-    note = f"{NOTES_PARENT}{driver.id}/SOURCE.txt"
-    lines.append(f"<p>{_fill(texts.SOURCE_NOTE, path=_span('path', note, 'code'))}</p>")
-    lines.append("</section>")
-    return lines
+        sentence = fill(texts.REMOVAL_TRIED,
+                        major=e(texts.major(report["macos"])),
+                        date=e(_date(report["date"])))
+    steps = removal_steps(driver)
+    summary = fill(texts.REMOVAL_SUMMARY, count=e(len(steps)))
+    return (['<section class="removal">',
+             f"<h2>{fill(texts.REMOVAL_HEADING)}</h2>", p(sentence)]
+            + fold(summary, ol(e(step.text) for step in steps))
+            + ["</section>"])
+
+
+def _file_facts(label_html: str, facts: dict) -> List[str]:
+    sha = span("sha256", facts["sha256"], "code")
+    return [p(label_html), "<ul>",
+            f"<li>{fill(texts.TECH_SIZE, size=e(texts.format_size(facts['size'])))}</li>",
+            f"<li>{fill(texts.SHA256_LINE, sha256=sha)}</li>", "</ul>"]
+
+
+def _maker_fix(model: dict) -> List[str]:
+    """The maker-fix line of Requirement 3.26, or nothing."""
+    reason = model["maker_fix_reason"]
+    if reason is None:
+        return []
+    label = f'<span class="maker-fix-label">{fill(texts.MAKER_FIX_LABEL)}</span>'
+    return [p(f"{label} {span('maker-fix', reason)}", "maker-fix-line")]
+
+
+def _technical(driver: Driver, model: dict,
+               links: Mapping[str, str]) -> List[str]:
+    info = driver.data["driver"]
+    package = driver.data["package"]
+    archive = driver.data["source_archive"]
+    installed = [entry["path"] for entry in driver.data["installed"]]
+    commit = link(info["commit_url"], e(info["commit"]))
+    source = fill(texts.SOURCE_LINK_TEXT, link=fill(texts.SOURCE_LINK),
+                  size=e(texts.format_size(archive["size"])))
+    note = f"<code>{e(f'{NOTES_PARENT}{driver.id}/SOURCE.txt')}</code>"
+    # The source link is the first item of the Fold and the only link to
+    # the Source_Archive on the page (Requirement 3.24); the build link is
+    # the last item (3.25).
+    body = [
+        p(link(links[archive["file"]], source, "source-link")),
+        p(fill(texts.DRIVER_LINE, name=e(info["name"]))),
+        p(fill(texts.CREDIT_LINE, credit=e(info["credit"]))),
+        p(fill(texts.LICENCE_LINE, licence=e(info["licence"]["spdx"]))),
+    ]
+    body.extend(_maker_fix(model))
+    body.append(p(fill(texts.COMMIT_LINE, commit=commit)))
+    body.extend(_file_facts(fill(texts.TECH_PACKAGE, file=e(package["file"])),
+                            package))
+    body.extend(_file_facts(fill(texts.TECH_ARCHIVE, file=e(archive["file"])),
+                            archive))
+    body.append(f"<h3>{fill(texts.FILES_HEADING, count=e(len(installed)))}</h3>")
+    body.append('<ul class="paths">')
+    body.extend(span("path", path, "li") for path in installed)
+    body.append("</ul>")
+    body.append(p(fill(texts.SOURCE_NOTE, path=note)))
+    body.append(p(link(BUILD, fill(texts.MODEL_BUILD_LINK), "build-link"),
+                  "build-model"))
+    return fold(fill(texts.TECH_SUMMARY), body, "tech")
 
 
 def model_page(driver: Driver, model: dict, links: Mapping[str, str]) -> str:
@@ -363,13 +371,50 @@ def model_page(driver: Driver, model: dict, links: Mapping[str, str]) -> str:
     its href (design, "Release links")."""
     name = model["model_name"]
     shown = _shown(driver)
-    body = [f"<h1>{_span('model-name', name)}</h1>"]
-    body.extend(_development(driver))
-    body.extend(_report_section(driver, name, shown))
-    body.extend(_download_section(driver, links))
-    body.extend(_install_section(driver))
-    body.extend(_add_printer_section(model))
-    body.extend(_not_done_section())
-    body.extend(_source_section(driver))
-    body.extend(_removal_section(driver, shown))
-    return _page(_fill(texts.MODEL_TITLE, model_name=_e(name)), body)
+    main = [
+        "<nav>",
+        link(HOME, fill(texts.SITE_NAME)),
+        span("crumb", model["manufacturer"]),
+        "</nav>",
+        f"<h1>{fill(texts.MODEL_HEADING, model_name=e(name))}</h1>",
+    ]
+    if driver.data["development_build"]:
+        main.append(development())
+    main.extend(_for_you(name))
+    main.extend(_tested(driver, name, shown))
+    main.extend(_download(driver, links))
+    main.extend(_install(driver, model))
+    main.extend(_not_done())
+    main.extend(_removal(driver, shown))
+    main.extend(_technical(driver, model, links))
+    return page(fill(texts.MODEL_TITLE, model_name=e(name)), e(name), main,
+                script=False)
+
+
+# Build_Page.
+
+def build_page(repository: Optional[str]) -> str:
+    """The Build_Page, build-it-yourself.html (design, "Build_Page"). It is
+    a function of ``repository`` only. The Repository_URL is linked as
+    written; it was checked by the --repository type function and is
+    checked here again with is_https."""
+    if repository is None:
+        first = fill(texts.BUILD_NO_REPO)
+    else:
+        if not is_https(repository):
+            raise Stop("pages", f"the repository {repository} is not an "
+                                "https:// URL with a host name")
+        first = fill(texts.BUILD_STEP_REPO,
+                     link=link(repository, e(repository)))
+    main = ([f"<h1>{fill(texts.BUILD_HEADING)}</h1>",
+             p(fill(texts.BUILD_INTRO)),
+             f"<h2>{fill(texts.BUILD_FOR_HEADING)}</h2>",
+             "<ul>",
+             f"<li>{fill(texts.BUILD_CASE_OWN)}</li>",
+             f"<li>{fill(texts.BUILD_CASE_NEW)}</li>",
+             "</ul>",
+             f"<h2>{fill(texts.BUILD_HOW_HEADING)}</h2>"]
+            + ol([first, fill(texts.BUILD_STEP_README)])
+            + [p(fill(texts.BUILD_POWER))])
+    return page(fill(texts.BUILD_TITLE), fill(texts.BUILD_HEADING), main,
+                script=False)

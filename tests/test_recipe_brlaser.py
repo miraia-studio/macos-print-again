@@ -17,19 +17,30 @@ COMMIT = "edf2770c4573973d5b90ce57ec407e675348c196"
 # *ModelName values as ppdc writes them from the fork's brlaser.drv at COMMIT
 # (see .kiro/steering/lessons-installer-package.md).
 TEST_ENTRIES = ["Brother Test Driver", "Brother Test Driver Duplex"]
-WRONG_MAKER = ["Brother DocuPrint P265 dw", "Brother LJ2650DN"]
+# Source file and *ModelName as ppdc writes them, and the planned Maker_Fix
+# values (design.md "Recipe format").
+WRONG_MAKER = {
+    "fxp265d.ppd": ("Brother DocuPrint P265 dw", "Fuji Xerox",
+                    "Fuji Xerox DocuPrint P265 dw"),
+    "lnj2650d.ppd": ("Brother LJ2650DN", "Lenovo", "Lenovo LJ2650DN"),
+}
+MAKER_FIX_REASON = (
+    "The driver lists this printer under Brother. Its own name and maker "
+    "are in the driver's NickName and device ID."
+)
 
 
-def synthetic_generated(model_name: str) -> ppd.SettingsFile:
+def synthetic_generated(model_name: str, name: str = "") -> ppd.SettingsFile:
     """A synthetic generated file with only the lines the rules look at."""
     data = (
         '*PPD-Adobe: "4.3"\n'
         '*Manufacturer: "Brother"\n'
         f'*ModelName: "{model_name}"\n'
+        f'*ShortNickName: "{model_name}"\n'
         f'*NickName: "{model_name}, synthetic"\n'
         '*cupsFilter: "application/vnd.cups-raster 33 rastertobrlaser"\n'
     ).encode("latin-1")
-    return ppd.read(f"synthetic-{len(model_name)}.ppd", data)
+    return ppd.read(name or f"synthetic-{len(model_name)}.ppd", data)
 
 
 class BrlaserRecipeTest(unittest.TestCase):
@@ -58,25 +69,49 @@ class BrlaserRecipeTest(unittest.TestCase):
         self.assertEqual(self.loaded.hand_written, [])
         self.assertFalse((RECIPE_DIR / "ppd").exists())
 
-    def test_rules_leave_out_test_entries_and_wrong_maker(self) -> None:
-        names = TEST_ENTRIES + WRONG_MAKER + ["Brother DCP-1610W series"]
-        files = [synthetic_generated(n) for n in names]
-        decision = ppd.decide(files, self.loaded.exclude_rules, "rastertobrlaser")
-        self.assertEqual([sf.model_name for sf in decision.kept],
-                         ["Brother DCP-1610W series"])
-        reasons = {e.model_name: e.reason for e in decision.excluded}
-        self.assertEqual(sorted(reasons), sorted(TEST_ENTRIES + WRONG_MAKER))
-        for name in TEST_ENTRIES:
+    def test_rules_leave_out_only_test_entries(self) -> None:
+        self.assertEqual(len(self.loaded.exclude_rules), 1)
+        files = [synthetic_generated(n) for n in TEST_ENTRIES]
+        files += [synthetic_generated(old, name)
+                  for name, (old, _, _) in WRONG_MAKER.items()]
+        files.append(synthetic_generated("Brother DCP-1610W series"))
+        decision = ppd.decide(files, self.loaded.exclude_rules, "rastertobrlaser",
+                              self.loaded.maker_fixes)
+        self.assertEqual(sorted(e.model_name for e in decision.excluded),
+                         sorted(TEST_ENTRIES))
+        for excluded in decision.excluded:
+            self.assertFalse(excluded.printer)
             self.assertEqual(
-                reasons[name],
+                excluded.reason,
                 "Not a printer. The driver has this entry for trying printers "
                 "that are not on its list.",
             )
-        for name in WRONG_MAKER:
-            self.assertEqual(
-                reasons[name],
-                "The driver lists this printer under the wrong maker name, Brother.",
-            )
+        self.assertEqual(
+            sorted(sf.model_name for sf in decision.kept),
+            sorted([new for _, _, new in WRONG_MAKER.values()]
+                   + ["Brother DCP-1610W series"]),
+        )
+
+    def test_maker_fixes_rename_the_two_printers(self) -> None:
+        self.assertEqual(
+            [(f.source_file, f.manufacturer, f.model_name, f.reason)
+             for f in self.loaded.maker_fixes],
+            [(name, maker, new, MAKER_FIX_REASON)
+             for name, (_, maker, new) in WRONG_MAKER.items()],
+        )
+        files = [synthetic_generated(old, name)
+                 for name, (old, _, _) in WRONG_MAKER.items()]
+        decision = ppd.decide(files, self.loaded.exclude_rules, "rastertobrlaser",
+                              self.loaded.maker_fixes)
+        for sf, (old, maker, new) in zip(decision.kept, WRONG_MAKER.values()):
+            text = b"".join(sf.lines).decode("latin-1")
+            self.assertEqual((sf.manufacturer, sf.model_name), (maker, new))
+            self.assertIn(f'*Manufacturer: "{maker}"\n', text)
+            self.assertIn(f'*ModelName: "{new}"\n', text)
+            self.assertIn(f'*ShortNickName: "{new}"\n', text)
+            self.assertNotIn(old, text.replace(f"{old}, synthetic", ""))
+            self.assertEqual(ppd.use_name(sf), f"{new} (Resurrect)")
+            self.assertEqual(sf.maker_fix_reason, MAKER_FIX_REASON)
 
 
 if __name__ == "__main__":

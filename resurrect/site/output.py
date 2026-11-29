@@ -138,7 +138,8 @@ def write_site(out: Union[str, os.PathLike],
 
     ``files`` maps a file name at the top of the site to its content: text
     is written as UTF-8 with the line ends it has (pages use "\\n"), bytes
-    are written as they are. ``style.css`` is one of these files.
+    are written as they are. ``style.css``, ``search.js``, ``icon.svg``
+    and ``icon.png`` (bytes) are among these files.
     ``copies`` lists (source path, file name) pairs; each source is copied
     byte for byte with shutil.copyfile. The mark is added by this function.
     A missing parent folder of ``out`` is created with os.makedirs.
