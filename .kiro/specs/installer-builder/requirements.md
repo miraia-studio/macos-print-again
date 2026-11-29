@@ -72,6 +72,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 4. IF `lipo -archs` does not list both `arm64` and `x86_64`, THEN THE Builder SHALL stop and print what it listed.
 5. IF `otool -L`, run for each architecture, lists a library outside `/usr/lib/` and `/System/`, THEN THE Builder SHALL stop and name the architecture and the library.
 6. IF the `minos` that `otool -l` reports is not 11.0 for each architecture, THEN THE Builder SHALL stop and name the architecture and the value.
+7. IF the bytes of the built Filter contain the path of the work folder, THEN THE Builder SHALL stop and name the path it found, so that no path from the maintainer's Mac is published.
 
 ### Requirement 4: Prepare the Settings_Files
 

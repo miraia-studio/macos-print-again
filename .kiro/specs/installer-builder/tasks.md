@@ -153,6 +153,11 @@ Rules for every task:
   - [x] 13.7 Read-only checks after 13.6, each shown before it runs: `check recipes/brlaser`; in `build/dist/brlaser-6.2.8-format2/data.json`, `format`, the two models' entries and the `excluded` list; in the kept work folder, the two staged files `stage/ppds/Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz` and `stage/ppds/Resurrect-brlaser-LJ2650DN.ppd.gz`, read with Python's `gzip` module without writing anything. The agent reports, for each of the two files, the `*Manufacturer`, `*ModelName`, `*ShortNickName`, `*NickName`, `*Product` and `*1284DeviceID` lines as read. The expected `*Product` values, "(DocuPrint P265 dw)" and "(LJ2650DN)", are worked out from the pattern, not seen; report what the files hold. Do not install the package. If a check failed in the build, report it; do not change a check to make it pass.
     - _Requirements: 4.12, 6.12_
 
+- [x] 14. A Filter without paths from the build machine
+  - [x] 14.1 In `recipes/brlaser/recipe.json`, add `-DCMAKE_BUILD_TYPE=Release` and `-DCMAKE_CXX_FLAGS_RELEASE=-O2` to the cmake step, as in design.md. Do not strip the Filter afterwards.
+    - _Requirements: 3.7_
+  - [x] 14.2 In `compile.py`, add the work folder check as the last Filter check, with the tests listed for Requirement 3.7 in design.md. Run the whole suite.
+    - _Requirements: 3.7_
 ## Notes
 
 - The build that goes to the real check is not part of this spec. Its identifier prefix and the licence are decided in `product.md`.

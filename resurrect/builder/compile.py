@@ -144,7 +144,36 @@ def check_minos(path, arch: str) -> None:
             )
 
 
-def check_filter(path) -> None:
+def work_folder_forms(work_folder) -> List[str]:
+    """The texts under which the work folder path can appear in a file: the
+    path as given, the path with links resolved (/var is a link to
+    /private/var), and each of these without a leading /private."""
+    forms = []
+    for form in (os.path.abspath(str(work_folder)),
+                 os.path.realpath(str(work_folder))):
+        candidates = [form]
+        if form.startswith("/private/"):
+            candidates.append(form[len("/private"):])
+        for candidate in candidates:
+            if candidate not in forms:
+                forms.append(candidate)
+    return forms
+
+
+def check_no_work_folder(path, work_folder) -> None:
+    """Stop if the bytes of the Filter contain the work folder path, for
+    example from debug information or from __FILE__."""
+    data = Path(path).read_bytes()
+    for form in work_folder_forms(work_folder):
+        if form.encode("utf-8") in data:
+            raise Stop(
+                FILTER_CHECK,
+                f"the filter {path} contains the work folder path {form}; "
+                "build it without debug information",
+            )
+
+
+def check_filter(path, work_folder) -> None:
     """Every Filter check from design.md. Raises Stop at "filter check"."""
     check_exists(path)
     check_archs(path)
@@ -152,3 +181,4 @@ def check_filter(path) -> None:
         check_libraries(path, arch)
     for arch in ARCHITECTURES:
         check_minos(path, arch)
+    check_no_work_folder(path, work_folder)

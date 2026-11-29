@@ -8,6 +8,7 @@ from __future__ import annotations
 # clang-built synthetic binary in a temporary folder.
 import contextlib
 import io
+import os
 import shutil
 import tempfile
 import unittest
@@ -121,7 +122,8 @@ class FilterFileTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.path = Path(self.tmp.name) / "build" / "synthetic-filter"
+        self.work_folder = Path(self.tmp.name)
+        self.path = self.work_folder / "build" / "synthetic-filter"
         self.path.parent.mkdir()
         self.path.write_bytes(b"synthetic filter binary")
 
@@ -213,7 +215,7 @@ class FilterPathTest(unittest.TestCase):
 class CheckFilterTest(FilterFileTest):
     def check(self, outputs):
         fake = FakeTools(outputs)
-        outcome, _ = call(fake, builder_compile.check_filter, self.path)
+        outcome, _ = call(fake, builder_compile.check_filter, self.path, self.work_folder)
         return outcome, fake
 
     def assertStop(self, outcome, message):
@@ -306,11 +308,51 @@ class CheckFilterTest(FilterFileTest):
         fake = FakeTools(good_outputs(self.path), failures={
             ("lipo", "-archs", str(self.path)): (1, b"fatal error: not a file\n"),
         })
-        outcome, _ = call(fake, builder_compile.check_filter, self.path)
+        outcome, _ = call(fake, builder_compile.check_filter, self.path, self.work_folder)
         self.assertStop(outcome,
                         f"lipo -archs {self.path} exited with status 1\n"
                         "Last lines of its error output:\n"
                         "fatal error: not a file")
+
+
+    def test_work_folder_path_in_filter_stops_after_all_commands(self):
+        self.path.write_bytes(b"\x00synthetic\x00" + str(self.work_folder).encode()
+                              + b"/build/CMakeFiles/synthetic.dir/main.cc.o\x00")
+        outcome, fake = self.check(good_outputs(self.path))
+        self.assertStop(outcome,
+                        f"the filter {self.path} contains the work folder path "
+                        f"{os.path.abspath(self.work_folder)}; build it without "
+                        "debug information")
+        self.assertEqual(len(fake.calls), 5)
+
+    def test_work_folder_path_with_links_resolved_stops(self):
+        real = self.work_folder / "real"
+        real.mkdir()
+        link = self.work_folder / "link"
+        link.symlink_to(real)
+        self.path.write_bytes(b"\x00" + os.path.realpath(link).encode() + b"/src\x00")
+        fake = FakeTools(good_outputs(self.path))
+        outcome, _ = call(fake, builder_compile.check_filter, self.path, link)
+        self.assertStop(outcome,
+                        f"the filter {self.path} contains the work folder path "
+                        f"{os.path.realpath(link)}; build it without debug "
+                        "information")
+
+    def test_other_temporary_paths_pass(self):
+        self.path.write_bytes(b"/usr/lib/libcups.2.dylib\x00/tmp/elsewhere\x00")
+        outcome, _ = self.check(good_outputs(self.path))
+        self.assertIsNone(outcome)
+
+
+class WorkFolderFormsTest(unittest.TestCase):
+    def test_private_prefix_is_also_searched_without_it(self):
+        forms = builder_compile.work_folder_forms("/private/var/synthetic-work")
+        self.assertIn("/private/var/synthetic-work", forms)
+        self.assertIn("/var/synthetic-work", forms)
+
+    def test_forms_have_no_duplicates(self):
+        forms = builder_compile.work_folder_forms("/synthetic-work-that-does-not-exist")
+        self.assertEqual(forms, ["/synthetic-work-that-does-not-exist"])
 
 
 INTEGRATION_TOOLS = ("git", "clang", "lipo", "otool", "cp")
@@ -357,7 +399,7 @@ class RealBuildTest(unittest.TestCase):
         recipe = synthetic_recipe(self.url, self.commit)
         path = self.build(recipe)
         self.assertEqual(path, self.work / "build" / "synthetic-filter")
-        self.assertIsNone(self.quiet(builder_compile.check_filter, path))
+        self.assertIsNone(self.quiet(builder_compile.check_filter, path, self.work))
 
     def test_single_architecture_filter_stops_at_lipo(self):
         steps = [["clang", "-arch", "arm64", "-mmacosx-version-min=11.0",
@@ -365,12 +407,25 @@ class RealBuildTest(unittest.TestCase):
         recipe = synthetic_recipe(self.url, self.commit, build=steps)
         path = self.build(recipe)
         with self.assertRaises(Stop) as caught:
-            self.quiet(builder_compile.check_filter, path)
+            self.quiet(builder_compile.check_filter, path, self.work)
         self.assertEqual(caught.exception.step, "filter check")
         self.assertEqual(caught.exception.message,
                          f"lipo -archs lists arm64 for {path}; "
                          "it must list arm64 and x86_64")
 
+
+    def test_filter_with_debug_information_stops_at_work_folder(self):
+        steps = [["clang", "-g", "-arch", "arm64", "-arch", "x86_64",
+                  "-mmacosx-version-min=11.0",
+                  "-o", "{work}/synthetic-filter", "{src}/synthetic-filter.c"]]
+        recipe = synthetic_recipe(self.url, self.commit, build=steps)
+        path = self.build(recipe)
+        with self.assertRaises(Stop) as caught:
+            self.quiet(builder_compile.check_filter, path, self.work)
+        self.assertEqual(caught.exception.step, "filter check")
+        self.assertIn("contains the work folder path", caught.exception.message)
+        self.assertTrue(caught.exception.message.endswith(
+            "; build it without debug information"))
 
 class ParserTest(unittest.TestCase):
     def test_libraries_skip_header_line(self):

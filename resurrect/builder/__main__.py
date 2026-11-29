@@ -100,7 +100,7 @@ def build_recipe(recipe, options: BuildOptions,
 
     state.step = compile_module.FILTER_CHECK
     built_filter = compile_module.filter_path(recipe, work)
-    compile_module.check_filter(built_filter)
+    compile_module.check_filter(built_filter, work_folder)
 
     state.step = ppdfiles.STEP
     prepared, excluded = ppdfiles.prepare_settings(recipe, src, work)

@@ -65,6 +65,17 @@ class BrlaserRecipeTest(unittest.TestCase):
             "https://github.com/Owl-Maintain/brlaser/commit/{commit}",
         )
 
+    def test_cmake_step_builds_without_debug_information(self) -> None:
+        # At COMMIT, CMakeLists.txt defaults to RelWithDebInfo (-O2 -g), and
+        # -g puts work folder paths into the filter. Release with -O2 keeps
+        # the optimisation level and drops -g.
+        cmake = self.loaded.build[0]
+        self.assertEqual(cmake[0], "cmake")
+        self.assertIn("-DCMAKE_BUILD_TYPE=Release", cmake)
+        self.assertIn("-DCMAKE_CXX_FLAGS_RELEASE=-O2", cmake)
+        for step in self.loaded.build:
+            self.assertNotIn("-g", step)
+
     def test_no_hand_written_file(self) -> None:
         self.assertEqual(self.loaded.hand_written, [])
         self.assertFalse((RECIPE_DIR / "ppd").exists())

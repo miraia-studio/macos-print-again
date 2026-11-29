@@ -75,7 +75,9 @@ The formats are in the sections from "Recipe format" to "Data file" below.
     ["cmake", "-S", "{src}", "-B", "{work}",
      "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64",
      "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0",
-     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"],
+     "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+     "-DCMAKE_BUILD_TYPE=Release",
+     "-DCMAKE_CXX_FLAGS_RELEASE=-O2"],
     ["make", "-C", "{work}", "-j", "{jobs}", "rastertobrlaser"]
   ],
   "ppds": {"kind": "ppdc", "drv": "brlaser.drv"},
@@ -100,6 +102,8 @@ The formats are in the sections from "Recipe format" to "Data file" below.
 This is the planned Recipe; task 13.4 writes it. The recipe in the repository before that task has a second `model_name_in` rule that leaves out "Brother DocuPrint P265 dw" and "Brother LJ2650DN", and no `printer` fields.
 
 Why the two Maker_Fixes. In `brlaser.drv.in` at this commit, every model sits under `Manufacturer "Brother"`, so `ppdc` writes `*Manufacturer: "Brother"` and `*ModelName: "Brother DocuPrint P265 dw"` and `"Brother LJ2650DN"`. The driver's own NickName and device ID name the real makers: `fxp265d.ppd` has NickName "Fuji Xerox DocuPrint P265 dw, $USING" and `1284DeviceID` "MFG:FX;CMD:PJL,PCL,PCLXL,URF;MDL:DocuPrint P265 dw;CLS:PRINTER;CID:FX Laser Type1;URF:...;"; `lnj2650d.ppd` has NickName "Lenovo LJ2650DN, $USING" and `1284DeviceID` "MFG:Lenovo;CMD:PJL,PCL,PCLXL;MDL:LJ2650DN;CLS:PRINTER;". The device IDs are already right and stay as they are.
+
+Why `-DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2`. At this commit, `CMakeLists.txt` defaults to `RelWithDebInfo` when no build type is given, which compiles with `-O2 -g`. The `-g` debug information puts the paths of the work folder (the source folder and the object files under `CMakeFiles/`) into the Filter. `Release` with its flags set to `-O2` keeps the optimisation level and drops `-g`. `CMakeLists.txt` removes `-DNDEBUG` from every build type, so assertions stay on as before. The flag is set in the build step, not by stripping the Filter afterwards, because stripping changes the file after the linker's ad-hoc signature of the arm64 part and breaks it.
 
 At this commit, cmake writes `brlaser.drv` into the build folder and builds the target `rastertobrlaser` there (read in `CMakeLists.txt`). The `package_version` follows the version the fork gives itself in `CMakeLists.txt`.
 
@@ -208,6 +212,7 @@ For the Filter at `{work}/<filter.built>`:
 - `lipo -archs <filter>`: the words must include `arm64` and `x86_64`.
 - For `a` in `arm64`, `x86_64`: `otool -arch <a> -L <filter>`. Every line that starts with a tab gives a library path, the text before ` (compatibility`. Each must start with `/usr/lib/` or `/System/`.
 - For `a` in `arm64`, `x86_64`: `otool -arch <a> -l <filter>`. The `minos` line after `cmd LC_BUILD_VERSION` must be `11.0`. No `LC_BUILD_VERSION` is a stop.
+- Last, the Filter's bytes are read (no command) and searched for the work folder path in each of its forms: the path as given, the path with links resolved (`/var` is a link to `/private/var`), and each of these without a leading `/private`. A match stops with `the filter <filter> contains the work folder path <form>; build it without debug information`.
 
 ## Package
 
@@ -351,7 +356,7 @@ Recipe brlaser is valid.
   Package version: 6.2.8
   Filter: rastertobrlaser, installed as rastertobrlaser-resurrect-6.2.8
   Build steps:
-    1. cmake -S '{src}' -B '{work}' '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    1. cmake -S '{src}' -B '{work}' '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O2
     2. make -C '{work}' -j '{jobs}' rastertobrlaser
   Settings files: made by ppdc from brlaser.drv
   Exclude rules:
@@ -393,6 +398,7 @@ Left out (<n>):
 - **Requirement 7.3**: a step patched to raise `KeyboardInterrupt` gives `Stopped by Ctrl-C.`, exit 1, no `Traceback` in the output, the work folder kept and no `--out`.
 - **Module names**: for each file in `resurrect/builder/` except `__init__.py` and `__main__.py`, `importlib.util.find_spec(<name>)` with the repository folders removed from `sys.path` finds nothing.
 - **Requirement 3.1**: with a fake `system.run`, the recorded build steps are the Recipe steps in order, with `{src}`, `{work}` and `{jobs}` replaced, each passed as a list.
+- **Requirement 3.7**: with fake tool outputs, a Filter whose bytes hold the work folder path, or its form with links resolved, stops with the exact text after all five commands; other temporary paths pass. With real `clang`, the synthetic filter built with `-g` stops at `filter check`. The brlaser Recipe's cmake step has `-DCMAKE_BUILD_TYPE=Release` and `-DCMAKE_CXX_FLAGS_RELEASE=-O2`, and no step has `-g`.
 - **Requirement 5.4**: in the end-to-end package, the file name is `resurrect-<id>-<version>.pkg`, and each component `PackageInfo` and the `Distribution` carry the version.
 - **Requirement 6.5**: after a faked successful build the work folder is gone; with `--keep-work` it is still there.
 - **Hypothesis**: random JSON objects for the Recipe loader (loads, or one `Stop` at `recipe`); random PPD lines for `ppd.py` (lines that are not rewritten come out byte for byte; quoted values with spaces survive; the manufacturer is never doubled; file names contain only `[A-Za-z0-9-]`); random tar member names for the unpack check.
