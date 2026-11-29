@@ -61,7 +61,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** At brlaser commit `2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa`, cmake with `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5` built the filter.
 - **Observed.** `lipo -archs` showed both architectures. The minimum was macOS 11.0 for both halves. The filter links only against system libraries.
 - **Observed.** Each half was run on one test page, the Intel half through Rosetta with `arch -x86_64`. Both gave byte for byte the same output as the earlier arm64 build that had printed on paper.
-- **Not tried.** A build at the Owl-Maintain fork commit `edf2770`.
+- **Observed (29 November 2026).** At the Owl-Maintain fork commit `edf2770`, the same cmake flags and `make rastertobrlaser` built the filter. `lipo -archs` showed `x86_64 arm64`, and the builder's `otool` checks of the libraries and of `minos` 11.0 passed for both halves. The filter was not run on a test page.
 
 ## Settings files
 
@@ -107,7 +107,12 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 
 ## brlaser fork (Owl-Maintain)
 
-Source: https://github.com/Owl-Maintain/brlaser, a GitHub fork of `pdewacht/brlaser`, licence GPL-2.0-or-later, `COPYING` present. Read through the GitHub API and raw files; not cloned, not built.
+Source: https://github.com/Owl-Maintain/brlaser, a GitHub fork of `pdewacht/brlaser`, licence GPL-2.0-or-later, `COPYING` present. First read through the GitHub API and raw files, then built by the human on 29 November 2026 (development build).
+
+- **Observed (29 November 2026).** The Cache held a clone with the pdewacht origin, which would stop the build (Requirement 2.3). The human renamed that clone to `brlaser-pdewacht` in the Cache, and the builder made a new clone from the fork after her yes.
+- **Observed.** `ppdc` made 103 files. The builder kept 99 and left out 4: "Brother Test Driver" and "Brother Test Driver Duplex" as not printers, "Brother DocuPrint P265 dw" and "Brother LJ2650DN" for the wrong maker name. `cupstestppd -W filters` passed on all 99. The payload had 102 `._` entries, one per installed file. `data.json` lists 102 installed paths and no hand-written model.
+- **Observed.** The installed DCP-1610W file is `Resurrect-brlaser-DCP-1610W-series.ppd.gz` with `*NickName: "Brother DCP-1610W series (Resurrect)"`, `*cupsFilter: "application/vnd.cups-raster 33 rastertobrlaser-resurrect-6.2.8"`, `*DefaultResolution: 600dpi`, `*DefaultbrlaserDensityAdjust: 100` and `*DefaultPageSize: A4`. The earlier hand-written file had Letter.
+- **Source (in the unpacked source of that build).** All 9 files in `src/` carry "either version 2 of the License, or (at your option) any later version".
 
 - **Source.** pdewacht's `master` is still at `2a49e32` (20 February 2023). The fork's `master` is `edf2770c4573973d5b90ce57ec407e675348c196` (27 September 2026), 39 commits ahead and 0 behind. `CMakeLists.txt` sets `BRLASER_VERSION "6.2.8"` and `project(Owl-Maintain/brlaser CXX)`, so every NickName says "using Owl-Maintain/brlaser v6.2.8".
 - **Source.** `brlaser.drv.in` has 103 `ModelName` entries: 101 printers and two test entries, "Test Driver" (`br0000.ppd`) and "Test Driver Duplex" (`br0000d.ppd`). Two printers are made by other companies but sit under `Manufacturer "Brother"`: "DocuPrint P265 dw" (NickName "Fuji Xerox …", `MFG:FX`) and "LJ2650DN" (NickName "Lenovo …", `MFG:Lenovo`).

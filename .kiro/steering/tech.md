@@ -36,7 +36,7 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
   - settings files in `/Library/Printers/PPDs/Contents/Resources/` as `Resurrect-<driver>-<model>.ppd.gz`, mode 644;
   - the driver's licence and `SOURCE.txt` in `/Library/Printers/Resurrect/<driver>/`, mode 644. `SOURCE.txt` names the source URL, the commit and every installed path, so a person can remove the driver by hand.
 - The filter is universal (`arm64` and `x86_64`), with a deployment target (`minos`) of 11.0 for both halves, and links only against libraries under `/usr/lib/` and `/System/`.
-- Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final identifier is based on the GitHub account and is set before the build that goes to the real check. It never changes after that build.
+- Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final prefix is `io.github.marie0901.resurrect`, from the GitHub account, giving `io.github.marie0901.resurrect.<driver>.<part>`. It is used from the build that goes to the real check on and never changes after that build.
 - The package is unsigned for now. Signing is later.
 - `._` entries in the payload are reported, not treated as an error (see the installer lessons file).
 

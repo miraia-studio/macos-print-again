@@ -127,14 +127,14 @@ Rules for every task:
     The human pastes the output into the chat. If any count or name differs, the agent reports the difference and does not change the expectation to match.
   - [x] 11.3 Confirm the licence: in the kept work folder, read the licence statements in the brlaser source files and show them. If they say something other than `GPL-2.0` (for example "or later"), change `licence.spdx` and the README credit, and tell the human that the next development build carries the corrected value. That build needs another `--out`, or the human removes `build/dist/brlaser-6` herself. Do not install the package. If a check failed, report it; do not change a check to make it pass.
 
-- [ ] 12. Switch brlaser to the Owl-Maintain fork
+- [x] 12. Switch brlaser to the Owl-Maintain fork
   - [x] 12.1 Add the Exclude_Rule kind `model_name_in` to `recipe.py` and `ppd.py`, with tests in `tests/test_builder_recipe.py` and `tests/test_builder_ppd.py`.
     - _Requirements: 1.2, 1.7, 4.3_
   - [x] 12.2 Change `recipes/brlaser/recipe.json` to the fork at `edf2770c4573973d5b90ce57ec407e675348c196`, package version `6.2.8`, no Hand_Written_File, and rules for the two test entries and the two models under the wrong maker name. Update `tests/test_recipe_brlaser.py`, the credits and the lessons files.
     - _Requirements: 1.9_
-  - [ ] 12.3 The human builds from the fork herself. The Cache still holds a clone with the pdewacht origin, which stops the build (Requirement 2.3); the human moves it aside or gives another `--cache`.
+  - [x] 12.3 The human builds from the fork herself. The Cache still holds a clone with the pdewacht origin, which stops the build (Requirement 2.3); the human moves it aside or gives another `--cache`.
 
 ## Notes
 
-- The final identifier prefix and the build that goes to the real check are not part of this spec. They come after the human gives the GitHub repository and the licence (see `product.md`).
+- The build that goes to the real check is not part of this spec. Its identifier prefix and the licence are decided in `product.md`.
 - `fakeprinter/` and its spec do not change.

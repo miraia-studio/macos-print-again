@@ -2,14 +2,18 @@
 
 ## Overview
 
-The code tasks follow the module list in design.md. Each task adds one module and its tests: the Data_File, then the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line last. Task 11 generates the local site from the real brlaser build. Tasks 12 and 14 are agent procedures with the human, not code: the real check on paper and publishing.
+The code tasks follow the module list in design.md. Each task adds one module and its tests: the Data_File, then the Reports_File and the privacy check, the fixed texts, slugs, pages, page checks, the output folder, and the command line last. Task 11 generates the local site from the real brlaser build. Tasks 12 and 14 are agent procedures with the human, not code: the real check on paper and publishing. Task 13 adds the LICENSE file and the README section.
+
+Where a run stops:
+- A run of all tasks, or of several tasks in one go, ends after task 11.1 and goes no further. The agent then reports and waits.
+- Tasks 11.2, 12, 13 and 14 are never part of such a run. The human starts each of them herself, and the agent does them one step at a time with her: it shows the step, waits for her answer, and only then goes on to the next step.
 
 Rules for every task:
 - Every new module and test module starts with `from __future__ import annotations`. Forms such as `str | None` appear only in annotations. No `match` statements. Python 3.9.
 - `resurrect/site/` uses the standard library only and runs no external command. `hypothesis` is imported only in `tests/`.
 - Each file in `resurrect/site/` stays under 500 lines. A task that would pass that limit splits the module and says so.
 - Tests need no printer, no network, no `sudo`. Synthetic inputs live under `tests/` and say "synthetic" in their names or content.
-- Property tests use `@settings(max_examples=100)` or more and carry the comment `# Feature: website, Property <n>: <title>`.
+- Property tests are required, like every other test. They use `@settings(max_examples=100)` or more and carry the comment `# Feature: website, Property <n>: <title>`.
 - No task commits, pushes or publishes unless the human says so. No task creates documentation, status or summary files.
 - Every code task ends with a test run: `.venv/bin/python -m unittest -v` for the new test module, then the whole suite. The commands and their output are shown in the chat. A task is not complete while any test fails or was not run.
 
@@ -26,9 +30,9 @@ Rules for every task:
     - _Requirements: 1.1, 1.3, 1.10, 5.5, 5.7, 5.8_
   - [ ] 2.2 Example tests in `tests/test_site_datafile.py`: missing file, bad JSON, each bad `driver.commit`, `driver.source` and `driver.commit_url` case, same driver id twice, development build with a Release_Base, a changed Package byte, a missing Source_Archive, with exact reason texts. Run the tests.
     - _Requirements: 1.3, 1.10, 5.5, 5.7, 5.8, 6.7_
-  - [ ]* 2.3 Property test: Data_File checks name the field.
-    - **Property 10: Data_File checks name the field**
-    - **Validates: Requirements 1.3, 1.10, 1.13**
+  - [ ] 2.3 Property test in `tests/test_site_datafile.py`, at module level, because `main` does not exist yet: for any valid Data_File and any field path from the design's table, removing the field or giving it a value outside its rule makes `load_data_files` raise `Stop` with the step `data file` and a message that names the file and that field path. Exit status 1 and the printed stop line are tested in 9.6.
+    - **Property 10: Data_File checks name the field** (module part)
+    - **Validates: Requirements 1.3, 1.10**
 
 - [ ] 3. Reading the Reports_File and the privacy check
   - [ ] 3.1 Implement `resurrect/site/reports.py`: `load_reports(driver, recipes_dir)` with the design's field rules, unknown keys, the line for a missing file, a model not served by the package (excluded models do not count), the banned phrase in a Vendor_Note, `shown(reports, sha256)` and the lines for left-out reports.
@@ -37,26 +41,26 @@ Rules for every task:
     - _Requirements: 1.11_
   - [ ] 3.3 Example tests in `tests/test_site_reports.py` and `tests/test_site_privacy.py`: missing Reports_File line, bad JSON, a report for an excluded model, a banned phrase in a Vendor_Note, the left-out lines, each kind of Private_Text stopping without the matched text, and "DCP-1610W", "ML-2010" and a plain sentence with a date and a macOS version passing. Run the tests.
     - _Requirements: 1.4 to 1.9, 1.11, 1.12, 6.7_
-  - [ ]* 3.4 Property test in `tests/test_site_reports.py`.
-    - **Property 11: Reports_File checks name the entry and field**
-    - **Validates: Requirements 1.5, 1.13**
-  - [ ]* 3.5 Property test in `tests/test_site_privacy.py`.
-    - **Property 12: Private_Text stops and spares normal text**
-    - **Validates: Requirements 1.11, 1.12, 1.13**
+  - [ ] 3.4 Property test in `tests/test_site_reports.py`, at module level: for any valid Reports_File, any entry and any key, removing the key, giving it a value outside its rule, or adding an unknown key makes `load_reports` raise `Stop` with the step `reports` and a message that names the file, the list, the position and the key. Exit status 1 and the printed stop line are tested in 9.6.
+    - **Property 11: Reports_File checks name the entry and field** (module part)
+    - **Validates: Requirements 1.5**
+  - [ ] 3.5 Property test in `tests/test_site_privacy.py`, at module level: for any free-text field holding a synthetic example of each kind of Private_Text, `check_reports` raises `Stop` with the step `reports` and a message that names the file, the entry position, the field and the kind, and does not contain the matched text. For model names such as "DCP-1610W" or "ML-2010" and plain sentences with dates and macOS versions, `find_private` returns `None`. Exit status 1 and the printed stop line are tested in 9.6.
+    - **Property 12: Private_Text stops and spares normal text** (module part)
+    - **Validates: Requirements 1.11, 1.12**
 
 - [ ] 4. Fixed texts
   - [ ] 4.1 Implement `resurrect/site/texts.py`: every constant in design.md ("Fixed texts", "Step texts", "Removal steps"), `MONTHS`, `format_date`, `major`, and the comment `# Not verified on macOS 26. Confirm in the real check.` above each step list.
     - _Requirements: 2.10, 3.2 to 3.7, 3.12, 3.17, 3.18, 5.6_
   - [ ] 4.2 Tests in `tests/test_site_texts.py`: the sentences fixed in Requirements 2.10, 3.5, 3.7, 3.17 and 5.6 as literal strings equal the constants; `format_date` and `major` examples. Run the tests.
     - _Requirements: 2.10, 3.4, 3.5, 3.7, 3.17, 3.18, 5.6, 6.7_
-  - [ ]* 4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.
+  - [ ] 4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.
     - **Property 7: Shown reports and their sentences**
     - **Validates: Requirements 1.7, 1.8, 3.4, 3.5, 3.17, 3.18**
 
 - [ ] 5. Slugs
   - [ ] 5.1 Add to `checks.py`: `slug(name)` and `check_slugs(drivers)` with the stops for an empty slug, `index`, and a clash over all drivers.
     - _Requirements: 2.3 to 2.5_
-  - [ ]* 5.2 Property test in `tests/test_site_checks.py`. Run the tests.
+  - [ ] 5.2 Property test in `tests/test_site_checks.py`. Run the tests.
     - **Property 4: Slug characters**
     - **Validates: Requirements 2.3, 2.5**
 
@@ -67,10 +71,10 @@ Rules for every task:
     - _Requirements: 2.6 to 2.8, 2.10, 3.1 to 3.11, 3.16 to 3.18, 4.1, 4.6, 5.6_
   - [ ] 6.3 Example tests in `tests/test_site_pages.py`, reading pages back with `html.parser`: home page groups, links and excluded models; each model page section; each step its own `<li>`; no `<img>`; the commit link as written; the removal section for a brlaser-like `installed` list; the development line. Run the tests.
     - _Requirements: 2.6 to 2.8, 3.1 to 3.18, 4.6, 5.6_
-  - [ ]* 6.4 Property test in `tests/test_site_pages.py`.
+  - [ ] 6.4 Property test in `tests/test_site_pages.py`.
     - **Property 1: Escaping round trip**
     - **Validates: Requirements 4.1, 4.2, 3.1, 3.6**
-  - [ ]* 6.5 Property test in `tests/test_site_pages.py`.
+  - [ ] 6.5 Property test in `tests/test_site_pages.py`.
     - **Property 8: Removal steps by folder**
     - **Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16**
 
@@ -79,10 +83,10 @@ Rules for every task:
     - _Requirements: 4.3, 4.4_
   - [ ] 7.2 Example tests in `tests/test_site_checks.py`: each stop of `check_page` with its exact reason; a phrase split over two elements is found; a page with "needs no driver" passes. Run the tests.
     - _Requirements: 4.3, 4.4, 4.7, 6.7_
-  - [ ]* 7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.
+  - [ ] 7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.
     - **Property 2: No script on any page**
     - **Validates: Requirements 4.3**
-  - [ ]* 7.4 Property test in `tests/test_site_checks.py`.
+  - [ ] 7.4 Property test in `tests/test_site_checks.py`.
     - **Property 3: Banned phrases are found after whitespace and case changes**
     - **Validates: Requirements 1.9, 4.4, 4.7**
 
@@ -97,29 +101,33 @@ Rules for every task:
     - _Requirements: 1.1, 1.2, 1.13, 2.1, 2.2, 2.9, 5.1 to 5.4, 6.1 to 6.6_
   - [ ] 9.2 Tests in `tests/test_site_main.py` calling `main([...])` with `--out` and `--recipes` in a temporary folder: every stop and printed line in "Error Handling" with exact text and exit status, and the output folder byte for byte unchanged after each stop; no Data_File, unknown option and bad Release_Base exit 2 with nothing read or written; only the given Data_Files are read (a broken `reports.json` in another recipe folder does not stop); the files written; default `--out` with the working folder set to a temporary folder; with a Release_Base no copies and `socket.socket` patched to fail; the banned-phrase check over every generated page; `--debug` and no `--debug`; Ctrl-C. Run the tests.
     - _Requirements: 1.1, 1.2, 1.13, 2.1, 2.2, 4.5, 5.1 to 5.6, 6.1 to 6.7_
-  - [ ]* 9.3 Property test in `tests/test_site_main.py`.
+  - [ ] 9.3 Property test in `tests/test_site_main.py`.
     - **Property 5: Slug clashes stop**
     - **Validates: Requirements 2.4, 1.13**
-  - [ ]* 9.4 Property test in `tests/test_site_main.py`.
+  - [ ] 9.4 Property test in `tests/test_site_main.py`.
     - **Property 6: Determinism**
     - **Validates: Requirements 2.9**
-  - [ ]* 9.5 Property test in `tests/test_site_main.py`.
+  - [ ] 9.5 Property test in `tests/test_site_main.py`.
     - **Property 9: Release links**
     - **Validates: Requirements 5.3, 5.4**
+  - [ ] 9.6 Property test in `tests/test_site_main.py`, the command-line part of Properties 10, 11 and 12: for cases drawn as in 2.3, 3.4 and 3.5, written to a temporary folder, `main([...])` exits 1 and prints exactly one line on standard error, `Stopped at <step>: <message>.`, where step and message are those of the module's `Stop`. For Private_Text the line does not contain the matched text. Run the tests.
+    - **Property 10, Property 11, Property 12** (command-line part)
+    - **Validates: Requirements 1.13, 6.4**
 
 - [ ] 10. Checkpoint
   - Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. The local site from the real brlaser build
+- [ ] 11. The local site from the real brlaser build (11.1 is the last task a run of several tasks may do)
   - [ ] 11.1 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. That build is a development build, so every page carries "Development build. Do not publish." If `recipes/brlaser/reports.json` does not exist, the "No reports" line is expected. If the Generator stops, the agent reports the stop and does not change a check to make it pass. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
     - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6_
-  - [ ] 11.2 The agent gives the human the command `python3 -m http.server -d build/site` and does not start it. The human runs it in her own terminal, opens the site in a browser, and says what she sees. The agent reports what she said and changes nothing without her word.
+  - [ ] 11.2 Only when the human starts it, one step at a time. The agent gives the human the command `python3 -m http.server -d build/site` and does not start it. The human runs it in her own terminal, opens the site in a browser, and says what she sees. The agent reports what she said and changes nothing without her word.
 
 - [ ] 12. The real check on paper (agent procedure with the human)
+  - Never part of a run of several tasks. The human starts it, and each sub-task and each step in it is done one at a time, after her answer to the step before.
   - Binding: Requirement 7, "The real check" in `product.md`, and "The real check (agent procedure)" in design.md.
   - Every command is shown in full first. The human runs anything with `sudo`, the install, `pkgutil --forget`, `rm`, every queue change and `lp`, in her own terminal or in Finder. The agent runs only read commands (`lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `python3 -m fakeprinter.capture`), each after a yes for that command. Nothing is sent to the printer without asking first.
-  - [ ] 12.1 Before the build: the licence of our own code and the GitHub repository must be decided, because the final package identifier comes from the repository. If either is missing, the agent reminds the human and stops. It does not build with the placeholder prefix.
-  - [ ] 12.2 The agent shows the build command with the final `--identifier-prefix` and a new `--out`. The human runs it and answers the fetch question herself. The agent then runs the Generator on that Data_File into `build/site` and shows the output. This Data_File and Package are the ones that are published, with no rebuild in between.
+  - [ ] 12.1 Before the build: the agent checks that `product.md` holds the licence of our own code (MIT) and the final identifier prefix `io.github.marie0901.resurrect`. If either is missing, it reminds the human and stops. It does not build with the placeholder prefix. The repository name is not needed for this build.
+  - [ ] 12.2 The agent shows the build command with `--identifier-prefix io.github.marie0901.resurrect` and a new `--out`. The human runs it and answers the fetch question herself. The agent then runs the Generator on that Data_File into `build/site` and shows the output. This Data_File and Package are the ones that are published, with no rebuild in between.
     - _Requirements: 7.4_
   - [ ] 12.3 The agent shows `lpstat -p -v` and runs it after a yes. The human names and removes any queue she wants removed, and removes the earlier test package with commands the agent shows. The agent writes down the human's words about what was removed, for `removed_before`. The agent removes or changes no queue.
     - _Requirements: 7.2, 7.3, 7.7_
@@ -136,10 +144,14 @@ Rules for every task:
   - [ ] 12.9 The agent changes the constants in `texts.py` to the names and wording the human gave, runs `.venv/bin/python -m unittest` and shows the output, and regenerates the site. The Package is not rebuilt.
     - _Requirements: 7.6, 7.10, 7.14_
 
-- [ ] 13. Checkpoint
-  - Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
+- [ ] 13. LICENSE, README and checkpoint
+  - Never part of a run of several tasks. The human starts it; the agent shows each file before it writes it.
+  - [ ] 13.1 Write `LICENSE` in the repository root: the MIT licence text, `Copyright (c) 2026 marie0901`. It covers our own code only; the drivers keep their own licences.
+  - [ ] 13.2 Update the README: replace "The licence of our own code is not chosen yet" with the MIT licence and a pointer to `LICENSE`; add a section on the website generator, `python3 -m resurrect.site` with its options, and viewing the site with `python3 -m http.server -d build/site`. No other README change.
+  - [ ] 13.3 Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 14. Publishing (agent procedure, only after the human says to publish)
+  - Never part of a run of several tasks. Each sub-task and each command is done one at a time, after her answer to the step before. The repository name must come from the human before 14.1.
   - Binding: Requirement 8, the website section of `tech.md`, and "Publishing (agent procedure)" in design.md.
   - Nothing in this task starts until the human says to publish. Every `git push`, `gh` and Pages command is shown in full and run only after a yes for that command. A "no" stops publishing, and the agent lists the steps not done. A failed command stops publishing, and the agent shows the error and says which steps were done.
   - [ ] 14.1 Read-only checks, in the design's order: the SHA-256 of the latest Print_Report against `package.sha256` (or the human names a driver to publish without a print); a clean working tree with every Reports_File committed (committing needs the human's word); the Generator with the final `--release-base` into a new empty folder; `gh release view <Release_Tag>` for each Release_Tag; every author and committer email in `git log --all` and `git config user.email` equal to the GitHub noreply address the human names, else stop and show the commits that differ.
@@ -151,8 +163,9 @@ Rules for every task:
 
 ## Notes
 
-- Tasks marked with `*` are property tests; each one checks a property of design.md.
-- Tasks 11.2, 12 and 14 need the human. The agent shows each command and waits for her answer.
+- Property tests are required; each one checks a property of design.md.
+- A run of several tasks ends after 11.1. Tasks 11.2, 12, 13 and 14 need the human and are done one step at a time: the agent shows each command or file and waits for her answer.
+- The dependency graph below lists only the tasks a run may do, up to 11.1. The later tasks go in the order of this file.
 - `fakeprinter/` and its spec do not change. The power and the splix recipe are not part of this spec.
 
 ## Task Dependency Graph
@@ -171,20 +184,8 @@ Rules for every task:
     { "id": 8, "tasks": ["9.3"] },
     { "id": 9, "tasks": ["9.4"] },
     { "id": 10, "tasks": ["9.5"] },
-    { "id": 11, "tasks": ["11.1"] },
-    { "id": 12, "tasks": ["11.2"] },
-    { "id": 13, "tasks": ["12.1"] },
-    { "id": 14, "tasks": ["12.2"] },
-    { "id": 15, "tasks": ["12.3"] },
-    { "id": 16, "tasks": ["12.4"] },
-    { "id": 17, "tasks": ["12.5"] },
-    { "id": 18, "tasks": ["12.6"] },
-    { "id": 19, "tasks": ["12.7"] },
-    { "id": 20, "tasks": ["12.8"] },
-    { "id": 21, "tasks": ["12.9"] },
-    { "id": 22, "tasks": ["14.1"] },
-    { "id": 23, "tasks": ["14.2"] },
-    { "id": 24, "tasks": ["14.3"] }
+    { "id": 11, "tasks": ["9.6"] },
+    { "id": 12, "tasks": ["11.1"] }
   ]
 }
 ```

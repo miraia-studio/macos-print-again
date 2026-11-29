@@ -81,10 +81,12 @@ Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishin
 
 ## Open points, decided by the human
 
-- The licence for our own code.
-- The GitHub repository and its name.
+Decided:
+- The licence for our own code is MIT, copyright holder `marie0901`.
+- The final package identifier prefix is `io.github.marie0901.resurrect`. It depends only on the GitHub account, so the build for the real check does not wait for the repository name.
 
-Both are needed before the build that goes to the real check, because the final package identifier comes from the repository. If they are missing when that build is due, remind the human and do not build with the placeholder.
+Open:
+- The GitHub repository name. The human gives it before publishing.
 
 ## Honest description of the origin
 
