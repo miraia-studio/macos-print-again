@@ -77,6 +77,40 @@ class ReportsFile(unittest.TestCase):
         self.assertStop(f"{path}: the field removal_reports[0].macos "
                         "is missing or not valid")
 
+    # Requirement 7.5: the page counter is optional; without it the report
+    # says what was not checked and why.
+    def without_counters(self, not_checked) -> dict:
+        reports = synthetic_reports(self.sha)
+        entry = reports["print_reports"][0]
+        entry["page_counter_before"] = None
+        entry["page_counter_after"] = None
+        entry["not_checked"] = not_checked
+        return reports
+
+    def test_report_without_counters_and_with_reason_loads(self) -> None:
+        self.write(self.without_counters(
+            ["The page counter was not read: the printer left the network."]))
+        reports = self.load()
+        self.assertIsNone(reports.print_reports[0]["page_counter_after"])
+        self.assertEqual(self.lines, [])
+
+    def test_report_without_counters_and_without_reason_stops(self) -> None:
+        path = self.write(self.without_counters([]))
+        self.assertStop(f"{path}: the field print_reports[0].not_checked "
+                        "is missing or not valid")
+
+    def test_only_one_counter_stops_naming_the_missing_one(self) -> None:
+        reports = synthetic_reports(self.sha)
+        reports["print_reports"][0]["page_counter_before"] = None
+        path = self.write(reports)
+        self.assertStop(f"{path}: the field print_reports[0].page_counter_before "
+                        "is missing or not valid")
+
+    def test_empty_not_checked_entry_stops_with_position(self) -> None:
+        path = self.write(self.without_counters(["A reason.", " "]))
+        self.assertStop(f"{path}: the field print_reports[0].not_checked[1] "
+                        "is missing or not valid")
+
     def test_unknown_field_stops_naming_entry_and_key(self) -> None:
         reports = synthetic_reports(self.sha)
         reports["vendor_notes"][0]["synthetic_extra"] = "x"
@@ -191,15 +225,23 @@ _macos = st.lists(st.integers(0, 99), min_size=1, max_size=3).map(
 
 @st.composite
 def _print_report(draw, package_sha: str) -> dict:
-    before = draw(st.integers(0, 10 ** 6))
+    if draw(st.booleans()):
+        before = draw(st.integers(0, 10 ** 6))
+        after = before + draw(st.integers(1, 1000))
+        not_checked = draw(st.lists(_safe_text, max_size=2))
+    else:
+        before = after = None
+        not_checked = draw(st.lists(_safe_text, min_size=1, max_size=2))
     return {
         "model_name": draw(st.sampled_from(SERVED)),
         "date": draw(_date),
         "macos": draw(_macos),
         "package_sha256": draw(st.sampled_from((package_sha, OTHER_SHA))),
         "use_filled_by": draw(st.sampled_from(("macos", "human"))),
+        "job": draw(_safe_text),
         "page_counter_before": before,
-        "page_counter_after": before + draw(st.integers(1, 1000)),
+        "page_counter_after": after,
+        "not_checked": not_checked,
         "paper": draw(_safe_text),
         "removed_before": draw(st.lists(_safe_text, max_size=3)),
     }
@@ -244,7 +286,10 @@ _BAD_TEXT = (None, 1, "", "   ", ["synthetic"])
 _BAD_DATE = (None, 20260101, "", "2026-02-30", "2026-1-2", "2026-01-02x")
 _BAD_MACOS = (None, 26, "", "26.", "v26", "26..0")
 _BAD_SHA = (None, "", "a" * 63, "A" * 64, "g" * 64, "a" * 65)
-_BAD_COUNTER = (None, -1, True, False, 1.5, "10")
+# None is valid when both counters are None; bad_choices adds it when the
+# other counter is an integer.
+_BAD_COUNTER = (-1, True, False, 1.5, "10")
+_BAD_LIST = (None, "synthetic", {}, 1)
 
 # For each key: values outside its rule. Each value comes with the suffix
 # the stop adds after the key, for values that fail inside a list.
@@ -259,9 +304,28 @@ _BAD = {
     "use_filled_by": [(v, "") for v in (None, "", "MacOS", "nobody", True)],
     "page_counter_before": [(v, "") for v in _BAD_COUNTER],
     "page_counter_after": [(v, "") for v in _BAD_COUNTER],
-    "removed_before": [(v, "") for v in (None, "synthetic", {}, 1)]
+    "job": [(v, "") for v in _BAD_TEXT],
+    "removed_before": [(v, "") for v in _BAD_LIST]
+    + [([""], "[0]"), (["   "], "[0]")],
+    "not_checked": [(v, "") for v in _BAD_LIST]
     + [([""], "[0]"), (["   "], "[0]")],
 }
+
+
+def bad_choices(entry: dict, key: str) -> list:
+    """The values outside the rule of key for this entry, with suffixes."""
+    choices = list(_BAD[key])
+    before = entry.get("page_counter_before")
+    after = entry.get("page_counter_after")
+    if key == "page_counter_after" and before is not None:
+        # An integer that is not greater than before, and a lone None.
+        choices += [(before, ""), (None, "")]
+    if key == "page_counter_before" and after is not None:
+        choices.append((None, ""))
+    if key == "not_checked" and before is None:
+        # Without counters, an empty list says nothing about why.
+        choices.append(([], ""))
+    return choices
 
 _unknown_key = st.text(alphabet="abcdefghijklmnopqrstuvwxyz_",
                        min_size=1, max_size=12)
@@ -310,10 +374,7 @@ class ReportsFileProperty(unittest.TestCase):
             if change == "remove":
                 del entry[key]
             else:
-                choices = list(_BAD[key])
-                if key == "page_counter_after":
-                    # An integer that is not greater than before.
-                    choices.append((entry["page_counter_before"], ""))
+                choices = bad_choices(entry, key)
                 value, suffix = data.draw(st.sampled_from(choices),
                                           label="bad value")
                 entry[key] = value

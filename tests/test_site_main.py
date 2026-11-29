@@ -37,7 +37,7 @@ from resurrect.site.script import SEARCH_SCRIPT
 from tests.test_site_datafile import _broken
 from tests.test_site_privacy import _FIELDS as _PRIVATE_FIELDS
 from tests.test_site_privacy import _private_case
-from tests.test_site_reports import _BAD as _BAD_REPORT
+from tests.test_site_reports import bad_choices as bad_report_choices
 from tests.test_site_reports import _safe_text, _unknown_key, _valid_reports
 from tests.site_inputs import (ARCHIVE_BYTES, ARCHIVE_FILE, DRIVER_ID,
                                PACKAGE_BYTES, PACKAGE_FILE, SETTINGS_FOLDER,
@@ -559,16 +559,23 @@ def _reports_for(draw, model_names: List[str], sha: str) -> Optional[dict]:
 
     @st.composite
     def print_report(d) -> dict:
-        before = d(st.integers(min_value=0, max_value=10 ** 6))
+        if d(st.booleans()):
+            before = d(st.integers(min_value=0, max_value=10 ** 6))
+            after = before + d(st.integers(min_value=1, max_value=50))
+            not_checked = d(st.lists(_SAFE_TEXT, max_size=2))
+        else:
+            before = after = None
+            not_checked = d(st.lists(_SAFE_TEXT, min_size=1, max_size=2))
         return {
             "model_name": d(models),
             "date": d(_DATES),
             "macos": d(_MACOS),
             "package_sha256": d(shas),
             "use_filled_by": d(st.sampled_from(["macos", "human"])),
+            "job": d(_SAFE_TEXT),
             "page_counter_before": before,
-            "page_counter_after": before + d(st.integers(min_value=1,
-                                                         max_value=50)),
+            "page_counter_after": after,
+            "not_checked": not_checked,
             "paper": d(_SAFE_TEXT),
             "removed_before": d(st.lists(_SAFE_TEXT, max_size=2)),
         }
@@ -1126,9 +1133,7 @@ def _changed_reports(draw, package_sha: str) -> dict:
         if change == "remove":
             del entry[key]
         else:
-            choices = [value for value, _ in _BAD_REPORT[key]]
-            if key == "page_counter_after":
-                choices.append(entry["page_counter_before"])
+            choices = [value for value, _ in bad_report_choices(entry, key)]
             entry[key] = draw(st.sampled_from(choices), label="bad value")
     return reports
 
@@ -1224,12 +1229,12 @@ class CommandLineStopPropertyTest(unittest.TestCase):
         base = synthetic_reports(driver.data["package"]["sha256"])
         entries = [copy.deepcopy(base[list_name][0]) for _ in range(count)]
         i = data.draw(st.integers(0, count - 1), label="position")
-        if field_name == "removed_before":
-            n = data.draw(st.integers(1, 3), label="removed_before size")
-            j = data.draw(st.integers(0, n - 1), label="removed_before[j]")
-            plain = entries[i]["removed_before"][0]
-            entries[i]["removed_before"] = [plain] * n
-            entries[i]["removed_before"][j] = text
+        if field_name in ("removed_before", "not_checked"):
+            n = data.draw(st.integers(1, 3), label=f"{field_name} size")
+            j = data.draw(st.integers(0, n - 1), label=f"{field_name}[j]")
+            plain = "A synthetic plain sentence."
+            entries[i][field_name] = [plain] * n
+            entries[i][field_name][j] = text
         else:
             entries[i][field_name] = text
         base[list_name] = entries

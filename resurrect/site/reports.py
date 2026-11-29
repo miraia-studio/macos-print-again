@@ -114,7 +114,12 @@ def _use_filled_by(value: Any) -> bool:
 
 
 def _counter(value: Any) -> bool:
-    return _is_int(value) and value >= 0
+    """An integer, 0 or more, or None when the counter was not read."""
+    return value is None or (_is_int(value) and value >= 0)
+
+
+def _text_list(value: Any) -> bool:
+    return isinstance(value, list)
 
 
 # The keys of each list, in the order they are checked, with their rules.
@@ -124,10 +129,12 @@ _PRINT_RULES = (
     ("macos", _macos),
     ("package_sha256", _sha256),
     ("use_filled_by", _use_filled_by),
+    ("job", _text),
     ("page_counter_before", _counter),
     ("page_counter_after", _counter),
+    ("not_checked", _text_list),
     ("paper", _text),
-    ("removed_before", lambda v: isinstance(v, list)),
+    ("removed_before", _text_list),
 )
 _VENDOR_RULES = (
     ("model_name", _text),
@@ -159,11 +166,21 @@ def _check_entry(name: str, entry: Any, rules) -> None:
 
 
 def _check_print(name: str, entry: dict) -> None:
-    if entry["page_counter_after"] <= entry["page_counter_before"]:
+    before = entry["page_counter_before"]
+    after = entry["page_counter_after"]
+    if before is None and after is not None:
+        raise _Invalid(f"{name}.page_counter_before")
+    if after is None and before is not None:
         raise _Invalid(f"{name}.page_counter_after")
-    for i, item in enumerate(entry["removed_before"]):
-        if not _text(item):
-            raise _Invalid(f"{name}.removed_before[{i}]")
+    if before is not None and after <= before:
+        raise _Invalid(f"{name}.page_counter_after")
+    for key in ("not_checked", "removed_before"):
+        for i, item in enumerate(entry[key]):
+            if not _text(item):
+                raise _Invalid(f"{name}.{key}[{i}]")
+    # Without counters, the report must say what was not checked and why.
+    if before is None and not entry["not_checked"]:
+        raise _Invalid(f"{name}.not_checked")
 
 
 def check_fields(data: Any) -> None:

@@ -53,7 +53,7 @@ A Kiro power with one skill that packages the builder, so a Kiro user can build 
 
 ### Earlier work
 
-- `fake-printer` is finished test tooling. Its spec and code do not change. Its capture tool (`python3 -m fakeprinter.capture`) is used unchanged to read printer status and the page counter in the real check.
+- `fake-printer` is finished test tooling. Its spec and code do not change. Its capture tool (`python3 -m fakeprinter.capture`) is used unchanged when the real check reads printer status and the page counter.
 - `volunteer-power` is superseded by this direction. Its requirements file is kept for history.
 
 ## Scope until 4 December 2026
@@ -72,9 +72,10 @@ Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishin
 ## The real check
 
 - The human's existing print queues stay. Only queues the human names may be removed, and the human removes them.
-- Before a page is sent, the printer must say it is ready in both of two status queries.
-- Read the page counter before the job is sent, and again only after the job has left the queue. Wait up to about three minutes for the rise.
-- Success needs both a page counter rise and the human's answer about the paper.
+- The check must be one an owner of the printer can really do. A printer that drops off the network, and a page counter nobody reads from the menu, must not block it.
+- Before a page is sent, the human looks at the printer and says it is ready.
+- A print counts when both are true: the human says what is on the paper, and `lpstat` shows the job completed on the queue that uses the package's driver, with no other job for that printer waiting or completed in between.
+- Optional: two status queries before the page is sent, both saying ready, and the page counter read before the job is sent and again only after the job has left the queue, waiting up to about three minutes for the rise. When either is not done, the report says so plainly and says why.
 - Record whether macOS filled "Use" with our driver by itself or the human chose it by hand.
 - The package checked on paper is the very file that is published: same SHA-256, no rebuild in between.
 - The developer's Mac is not a clean Mac: vendor files and years of printer history remain. The report lists what was removed before the check and never calls the state clean.
@@ -92,4 +93,4 @@ The first printer was fixed in a long manual session on 22 November 2026 by inst
 
 ## Definition of done
 
-A feature is done when its automated tests pass and, for anything that touches a real printer, the human has confirmed the result. For the installer-builder, the real check counts only with a page counter rise and the human's confirmation, on the same file that is published.
+A feature is done when its automated tests pass and, for anything that touches a real printer, the human has confirmed the result. For the installer-builder, the real check counts only with the completed job shown by `lpstat` and the human's confirmation, on the same file that is published.

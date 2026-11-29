@@ -96,6 +96,14 @@ class CheckReports(unittest.TestCase):
                 self.assertPrivateStop(data, "print_reports[0] field paper",
                                        kind, art, example)
 
+    def test_lpstat_job_name_is_not_private(self) -> None:
+        self.assertIsNone(find_private("Brother_DCP_1610W_series-52"))
+
+    def test_lpstat_time_of_day_matches_ipv6_so_job_holds_no_time(self) -> None:
+        # Why the design keeps the completion time out of the job field.
+        self.assertEqual(find_private("completed Mon Nov 30 00:06:17 2026"),
+                         "IPv6 address")
+
     def test_private_text_in_removed_before_stops(self) -> None:
         data = synthetic_reports(self.sha)
         data["print_reports"][0]["removed_before"].append(
@@ -218,8 +226,10 @@ def _private_case(draw):
 # one entry of that list.
 _FIELDS = [
     ("print_reports", "model_name"),
+    ("print_reports", "job"),
     ("print_reports", "paper"),
     ("print_reports", "removed_before"),
+    ("print_reports", "not_checked"),
     ("vendor_notes", "model_name"),
     ("vendor_notes", "sentence"),
 ]
@@ -274,13 +284,13 @@ class PrivateTextProperty(unittest.TestCase):
         base = synthetic_reports(self.sha)
         entries = [copy.deepcopy(base[list_name][0]) for _ in range(count)]
         i = data.draw(st.integers(0, count - 1), label="position")
-        if field_name == "removed_before":
-            n = data.draw(st.integers(1, 3), label="removed_before size")
-            j = data.draw(st.integers(0, n - 1), label="removed_before[j]")
-            plain = entries[i]["removed_before"][0]
-            entries[i]["removed_before"] = [plain] * n
-            entries[i]["removed_before"][j] = text
-            field_name = f"removed_before[{j}]"
+        if field_name in ("removed_before", "not_checked"):
+            n = data.draw(st.integers(1, 3), label=f"{field_name} size")
+            j = data.draw(st.integers(0, n - 1), label=f"{field_name}[j]")
+            plain = "A synthetic plain sentence."
+            entries[i][field_name] = [plain] * n
+            entries[i][field_name][j] = text
+            field_name = f"{field_name}[{j}]"
         else:
             entries[i][field_name] = text
         reports = {"print_reports": base["print_reports"],

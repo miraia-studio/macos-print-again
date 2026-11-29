@@ -36,7 +36,7 @@ PATTERNS: List[Tuple[str, Pattern[str]]] = [
 # The free-text fields of each list. Every other field is structured and has
 # its own format rule in reports.py, so it is not read here.
 _TEXT_FIELDS = {
-    "print_reports": ("model_name", "paper"),
+    "print_reports": ("model_name", "job", "paper"),
     "vendor_notes": ("model_name", "sentence"),
 }
 
@@ -61,7 +61,8 @@ def find_private(text: str) -> Optional[str]:
 def _texts(print_reports: Any, vendor_notes: Any):
     """Yield (list name, position, field name, text) for each free-text field.
 
-    An entry of ``removed_before`` is named ``removed_before[<j>]``.
+    An entry of ``removed_before`` or ``not_checked`` is named
+    ``removed_before[<j>]`` or ``not_checked[<j>]``.
     """
     lists = {"print_reports": print_reports, "vendor_notes": vendor_notes}
     for list_name in ("print_reports", "vendor_notes"):
@@ -71,9 +72,10 @@ def _texts(print_reports: Any, vendor_notes: Any):
                 if isinstance(value, str):
                     yield list_name, i, field, value
             if list_name == "print_reports":
-                for j, value in enumerate(entry.get("removed_before") or []):
-                    if isinstance(value, str):
-                        yield list_name, i, f"removed_before[{j}]", value
+                for field in ("removed_before", "not_checked"):
+                    for j, value in enumerate(entry.get(field) or []):
+                        if isinstance(value, str):
+                            yield list_name, i, f"{field}[{j}]", value
 
 
 def check_reports(driver: Any) -> None:

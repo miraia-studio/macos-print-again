@@ -119,8 +119,10 @@ A field is named by its path, with list positions from 0: `models[2].use_name`.
       "macos": "26.0",
       "package_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "use_filled_by": "macos",
-      "page_counter_before": 10,
-      "page_counter_after": 11,
+      "job": "Synthetic_Queue-1",
+      "page_counter_before": null,
+      "page_counter_after": null,
+      "not_checked": ["One plain sentence: what was not checked, and why."],
       "paper": "The words of the human about the page.",
       "removed_before": ["The words of the human about one thing removed."]
     }
@@ -153,7 +155,9 @@ Rules:
 | `macos` | `[0-9]+(\.[0-9]+)*` |
 | `package_sha256` | 64 lowercase hexadecimal characters |
 | `use_filled_by` | `"macos"` (macOS filled "Use" by itself) or `"human"` (the human chose it) |
-| `page_counter_before`, `page_counter_after` | integers, 0 or more, `true` and `false` not accepted; `after` greater than `before` |
+| `job` | non-empty text: the job name as `lpstat -W completed -o` shows it, for example `<queue>-<number>`. The time is left out, because a time such as `00:06:17` matches the IPv6 pattern; `date` holds the day the job completed |
+| `page_counter_before`, `page_counter_after` | both `null` (not read), or both integers, 0 or more, `true` and `false` not accepted, `after` greater than `before`. When only one is `null`, the stop names that one |
+| `not_checked` | list of non-empty texts, one per optional step not done (status queries, page counter), each saying why; may be empty only when the counters are integers |
 | `paper` | non-empty text, the human's words |
 | `removed_before` | list of non-empty texts; empty when the human says nothing was removed |
 | `sentence` | non-empty text |
@@ -177,7 +181,7 @@ Each entry has exactly the keys shown for its list. A missing key, a value outsi
 
 The serial pattern is a heuristic: a run of ten or more ASCII letters and digits with no hyphen that holds at least one letter and at least one digit. It does not match `DCP-1610W` or `ML-2010` (both carry a hyphen, which breaks the run), a date such as `2026-01-01` (hyphens, no letter), or a macOS version such as `26.0` (short, dots). A SHA-256 is 64 hex characters and would match, but a SHA-256 lives in its own structured field, which the privacy check does not read.
 
-`privacy.check_entries(path, print_reports, vendor_notes)` runs `find_private` over every free-text field of the entries; `load_reports` calls it after the field checks, and `privacy.check_reports(driver)` calls it on `driver.reports`. The fields are: in each Print_Report, `model_name`, `paper` and each `removed_before` entry; in each Vendor_Note, `model_name` and `sentence`. Removal_Reports have no free-text field. The structured fields (dates, macOS versions, SHA-256, `use_filled_by`, counters) are not read, because each has its own format rule. The first match is a stop that names the file, the list and position of the entry, the field, and the kind; it never prints the matched text (Requirement 1.11).
+`privacy.check_entries(path, print_reports, vendor_notes)` runs `find_private` over every free-text field of the entries; `load_reports` calls it after the field checks, and `privacy.check_reports(driver)` calls it on `driver.reports`. The fields are: in each Print_Report, `model_name`, `job`, `paper`, and each `removed_before` and `not_checked` entry; in each Vendor_Note, `model_name` and `sentence`. Removal_Reports have no free-text field. The structured fields (dates, macOS versions, SHA-256, `use_filled_by`, counters) are not read, because each has its own format rule. The first match is a stop that names the file, the list and position of the entry, the field, and the kind; it never prints the matched text (Requirement 1.11).
 
 ### Shown reports
 
@@ -706,7 +710,7 @@ Who runs what:
 | Who | Commands |
 |---|---|
 | The human, in the human's own terminal or in Finder | anything with `sudo`, installing the Package, `pkgutil --forget`, `rm`, removing or adding a print queue, `lp` |
-| The agent, after showing the command and getting a yes for it | `lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `python3 -m fakeprinter.capture <address> --output <file in a temporary folder>` |
+| The agent, after showing the command and getting a yes for it | `lpstat`, `lpinfo -l -m`, `shasum -a 256`, `ls -l`, `xattr -l`, `grep cupsFilter /etc/cups/ppd/<queue>.ppd`, `python3 -m fakeprinter.capture <address> --output <file in a temporary folder>` |
 
 `fakeprinter.capture` asks before it sends its PJL queries; the agent does not pass `--yes` unless the human says so. Its output goes to a temporary folder, never into `fakeprinter/profiles/`.
 
@@ -718,12 +722,13 @@ Order:
 4. The human downloads the Package from the local site in a browser. The agent runs `shasum -a 256` on the downloaded file after a yes and compares it with `package.sha256` (7.4). Whether a download from the local site gets the same quarantine attribute as a download from GitHub is not known; the agent may show it with `xattr -l` after a yes.
 5. The human opens the Package. For each "Open Anyway" window the agent asks the human to compare the names with the page (7.6) and notes every difference.
 6. The human adds the printer. The agent asks whether "Use" showed the `use_name` by itself or the human chose it, and compares the names (7.6).
-7. Two status queries with `fakeprinter.capture`. Both must say ready, otherwise no page (7.8). The second gives the counter before.
-8. The agent asks before any page is sent. The human runs `lp`.
-9. The agent shows `lpstat -o` and runs it after a yes, until the job has left the queue. Then one more query for the counter, within about three minutes (7.9).
-10. The human says what is on the paper. With a counter rise and that answer, the agent writes one Print_Report (7.5). Otherwise none, and the agent says the check is not done.
-11. The human follows the removal steps of the page. The agent runs `ls -l` on each installed path after a yes (7.11), then writes a Removal_Report or names the remaining paths (7.12, 7.13).
-12. The agent changes the step constants in `texts.py` to the names and wording the human gave (7.6, 7.10, 7.14), runs the tests, and regenerates the site.
+7. The human looks at the printer and says it is ready (7.8). Optional, when the printer stays on the network: two status queries with `fakeprinter.capture`, both saying ready; the second gives the counter before.
+8. The agent asks before any page is sent. The human sends it, with `lp` or File > Print, to the queue that uses the Package's driver.
+9. The agent shows `lpstat -o` and runs it after a yes, until the job has left the queue. If the counter before was read, one more query for the counter, within about three minutes (7.9).
+10. The agent reads the `*cupsFilter` lines of `/etc/cups/ppd/<queue>.ppd` and runs `lpstat -W completed -o` for every queue of that printer, each after a yes. The job must be completed on that queue, and no other job for that printer may be waiting or completed between sending and completion (7.5, 7.9).
+11. The human says what is on the paper. With that answer and step 10, the agent writes one Print_Report (7.5), with `not_checked` naming each optional step not done and why. Otherwise none, and the agent says the check is not done.
+12. The human follows the removal steps of the page. The agent runs `ls -l` on each installed path after a yes (7.11), then writes a Removal_Report or names the remaining paths (7.12, 7.13).
+13. The agent changes the step constants in `texts.py` to the names and wording the human gave (7.6, 7.10, 7.14), runs the tests, and regenerates the site.
 
 Before writing any Print_Report, Vendor_Note or Removal_Report, the agent shows the human the exact text it will write and each part it leaves out, and leaves out all Private_Text (7.16). The Reports_File is committed to a public repository. The agent writes a Vendor_Note only from the human's words (7.15). It removes or changes no queue (7.7).
 

@@ -495,8 +495,10 @@ def _hostile_driver(draw, driver_id: str, position: int):
             "macos": draw(_MACOS),
             "package_sha256": sha(),
             "use_filled_by": draw(st.sampled_from(["macos", "human"])),
+            "job": "Synthetic_Queue-1",
             "page_counter_before": 10,
             "page_counter_after": 11,
+            "not_checked": [],
             "paper": text(),
             "removed_before": [text() for _ in range(draw(st.integers(0, 2)))],
         }

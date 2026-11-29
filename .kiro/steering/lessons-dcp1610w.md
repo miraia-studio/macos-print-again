@@ -39,6 +39,12 @@ These facts correct earlier assumptions. Each one was observed, not inferred.
 - **A not-ready printer makes every driver look broken.** With the cover not fully closed the printer answered `CODE=40021`, `DISPLAY="Cover is Open"`, `ONLINE=FALSE`, twice. It accepted two jobs and printed nothing; the counter stayed at 195. Closing the cover was not enough: it kept answering the same until it was switched off and on. Never send a test page to a printer that says twice it is not ready.
 - **Words matter for a non-expert.** "Pages printed 195 → 195" was read as "195 pages will be printed". The number is the printer's lifetime page counter and must be labelled so.
 
+## Real check of the published package (29 and 30 November 2026, macOS 26)
+
+- **Observed. The printer leaves the network.** Its Wi-Fi light was on, but Add Printer showed an empty list, and the capture tool got "Host is down" on the address the older queues use. After the human turned the printer off and on, it appeared in the list about a minute later.
+- **Observed. Off and on brings a waiting job out.** A job sent while the printer was offline waited in the queue. After the printer was turned off and on, the page printed by itself about a minute later, without pressing Print again.
+- **Observed. Chrome's short printer list.** In Chrome's print dialog the short list showed only the older queue "Brother DCP-1610W". The new printer was under "See more". A first try went to the older queue by mistake; the human cancelled it before it printed.
+
 ## Dead ends that cost hours
 
 1. **Sending PCL text or standard PCL raster.** The printer accepts the data, feeds a page, and prints nothing. No error is reported. A blank page from a host-based printer means "wrong language", not "broken printer".
