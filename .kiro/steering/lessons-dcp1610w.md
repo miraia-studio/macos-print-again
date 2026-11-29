@@ -10,8 +10,9 @@ These are observations from one printer on one machine. Treat them as test cases
 
 ## What the printer is
 
-- Device ID reported by the brlaser driver file for this series:
+- Device ID in the pdewacht brlaser driver file at commit `2a49e32`, which has only a "DCP-1600 series" entry:
   `MFG:Brother;CMD:PJL,XL2HB;MDL:DCP-1600 series;CLS:PRINTER;CID:Brother Laser Type1;`
+  The Owl-Maintain fork has its own "DCP-1610W series" entry; see the installer lessons file.
 - `XL2HB` in `CMD` means a host-based printer: the computer must send a rendered bitmap in Brother's own format. The printer has no text engine.
 
 ## What the printer says about itself (captured 25 November 2026)
@@ -47,7 +48,7 @@ These facts correct earlier assumptions. Each one was observed, not inferred.
 
 ## What worked
 
-- Driver: `brlaser` from https://github.com/pdewacht/brlaser, filter binary `rastertobrlaser`.
+- Driver: `brlaser` from https://github.com/pdewacht/brlaser, filter binary `rastertobrlaser`. The recipe now uses the Owl-Maintain fork, whose filter sends different data; these prints do not count for it.
 - Build on this machine needed: `cmake . -DCMAKE_POLICY_VERSION_MINIMUM=3.5 && make`.
 - `sudo make install` failed with a permission error when copying to `/usr/share/cups/drv/`. Copying only the filter to `/usr/libexec/cups/filter/` and installing a PPD by hand worked.
 - The PPD must contain `*cupsFilter: "application/vnd.cups-raster 0 rastertobrlaser"` and `*DefaultResolution: 600dpi`.

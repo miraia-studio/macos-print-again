@@ -262,7 +262,7 @@ Nobody has seen these windows for a downloaded unsigned package of ours (install
 3. Click {use_name} in the list, then click OK.
 4. Click Add.
 
-One fact is observed: for the DCP-1610W, with no other settings file for it in the PPD folder, the dialog filled "Use" with our hand-written file by itself (installer lessons file). Nothing is known for other models.
+One fact is observed, with an earlier package: for the DCP-1610W, with no other settings file for it in the PPD folder, the dialog filled "Use" with a hand-written file by itself (installer lessons file). The current brlaser recipe has no hand-written file; whether the dialog picks the fork's generated file by itself is shown only by the real check. Nothing is known for other models.
 
 ### Removal steps (not verified)
 
@@ -518,17 +518,19 @@ All checks run before the first command that changes anything on GitHub (8.4). T
 4. The agent runs the Generator with the final `--release-base` into a new empty folder (8.9). This one run applies the checks of Requirements 1, 4 and 5: the development-build check, the real SHA-256 of the Package and the Source_Archive, the Banned_Phrases and the Private_Text. If it exits non-zero, publishing stops and shows the Generator output. This folder is the one that is published; the Generator is not run again (8.11).
 5. The agent runs `gh release view <Release_Tag>` for each Release_Tag, read only, to learn whether the Release exists and which files it holds (8.10).
 
+6. Commit emails (8.22): the human names her GitHub noreply address and the agent shows it. The agent runs `git log --all --format='%H %ae %ce'` and `git config user.email`. `--all` covers every local branch and tag, including a local `gh-pages`. `git config user.email` must be the same address because the gh-pages commit of step 9 is made after this check. If any author or committer email or the configured email differs, publishing stops; the agent shows each such commit hash with both emails, or the configured email, and rewrites no commit.
+
 ### GitHub commands (only after all checks pass)
 
-6. `git push` of the main branch.
-7. Per Release_Tag (8.12 to 8.16):
+7. `git push` of the main branch.
+8. Per Release_Tag (8.12 to 8.16):
    - No Release with the tag: `gh release create <Release_Tag> <package> <source archive> --title "<name> <package version>" --notes-file <file>`, from the Data_File folder. The notes file is written in a temporary folder and shown first. The Release then holds exactly the two files (8.12).
    - A Release with the tag that holds both files: the agent downloads both and computes their SHA-256. When both equal the Data_File values, it skips creating the Release (8.13).
    - A Release with the tag that holds a file with a different SHA-256, or a file other than the two: publishing stops before any change and names the file that differs (8.14).
    - A Release with the tag that lacks one file: the agent uploads only the missing file with `gh release upload`, after a yes (8.15).
    - The agent never uses `--clobber` and never `gh release delete`; it replaces or deletes no published file (8.16).
-8. gh-pages (8.17): the agent replaces the whole content of the `gh-pages` branch with the folder of check 4 in one new commit, through `git worktree`, and pushes without force, so pages no longer generated are removed. The first time, the Pages source is set with `gh api` to branch `gh-pages`, folder `/`. The exact commands depend on the repository name, which the agent shows when they are due.
-9. After all commands run (8.20): the agent downloads the Package and the Source_Archive from each Release with `curl -L -o <temporary folder>/<file> <url>`, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes or deletes nothing on GitHub until the human says what to do (8.21).
+9. gh-pages (8.17): the agent replaces the whole content of the `gh-pages` branch with the folder of check 4 in one new commit, through `git worktree`, and pushes without force, so pages no longer generated are removed. The first time, the Pages source is set with `gh api` to branch `gh-pages`, folder `/`. The exact commands depend on the repository name, which the agent shows when they are due.
+10. After all commands run (8.20): the agent downloads the Package and the Source_Archive from each Release with `curl -L -o <temporary folder>/<file> <url>`, runs `shasum -a 256`, and shows each value next to the Data_File value. If any differs, it names the file, does not call publishing done, and changes or deletes nothing on GitHub until the human says what to do (8.21).
 
 If any publishing command fails, the agent runs no later command, shows the error output, and says which steps were done and which were not (8.18). When publishing is run again, it starts from check 1; a second run creates no second Release for a tag and changes no published file (8.19).
 

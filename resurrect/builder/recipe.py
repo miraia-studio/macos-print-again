@@ -34,6 +34,7 @@ PPDS_FIELDS = {
 RULE_FIELDS = {
     "filter_not": ("kind", "program", "reason"),
     "cups_compression_in": ("kind", "values", "reason"),
+    "model_name_in": ("kind", "names", "reason"),
 }
 
 _ID = re.compile(r"[a-z0-9-]+")
@@ -63,10 +64,11 @@ class PpdSource:
 
 @dataclass
 class ExcludeRule:
-    kind: str  # "filter_not" or "cups_compression_in"
+    kind: str  # "filter_not", "cups_compression_in" or "model_name_in"
     reason: str
     program: Optional[str] = None
     values: List[int] = field(default_factory=list)
+    names: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -321,12 +323,23 @@ class _Checker:
                 raise self.fail(name, "must be a JSON object")
             kind = rule.get("kind")
             if not isinstance(kind, str) or kind not in RULE_FIELDS:
-                raise self.fail(name + ".kind", "must be filter_not or cups_compression_in")
+                raise self.fail(
+                    name + ".kind",
+                    "must be filter_not, cups_compression_in or model_name_in",
+                )
             self.fields(rule, name, RULE_FIELDS[kind])
             reason = self.text(rule["reason"], name + ".reason")
             if kind == "filter_not":
                 program = self.file_name(rule["program"], name + ".program")
                 result.append(ExcludeRule(kind=kind, reason=reason, program=program))
+                continue
+            if kind == "model_name_in":
+                names = self.items(rule["names"], name + ".names")
+                if not names or any(
+                    not isinstance(n, str) or not n.strip() for n in names
+                ):
+                    raise self.fail(name + ".names", "must be a non-empty list of model names")
+                result.append(ExcludeRule(kind=kind, reason=reason, names=list(names)))
                 continue
             values = self.items(rule["values"], name + ".values")
             if not values or any(
@@ -409,4 +422,6 @@ def _ppds_text(ppds: PpdSource) -> str:
 def _rule_subject(rule: ExcludeRule) -> str:
     if rule.kind == "filter_not":
         return str(rule.program)
+    if rule.kind == "model_name_in":
+        return ", ".join(rule.names)
     return ", ".join(str(v) for v in rule.values)

@@ -2,11 +2,11 @@
   "format": 1,
   "id": "brlaser",
   "name": "brlaser",
-  "credit": "Peter De Wachter",
-  "source": "https://github.com/pdewacht/brlaser.git",
-  "commit": "2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa",
-  "commit_url": "https://github.com/pdewacht/brlaser/commit/{commit}",
-  "package_version": "6",
+  "credit": "Peter De Wachter and the Owl-Maintain contributors",
+  "source": "https://github.com/Owl-Maintain/brlaser.git",
+  "commit": "edf2770c4573973d5b90ce57ec407e675348c196",
+  "commit_url": "https://github.com/Owl-Maintain/brlaser/commit/{commit}",
+  "package_version": "6.2.8",
   "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
   "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
   "build": [
@@ -17,6 +17,13 @@
     ["make", "-C", "{work}", "-j", "{jobs}", "rastertobrlaser"]
   ],
   "ppds": {"kind": "ppdc", "drv": "brlaser.drv"},
-  "exclude_rules": [],
-  "hand_written": ["ppd/Brother-DCP-1610W-series.ppd"]
+  "exclude_rules": [
+    {"kind": "model_name_in",
+     "names": ["Brother Test Driver", "Brother Test Driver Duplex"],
+     "reason": "Not a printer. The driver has this entry for trying printers that are not on its list."},
+    {"kind": "model_name_in",
+     "names": ["Brother DocuPrint P265 dw", "Brother LJ2650DN"],
+     "reason": "The driver lists this printer under the wrong maker name, Brother."}
+  ],
+  "hand_written": []
 }

@@ -321,13 +321,15 @@ class ExcludeRulesFieldTest(_TempCase):
     def test_rules(self):
         good = {"kind": "filter_not", "program": "synthetic-filter", "reason": "synthetic"}
         comp = {"kind": "cups_compression_in", "values": [19], "reason": "synthetic"}
+        model = {"kind": "model_name_in", "names": ["Synthetic One"], "reason": "synthetic"}
         values_problem = "must be a non-empty list of whole numbers"
+        names_problem = "must be a non-empty list of model names"
         self.check_cases([
             ("not list", setter("exclude_rules", {}), "exclude_rules", "must be a list"),
             ("not object", setter("exclude_rules", [good, "x"]), "exclude_rules[2]",
              "must be a JSON object"),
             ("bad kind", setter("exclude_rules", [{"kind": "model"}]), "exclude_rules[1].kind",
-             "must be filter_not or cups_compression_in"),
+             "must be filter_not, cups_compression_in or model_name_in"),
             ("missing reason", setter("exclude_rules", [{"kind": "filter_not", "program": "p"}]),
              "exclude_rules[1].reason", "is missing"),
             ("empty reason", setter("exclude_rules", [dict(good, reason=" ")]),
@@ -346,7 +348,34 @@ class ExcludeRulesFieldTest(_TempCase):
              "exclude_rules[1].values", values_problem),
             ("values float", setter("exclude_rules", [dict(comp, values=[1.5])]),
              "exclude_rules[1].values", values_problem),
+            ("names missing", setter("exclude_rules", [{"kind": "model_name_in", "reason": "r"}]),
+             "exclude_rules[1].names", "is missing"),
+            ("names not list", setter("exclude_rules", [good, dict(model, names="x")]),
+             "exclude_rules[2].names", "must be a list"),
+            ("names empty", setter("exclude_rules", [dict(model, names=[])]),
+             "exclude_rules[1].names", names_problem),
+            ("names number", setter("exclude_rules", [dict(model, names=[1])]),
+             "exclude_rules[1].names", names_problem),
+            ("names blank", setter("exclude_rules", [dict(model, names=["a", " "])]),
+             "exclude_rules[1].names", names_problem),
+            ("program for model_name_in", setter("exclude_rules", [dict(model, program="p")]),
+             "exclude_rules[1].program", "is not a known field"),
         ])
+
+    def test_model_name_in_loaded(self):
+        raw = synthetic_raw()
+        raw["exclude_rules"] = [{"kind": "model_name_in",
+                                 "names": ["Synthetic One", "Synthetic Two"],
+                                 "reason": "synthetic: not a printer"}]
+        loaded = recipe.load(write_folder(self.root, raw))
+        rule = loaded.exclude_rules[0]
+        self.assertEqual((rule.kind, rule.names, rule.reason),
+                         ("model_name_in", ["Synthetic One", "Synthetic Two"],
+                          "synthetic: not a printer"))
+        self.assertIn(
+            "  Exclude rules:\n"
+            "    - model_name_in Synthetic One, Synthetic Two: synthetic: not a printer\n",
+            recipe.check_text(loaded))
 
 
 class HandWrittenFieldTest(_TempCase):

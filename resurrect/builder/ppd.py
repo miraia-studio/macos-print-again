@@ -197,6 +197,8 @@ def rule_matches(rule, sf: SettingsFile) -> bool:
         return not programs or any(p != rule.program for p in programs)
     if rule.kind == "cups_compression_in":
         return any(v in rule.values for v in sf.compression)
+    if rule.kind == "model_name_in":
+        return sf.model_name in rule.names
     raise ValueError(f"unknown exclude rule kind: {rule.kind}")
 
 

@@ -61,6 +61,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** At brlaser commit `2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa`, cmake with `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5` built the filter.
 - **Observed.** `lipo -archs` showed both architectures. The minimum was macOS 11.0 for both halves. The filter links only against system libraries.
 - **Observed.** Each half was run on one test page, the Intel half through Rosetta with `arch -x86_64`. Both gave byte for byte the same output as the earlier arm64 build that had printed on paper.
+- **Not tried.** A build at the Owl-Maintain fork commit `edf2770`.
 
 ## Settings files
 
@@ -75,6 +76,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - `*cupsFilter: "application/vnd.cups-raster 0 <our filter>"`;
   - identity lines copied from how the vendor's file names the model: `*ModelName "Brother DCP-1610W series"`, two `*Product` lines in this order, `*Product "(Brother DCP-1610W series)"` then `*Product "(DCP-1610W series)"`, and `*1284DeviceID "MFG:Brother;MDL:DCP-1610W series"`. The first `*Product` line equals the `product` value the printer announces over Bonjour.
 - **Not known.** brlaser's generated file for "DCP-1600 series" has more paper sizes and other resolutions. It was not compared line by line with the hand-written file and was never printed with.
+- **Decided after the switch to the fork.** The brlaser recipe has no hand-written file any more. The fork's filter needs the fork's own settings files (see the fork section below), and two files naming the same model would make the pick unclear. If macOS does not fill "Use" by itself in the real check, the missing `*Product` line is decided then.
 - **Observed.** `cupstestppd -W filters` accepted the files on the building Mac, where the filter is not installed.
 - **Observed.** The NickName was written in two forms that day: " (Resurrect)" appended for generated files, and "Brother DCP-1610W series, ready installer (brlaser v6, Resurrect)" for the hand-written one. The builder uses one form for all; see `tech.md`.
 
@@ -87,7 +89,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - a third hand-made file from 26 November was moved to the same backup folder.
   Apart from ours, no settings file for this model was in the folder.
 - **Observed.** In that state the Add Printer dialog filled "Use" with our driver by itself, and the page printed.
-- **Observed.** The printer's Bonjour record says `ty` "Brother DCP-1610W series", `product` "(Brother DCP-1610W series)", `usb_MFG` "Brother" and `usb_MDL` "DCP-1610W series". Our hand-written file carried the same values in `*ModelName` and `*1284DeviceID`. Its first `*Product` line, "(Brother DCP-1610W series)", equals `product`; its second, "(DCP-1610W series)", does not. The dialog picked this file. The printer sends no IPP device ID (see `lessons-dcp1610w.md`). brlaser's own list calls the model "DCP-1600 series".
+- **Observed.** The printer's Bonjour record says `ty` "Brother DCP-1610W series", `product` "(Brother DCP-1610W series)", `usb_MFG` "Brother" and `usb_MDL` "DCP-1610W series". Our hand-written file carried the same values in `*ModelName` and `*1284DeviceID`. Its first `*Product` line, "(Brother DCP-1610W series)", equals `product`; its second, "(DCP-1610W series)", does not. The dialog picked this file. The printer sends no IPP device ID (see `lessons-dcp1610w.md`). brlaser's own list at pdewacht commit `2a49e32` calls the model "DCP-1600 series".
 - **Observed.** With both our generated "DCP-1600 series" file and the hand-written "Brother DCP-1610W series" file installed, the dialog picked the hand-written file.
 - **Observed.** The queue the dialog made used a dnssd address of the printer's `_pdl-datastream._tcp` service.
 - **Not known.** What macOS matched on: the name (`ty` against `*ModelName`), the product (`product` against `*Product`), or the manufacturer and model pair (`usb_MFG` and `usb_MDL` against `*1284DeviceID`). Whether it also looks at `*NickName`. Anything about the other 33 brlaser models.
@@ -102,6 +104,18 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed (27 November).** The printer serves one connection on port 9100 at a time. While a job holds the connection, a second connection gets no reply until the first is released. The queue from the Add Printer dialog prints through that same port. Read the page counter before the job is sent and only after the job has completed, not during.
 - **Observed (27 November).** One job through port 9100 took 26 seconds from its start until the page counter had risen. That is one measurement. The check waits up to about three minutes.
 - **Observed.** The human's Mac is not clean: the vendor's other files are still on it and it has years of printer history. It has several queues for this printer; the one used every day and two from earlier work stay. `test1` and `test2` are from the 28 November test.
+
+## brlaser fork (Owl-Maintain)
+
+Source: https://github.com/Owl-Maintain/brlaser, a GitHub fork of `pdewacht/brlaser`, licence GPL-2.0-or-later, `COPYING` present. Read through the GitHub API and raw files; not cloned, not built.
+
+- **Source.** pdewacht's `master` is still at `2a49e32` (20 February 2023). The fork's `master` is `edf2770c4573973d5b90ce57ec407e675348c196` (27 September 2026), 39 commits ahead and 0 behind. `CMakeLists.txt` sets `BRLASER_VERSION "6.2.8"` and `project(Owl-Maintain/brlaser CXX)`, so every NickName says "using Owl-Maintain/brlaser v6.2.8".
+- **Source.** `brlaser.drv.in` has 103 `ModelName` entries: 101 printers and two test entries, "Test Driver" (`br0000.ppd`) and "Test Driver Duplex" (`br0000d.ppd`). Two printers are made by other companies but sit under `Manufacturer "Brother"`: "DocuPrint P265 dw" (NickName "Fuji Xerox …", `MFG:FX`) and "LJ2650DN" (NickName "Lenovo …", `MFG:Lenovo`).
+- **Source.** Commit `f04330d` (14 March 2023) added "DCP-1610W series", `PCFileName "br1610.ppd"`, `1284DeviceID "MFG:Brother;CMD:PJL,HBP;MDL:DCP-1610W series;CLS:PRINTER;CID:Brother Laser Type1;"`. It offers 600 dpi (default) and "1200x600dpi/HQ1200", and no 300 dpi.
+- **Observed (local `ppdc`, file written to a temporary folder).** For that entry `ppdc` writes `*ModelName: "Brother DCP-1610W series"`, one line `*Product: "(DCP-1610W series)"`, `*Manufacturer: "Brother"`, `*DefaultbrlaserDensityAdjust: 100`. It has no `*Product` equal to the Bonjour `product` "(Brother DCP-1610W series)". For the other makers it writes `*Manufacturer: "Brother"`, `*ModelName: "Brother DocuPrint P265 dw"` and `*ModelName: "Brother LJ2650DN"`; for the test entries `*ModelName: "Brother Test Driver"` and `"Brother Test Driver Duplex"`.
+- **Source.** `src/main.cc` sets `density_adjust = cupsInteger[11] - 100`, and `src/job.cc` sends `@PJL SET DENSITY=` and `@PJL SET DEVBIASADJUST=` with it on every page. The fork's settings files set `cupsInteger11` to 100 by default. A settings file without that option, like the earlier hand-written one, leaves it at 0, so the filter would send -100. Read in the code, not seen on paper.
+- **Source.** The filter also sends `ESC&u<res>D`, `ESC*t<res>R` and `ESC&l0S` when not duplex, and uses `cupsInteger12` for the 1200 dpi modes. Its output differs from the pdewacht filter, so the earlier prints do not count for it.
+- **Source.** On macOS, cmake now turns on its own settings-file step and stops when `ppdc` is not found. That step is the target `brlaser-ppd`; the recipe builds only `rastertobrlaser`. `brlaser.drv` is still written into the build folder. `macos-drv.cmake` adds `APICADriver` (scanning) to DCP and MFC models only in `brlaser.macos.drv`, which the recipe does not use.
 
 ## splix source (OpenPrinting)
 

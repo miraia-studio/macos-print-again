@@ -53,7 +53,7 @@ The tests need no printer, no network and no `sudo`. Tests that need a local too
 
 ## Credits
 
-- `brlaser` by Peter De Wachter, licence GPL-2.0-or-later, https://github.com/pdewacht/brlaser. The brlaser package is built from this driver.
+- `brlaser` by Peter De Wachter, licence GPL-2.0-or-later, https://github.com/pdewacht/brlaser. The brlaser package is built from the maintained fork by the Owl-Maintain contributors, https://github.com/Owl-Maintain/brlaser.
 
 ## Licence
 

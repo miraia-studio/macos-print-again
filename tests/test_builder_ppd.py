@@ -56,6 +56,11 @@ def rule_compression(values: List[int],
     return ExcludeRule(kind="cups_compression_in", reason=reason, values=values)
 
 
+def rule_model_names(names: List[str],
+                     reason: str = "synthetic model reason") -> ExcludeRule:
+    return ExcludeRule(kind="model_name_in", reason=reason, names=names)
+
+
 class StopMixin:
     def assertStop(self, message: str, func, *args):
         with self.assertRaises(Stop) as cm:
@@ -171,6 +176,24 @@ class DecideTest(StopMixin, unittest.TestCase):
         self.assertEqual(decision.kept, [keep])
         self.assertEqual(decision.excluded[0].reason, "synthetic: compression 19")
         self.assertEqual(decision.excluded[0].source_file, "synthetic-jbig.ppd")
+
+    def test_model_name_in_matches_exact_model_name(self):
+        drop = ppd.read("synthetic-drop.ppd", synthetic_ppd(model="Synthetic Model Two"))
+        keep = [ppd.read(f"synthetic-keep-{i}.ppd", synthetic_ppd(model=m))
+                for i, m in enumerate(["Synthetic Model Two Duplex",
+                                       "Synthetic Model", "synthetic model two"])]
+        rule = rule_model_names(["Synthetic Model Two"], "synthetic: not a printer")
+        decision = ppd.decide([drop] + keep, [rule], "rastertobrlaser")
+        self.assertEqual(decision.kept, keep)
+        self.assertEqual([(e.model_name, e.source_file, e.reason) for e in decision.excluded],
+                         [("Synthetic Model Two", "synthetic-drop.ppd",
+                           "synthetic: not a printer")])
+
+    def test_model_name_in_not_applied_to_hand_written(self):
+        sf = ppd.read("ppd/synthetic-hand.ppd", synthetic_ppd(), hand_written=True)
+        decision = ppd.decide([sf], [rule_model_names(["Synthetic Model One"])],
+                              "rastertobrlaser")
+        self.assertEqual(decision.kept, [sf])
 
     def test_first_matching_rule_gives_reason(self):
         sf = ppd.read("synthetic-jbig.ppd", synthetic_ppd(

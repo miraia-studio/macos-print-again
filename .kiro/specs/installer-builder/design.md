@@ -58,11 +58,11 @@ In the power, the copy keeps the same layout under `scripts/` (`scripts/resurrec
   "format": 1,
   "id": "brlaser",
   "name": "brlaser",
-  "credit": "Peter De Wachter",
-  "source": "https://github.com/pdewacht/brlaser.git",
-  "commit": "2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa",
-  "commit_url": "https://github.com/pdewacht/brlaser/commit/{commit}",
-  "package_version": "6",
+  "credit": "Peter De Wachter and the Owl-Maintain contributors",
+  "source": "https://github.com/Owl-Maintain/brlaser.git",
+  "commit": "edf2770c4573973d5b90ce57ec407e675348c196",
+  "commit_url": "https://github.com/Owl-Maintain/brlaser/commit/{commit}",
+  "package_version": "6.2.8",
   "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
   "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
   "build": [
@@ -73,12 +73,19 @@ In the power, the copy keeps the same layout under `scripts/` (`scripts/resurrec
     ["make", "-C", "{work}", "-j", "{jobs}", "rastertobrlaser"]
   ],
   "ppds": {"kind": "ppdc", "drv": "brlaser.drv"},
-  "exclude_rules": [],
-  "hand_written": ["ppd/Brother-DCP-1610W-series.ppd"]
+  "exclude_rules": [
+    {"kind": "model_name_in",
+     "names": ["Brother Test Driver", "Brother Test Driver Duplex"],
+     "reason": "..."},
+    {"kind": "model_name_in",
+     "names": ["Brother DocuPrint P265 dw", "Brother LJ2650DN"],
+     "reason": "..."}
+  ],
+  "hand_written": []
 }
 ```
 
-At this commit, cmake writes `brlaser.drv` into the build folder and builds the target `rastertobrlaser` there (read in `CMakeLists.txt`).
+At this commit, cmake writes `brlaser.drv` into the build folder and builds the target `rastertobrlaser` there (read in `CMakeLists.txt`). The `package_version` follows the version the fork gives itself in `CMakeLists.txt`.
 
 Fields, all required:
 
@@ -97,7 +104,7 @@ Fields, all required:
 | `filter.install_base` | a file name containing `resurrect`, different from the upstream program name |
 | `build` | list of lists of strings; placeholders `{src}`, `{work}`, `{jobs}` only |
 | `ppds` | `{"kind": "ppdc", "drv": <path in {work}>}` or `{"kind": "files", "glob": <pattern in {src}>, "exclude_names": [<file names>]}` |
-| `exclude_rules` | list; each is `{"kind": "filter_not", "program": <name>, "reason": <text>}` or `{"kind": "cups_compression_in", "values": [<int>...], "reason": <text>}` |
+| `exclude_rules` | list; each is `{"kind": "filter_not", "program": <name>, "reason": <text>}`, `{"kind": "cups_compression_in", "values": [<int>...], "reason": <text>}` or `{"kind": "model_name_in", "names": [<text>...], "reason": <text>}` |
 | `hand_written` | list of relative paths in the Recipe_Folder; may be empty |
 
 `{src}` is the unpacked source, `{work}` is an empty build folder next to it, and `{jobs}` is `os.cpu_count()`. A `files` glob is matched with `fnmatch` on file names in one folder, without recursion.
@@ -108,7 +115,7 @@ The `https://` rule is checked only in `recipe.load`. Every command line path (`
 
 ## Versions of our package
 
-The installed Filter is `<install_base>-<package_version>`, for brlaser 6 `rastertobrlaser-resurrect-6`. The settings file names do not carry the version.
+The installed Filter is `<install_base>-<package_version>`, for brlaser 6.2.8 `rastertobrlaser-resurrect-6.2.8`. The settings file names do not carry the version.
 
 When a later package version is installed over an earlier one of ours:
 - the settings files `Resurrect-<id>-*.ppd.gz` and the files in `/Library/Printers/Resurrect/<id>/` are replaced, because they are ours and have the same names;
@@ -124,16 +131,17 @@ When a later package version is installed over an earlier one of ours:
 Read: `*ModelName`, `*Manufacturer`, `*NickName`, `*Product`, `*1284DeviceID`, every `*cupsFilter` and `*cupsFilter2` program (the last word of the quoted value), and every `cupsCompression <n>` anywhere in the file.
 
 Order for each file:
-1. Stop when `*ModelName`, `*Manufacturer` or `*NickName` is missing. This applies to Hand_Written_Files too: the DCP-1610W file carries `*Manufacturer: "Brother"` and a `*NickName` line beside the identity lines in the lessons file.
+1. Stop when `*ModelName`, `*Manufacturer` or `*NickName` is missing. This applies to Hand_Written_Files too.
 2. Generated_Files only: apply the Exclude_Rules in Recipe order; the first that matches gives the reason, and the file is left out.
    - `filter_not`: matches when the file has no `*cupsFilter` or `*cupsFilter2` line, or when any of their programs differs from `program`.
    - `cups_compression_in`: matches when any `cupsCompression` value is one of `values`.
+   - `model_name_in`: matches when the `*ModelName` value equals one of `names` exactly, as written in the file.
 3. Every kept file: stop when it has no `*cupsFilter` or `*cupsFilter2` line, or when any program differs from the upstream program name (Requirement 4.4). A maintainer who wants such files left out adds a `filter_not` rule.
 4. Rewrite: in `*cupsFilter` and `*cupsFilter2` lines the last word becomes the installed Filter name. The `*NickName` line becomes `*NickName: "<Manufacturer> <ModelName> (Resurrect)"`, without the manufacturer when `*ModelName` already starts with it followed by a space.
 5. Name: `Resurrect-<id>-<model>.ppd.gz`, where `<model>` is `*ModelName` with a leading `<Manufacturer> ` removed, every run of characters other than ASCII letters and digits replaced by one `-`, leading and trailing `-` removed. Two kept files with one name is a stop.
 6. Gzip with `gzip.GzipFile(filename="", mtime=0, compresslevel=9)`, then `cupstestppd -W filters` on the result.
 
-Stop when no file is kept. The `ppdc` kind runs `ppdc -d <work>/ppdc-out <work>/<drv>` without `-I` (it found its include files that way on 28 November) and takes every `*.ppd` in `ppdc-out`. The "Use" name in the Data_File is the rewritten `*NickName` value. The hand-written brlaser file names `rastertobrlaser` in `*cupsFilter`, like the generated ones.
+Stop when no file is kept. The `ppdc` kind runs `ppdc -d <work>/ppdc-out <work>/<drv>` without `-I` (it found its include files that way on 28 November) and takes every `*.ppd` in `ppdc-out`. The "Use" name in the Data_File is the rewritten `*NickName` value. The brlaser Recipe has no Hand_Written_File (see the installer lessons file).
 
 ## Fetch and Source_Archive
 
@@ -196,15 +204,15 @@ Both this placement and one inside `<volume-check script="true">` worked with `i
 
 ```
 Driver: brlaser
-Source: https://github.com/pdewacht/brlaser.git
-Commit: 2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa
+Source: https://github.com/Owl-Maintain/brlaser.git
+Commit: edf2770c4573973d5b90ce57ec407e675348c196
 Licence: GPL-2.0-or-later (COPYING)
-Package version: 6
-Source archive: brlaser-2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa.tar.gz SHA-256 <hex>
+Package version: 6.2.8
+Source archive: brlaser-edf2770c4573973d5b90ce57ec407e675348c196.tar.gz SHA-256 <hex>
 Package identifiers: <prefix>.brlaser.filter <prefix>.brlaser.ppds <prefix>.brlaser.docs
 
 Installed files:
-/usr/libexec/cups/filter/rastertobrlaser-resurrect-6
+/usr/libexec/cups/filter/rastertobrlaser-resurrect-6.2.8
 /Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-1610W-series.ppd.gz
 ...
 /Library/Printers/Resurrect/brlaser/SOURCE.txt
@@ -236,19 +244,20 @@ and Resurrect-brlaser-*.ppd.gz files that this version does not list.
 {
   "format": 1,
   "development_build": true,
-  "driver": {"id": "brlaser", "name": "brlaser", "credit": "Peter De Wachter",
+  "driver": {"id": "brlaser", "name": "brlaser", "credit": "Peter De Wachter and the Owl-Maintain contributors",
              "source": "...", "commit": "...", "commit_url": "...",
              "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"}},
-  "package": {"file": "resurrect-brlaser-6.pkg", "sha256": "...", "size": 0,
-              "version": "6", "identifier_prefix": "invalid.resurrect",
+  "package": {"file": "resurrect-brlaser-6.2.8.pkg", "sha256": "...", "size": 0,
+              "version": "6.2.8", "identifier_prefix": "invalid.resurrect",
               "identifiers": ["invalid.resurrect.brlaser.filter", "..."]},
   "source_archive": {"file": "brlaser-<commit>.tar.gz", "sha256": "...", "size": 0},
-  "installed": [{"path": "/usr/libexec/cups/filter/rastertobrlaser-resurrect-6", "mode": "755"}],
+  "installed": [{"path": "/usr/libexec/cups/filter/rastertobrlaser-resurrect-6.2.8", "mode": "755"}],
   "models": [{"model_name": "Brother DCP-1610W series", "manufacturer": "Brother",
               "use_name": "Brother DCP-1610W series (Resurrect)",
               "settings_file": "Resurrect-brlaser-DCP-1610W-series.ppd.gz",
-              "product": "(Brother DCP-1610W series)", "device_id": "MFG:Brother;MDL:DCP-1610W series",
-              "hand_written": true}],
+              "product": "(DCP-1610W series)",
+              "device_id": "MFG:Brother;CMD:PJL,HBP;MDL:DCP-1610W series;CLS:PRINTER;CID:Brother Laser Type1;",
+              "hand_written": false}],
   "excluded": [{"model_name": "...", "source_file": "...", "reason": "..."}],
   "built_with": {"macos": "26.5.2", "builder": "1"}
 }
@@ -273,27 +282,29 @@ The `check` text, on stdout, exit 0:
 
 ```
 Recipe brlaser is valid.
-  Source: https://github.com/pdewacht/brlaser.git
-  Commit: 2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa
+  Source: https://github.com/Owl-Maintain/brlaser.git
+  Commit: edf2770c4573973d5b90ce57ec407e675348c196
   Licence: GPL-2.0-or-later (COPYING)
-  Package version: 6
-  Filter: rastertobrlaser, installed as rastertobrlaser-resurrect-6
+  Package version: 6.2.8
+  Filter: rastertobrlaser, installed as rastertobrlaser-resurrect-6.2.8
   Build steps:
     1. cmake -S '{src}' -B '{work}' '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     2. make -C '{work}' -j '{jobs}' rastertobrlaser
   Settings files: made by ppdc from brlaser.drv
-  Exclude rules: none
-  Hand-written settings files: ppd/Brother-DCP-1610W-series.ppd
+  Exclude rules:
+    - model_name_in Brother Test Driver, Brother Test Driver Duplex: <reason>
+    - model_name_in Brother DocuPrint P265 dw, Brother LJ2650DN: <reason>
+  Hand-written settings files: none
 ```
 
-For the `files` kind: `Settings files: <glob> in the source, without <names>`. Each rule: `    - <kind> <program or values>: <reason>`. Steps are shown with `shlex.join`, placeholders unreplaced.
+For the `files` kind: `Settings files: <glob> in the source, without <names>`. Each rule: `    - <kind> <program, values or names>: <reason>`. Steps are shown with `shlex.join`, placeholders unreplaced.
 
 The success summary, on stdout:
 
 ```
-Built brlaser 6 at commit 2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa.
-Files in build/dist/brlaser-6:
-  resurrect-brlaser-6.pkg  SHA-256 <hex>
+Built brlaser 6.2.8 at commit edf2770c4573973d5b90ce57ec407e675348c196.
+Files in build/dist/brlaser-6.2.8:
+  resurrect-brlaser-6.2.8.pkg  SHA-256 <hex>
   brlaser-<commit>.tar.gz  SHA-256 <hex>
   data.json
 Models (<n>), with the name to expect in "Use":

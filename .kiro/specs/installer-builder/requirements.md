@@ -38,7 +38,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 6. IF a build step is not a list of strings, or uses a placeholder other than `{src}`, `{work}` and `{jobs}`, THEN THE Builder SHALL reject the Recipe.
 7. WHEN the Recipe is valid, THE Builder SHALL print the id, source URL, commit, licence, Filter install name, each build step, where the Settings_Files come from, each Exclude_Rule with its reason, and each Hand_Written_File, and SHALL exit with status 0.
 8. IF the package version in the Recipe is not one or more whole numbers separated by dots (for example `6` or `6.1`), THEN THE Builder SHALL reject the Recipe.
-9. THE repository SHALL contain `recipes/brlaser/recipe.json` at commit `2a49e3287c70c254e7e3ac9dabe9d6a07218c3fa` and the Hand_Written_File for the DCP-1610W described in the installer lessons file, which also carries `*Manufacturer: "Brother"` and a `*NickName` line, and `check recipes/brlaser` SHALL exit with status 0.
+9. THE repository SHALL contain `recipes/brlaser/recipe.json` with the source `https://github.com/Owl-Maintain/brlaser.git` at commit `edf2770c4573973d5b90ce57ec407e675348c196`, package version `6.2.8`, no Hand_Written_File, and Exclude_Rules that leave out the two test entries and the two models the driver lists under the maker name Brother although another company makes them (see the installer lessons file), and `check recipes/brlaser` SHALL exit with status 0.
 
 ### Requirement 2: Fetch the source and make the Source_Archive
 
