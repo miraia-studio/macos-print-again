@@ -34,7 +34,7 @@ Order of work:
 1. Parse the arguments (exit 2 on error). `--release-base` is checked by an argparse type function, so a bad value exits 2 before anything is read.
 2. Step `output`: check `--out` (see "Output folder").
 3. Step `data file`: load and check every Data_File, then the files next to it.
-4. Step `reports`: load and check every Reports_File, run the privacy check, and choose the shown reports.
+4. Step `reports`: load and check every Reports_File, and choose the shown reports. Inside the load, the privacy check runs after the field checks and before the served-model and Banned_Phrase checks, because those stop texts quote the model name.
 5. Step `pages`: compute slugs, render every page as text, check every page.
 6. Step `output`: write the partial folder, check `--out` again, swap.
 7. Print the summary, exit 0.
@@ -50,8 +50,8 @@ All under `resurrect/site/`. Each file stays under 500 lines, like the builder m
 | `__init__.py` | `__version__ = "1"` |
 | `__main__.py` | argparse, `main(argv) -> int`, the order of work, `--debug`, exit status |
 | `datafile.py` | `load_data_files(paths, release_base) -> list[Driver]`; field checks; `check_files(driver)` for presence and SHA-256 |
-| `reports.py` | `load_reports(driver, recipes_dir) -> Reports`; field checks; `shown(reports, sha256)`; the lines for left-out reports |
-| `privacy.py` | `PATTERNS`; `find_private(text) -> Optional[str]`; `check_reports(driver)` |
+| `reports.py` | `load_reports(driver, recipes_dir) -> Reports`; field checks, then the privacy check, then the served-model and Banned_Phrase checks; `shown(reports, sha256)`; the lines for left-out reports |
+| `privacy.py` | `PATTERNS`; `find_private(text) -> Optional[str]`; `check_entries(path, print_reports, vendor_notes)`; `check_reports(driver)` |
 | `texts.py` | every fixed sentence and step text as constants; `format_date(date) -> str`; `major(macos) -> str` |
 | `checks.py` | `slug(name) -> str`; `find_banned(text) -> Optional[str]`; `page_text(html) -> str`; `check_page(name, html)`; `is_https(value) -> bool` |
 | `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `removal_steps(driver) -> list`; `STYLESHEET` |
@@ -155,8 +155,8 @@ Each entry has exactly the keys shown for its list. A missing key, a value outsi
 |---|---|
 | `home path` | `(?:/Users/|/home/|~/)` |
 | `IPv4 address` | `\b\d{1,3}(?:\.\d{1,3}){3}\b` |
-| `IPv6 address` | `(?:\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){2,7}\b|::[0-9a-f])` |
 | `MAC address` | `\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b` |
+| `IPv6 address` | `(?:\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){2,7}\b|::[0-9a-f])` |
 | `.local host name` | `\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.local\b` |
 | `email address` | `\b[^@\s]+@[^@\s]+\.[a-z]{2,}\b` |
 | `UUID` | `\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b` |
@@ -164,7 +164,7 @@ Each entry has exactly the keys shown for its list. A missing key, a value outsi
 
 The serial pattern is a heuristic: a run of ten or more ASCII letters and digits with no hyphen that holds at least one letter and at least one digit. It does not match `DCP-1610W` or `ML-2010` (both carry a hyphen, which breaks the run), a date such as `2026-01-01` (hyphens, no letter), or a macOS version such as `26.0` (short, dots). A SHA-256 is 64 hex characters and would match, but a SHA-256 lives in its own structured field, which the privacy check does not read.
 
-`privacy.check_reports(driver)` runs `find_private` over every free-text field of the driver's reports: in each Print_Report, `model_name`, `paper` and each `removed_before` entry; in each Vendor_Note, `model_name` and `sentence`. Removal_Reports have no free-text field. The structured fields (dates, macOS versions, SHA-256, `use_filled_by`, counters) are not read, because each has its own format rule. The first match is a stop that names the file, the list and position of the entry, the field, and the kind; it never prints the matched text (Requirement 1.11).
+`privacy.check_entries(path, print_reports, vendor_notes)` runs `find_private` over every free-text field of the entries; `load_reports` calls it after the field checks, and `privacy.check_reports(driver)` calls it on `driver.reports`. The fields are: in each Print_Report, `model_name`, `paper` and each `removed_before` entry; in each Vendor_Note, `model_name` and `sentence`. Removal_Reports have no free-text field. The structured fields (dates, macOS versions, SHA-256, `use_filled_by`, counters) are not read, because each has its own format rule. The first match is a stop that names the file, the list and position of the entry, the field, and the kind; it never prints the matched text (Requirement 1.11).
 
 ### Shown reports
 
@@ -418,7 +418,7 @@ Stop reasons, by step (`<path>` is the path as given or as built from `--recipes
 | `reports` | `<path>: <list>[<i>] has the unknown field <key>` |
 | `reports` | `<path>: <list>[<i>] names the model "<name>", which the package of <id> does not serve` |
 | `reports` | `<path>: vendor_notes[<i>] for "<name>" contains the banned phrase "<phrase>"` |
-| `reports` | `<path>: <list>[<i>] field <field> contains a <kind>` |
+| `reports` | `<path>: <list>[<i>] field <field> contains a <kind>` (an before IPv4 address, IPv6 address and email address) |
 | `pages` | `the models "<a>" (<id a>) and "<b>" (<id b>) both have the slug <slug>` |
 | `pages` | `the model "<a>" (<id>) gives an empty slug` |
 | `pages` | `the model "<a>" (<id>) gives the slug index, which is the home page` |

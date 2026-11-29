@@ -19,98 +19,98 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Package skeleton and test inputs
-  - [ ] 1.1 Create `resurrect/site/__init__.py` with `__version__ = "1"`, and `resurrect/site/checks.py` with `is_https(value)` (the builder's rule), `BANNED` and `find_banned(text)` as in design.md. Create `tests/site_inputs.py`: a synthetic Data_File as a dict, written with `resurrect.builder.data.dumps`, small synthetic byte strings as the Package and the Source_Archive with their real SHA-256, and a writer for a Reports_File, all in a temporary folder.
+- [x] 1. Package skeleton and test inputs
+  - [x] 1.1 Create `resurrect/site/__init__.py` with `__version__ = "1"`, and `resurrect/site/checks.py` with `is_https(value)` (the builder's rule), `BANNED` and `find_banned(text)` as in design.md. Create `tests/site_inputs.py`: a synthetic Data_File as a dict, written with `resurrect.builder.data.dumps`, small synthetic byte strings as the Package and the Source_Archive with their real SHA-256, and a writer for a Reports_File, all in a temporary folder.
     - _Requirements: 1.9, 1.10, 4.4_
-  - [ ] 1.2 Tests in `tests/test_site_checks.py`: `is_https` accepts and rejects; `find_banned` on each entry and on "needs no driver"; each file in `resurrect/site/` is under 500 lines. Run the tests.
+  - [x] 1.2 Tests in `tests/test_site_checks.py`: `is_https` accepts and rejects; `find_banned` on each entry and on "needs no driver"; each file in `resurrect/site/` is under 500 lines. Run the tests.
     - _Requirements: 1.10, 4.7_
 
-- [ ] 2. Reading the Data_File
-  - [ ] 2.1 Implement `resurrect/site/datafile.py`: `Driver`, `load_data_files(paths, release_base)` with every rule of the design's Data_File table, field paths such as `models[2].use_name`, two files for one driver id, a development build with a Release_Base, and `check_files(driver)` for presence and SHA-256. Each stop is `Stop("data file", ...)` with the reason text from "Error Handling".
+- [x] 2. Reading the Data_File
+  - [x] 2.1 Implement `resurrect/site/datafile.py`: `Driver`, `load_data_files(paths, release_base)` with every rule of the design's Data_File table, field paths such as `models[2].use_name`, two files for one driver id, a development build with a Release_Base, and `check_files(driver)` for presence and SHA-256. Each stop is `Stop("data file", ...)` with the reason text from "Error Handling".
     - _Requirements: 1.1, 1.3, 1.10, 5.5, 5.7, 5.8_
-  - [ ] 2.2 Example tests in `tests/test_site_datafile.py`: missing file, bad JSON, each bad `driver.commit`, `driver.source` and `driver.commit_url` case, same driver id twice, development build with a Release_Base, a changed Package byte, a missing Source_Archive, with exact reason texts. Run the tests.
+  - [x] 2.2 Example tests in `tests/test_site_datafile.py`: missing file, bad JSON, each bad `driver.commit`, `driver.source` and `driver.commit_url` case, same driver id twice, development build with a Release_Base, a changed Package byte, a missing Source_Archive, with exact reason texts. Run the tests.
     - _Requirements: 1.3, 1.10, 5.5, 5.7, 5.8, 6.7_
-  - [ ] 2.3 Property test in `tests/test_site_datafile.py`, at module level, because `main` does not exist yet: for any valid Data_File and any field path from the design's table, removing the field or giving it a value outside its rule makes `load_data_files` raise `Stop` with the step `data file` and a message that names the file and that field path. Exit status 1 and the printed stop line are tested in 9.6.
+  - [x] 2.3 Property test in `tests/test_site_datafile.py`, at module level, because `main` does not exist yet: for any valid Data_File and any field path from the design's table, removing the field or giving it a value outside its rule makes `load_data_files` raise `Stop` with the step `data file` and a message that names the file and that field path. Exit status 1 and the printed stop line are tested in 9.6.
     - **Property 10: Data_File checks name the field** (module part)
     - **Validates: Requirements 1.3, 1.10**
 
-- [ ] 3. Reading the Reports_File and the privacy check
-  - [ ] 3.1 Implement `resurrect/site/reports.py`: `load_reports(driver, recipes_dir)` with the design's field rules, unknown keys, the line for a missing file, a model not served by the package (excluded models do not count), the banned phrase in a Vendor_Note, `shown(reports, sha256)` and the lines for left-out reports.
+- [x] 3. Reading the Reports_File and the privacy check
+  - [x] 3.1 Implement `resurrect/site/reports.py`: `load_reports(driver, recipes_dir)` with the design's field rules, unknown keys, the line for a missing file, a model not served by the package (excluded models do not count), the banned phrase in a Vendor_Note, `shown(reports, sha256)` and the lines for left-out reports.
     - _Requirements: 1.1, 1.4 to 1.9_
-  - [ ] 3.2 Implement `resurrect/site/privacy.py`: `PATTERNS` in the design's order, `find_private(text)`, and `check_reports(driver)` over the free-text fields only. The stop names file, list, position, field and kind, never the matched text.
+  - [x] 3.2 Implement `resurrect/site/privacy.py`: `PATTERNS` in the design's order, `find_private(text)`, and `check_reports(driver)` over the free-text fields only. The stop names file, list, position, field and kind, never the matched text.
     - _Requirements: 1.11_
-  - [ ] 3.3 Example tests in `tests/test_site_reports.py` and `tests/test_site_privacy.py`: missing Reports_File line, bad JSON, a report for an excluded model, a banned phrase in a Vendor_Note, the left-out lines, each kind of Private_Text stopping without the matched text, and "DCP-1610W", "ML-2010" and a plain sentence with a date and a macOS version passing. Run the tests.
+  - [x] 3.3 Example tests in `tests/test_site_reports.py` and `tests/test_site_privacy.py`: missing Reports_File line, bad JSON, a report for an excluded model, a banned phrase in a Vendor_Note, the left-out lines, each kind of Private_Text stopping without the matched text, and "DCP-1610W", "ML-2010" and a plain sentence with a date and a macOS version passing. Run the tests.
     - _Requirements: 1.4 to 1.9, 1.11, 1.12, 6.7_
-  - [ ] 3.4 Property test in `tests/test_site_reports.py`, at module level: for any valid Reports_File, any entry and any key, removing the key, giving it a value outside its rule, or adding an unknown key makes `load_reports` raise `Stop` with the step `reports` and a message that names the file, the list, the position and the key. Exit status 1 and the printed stop line are tested in 9.6.
+  - [x] 3.4 Property test in `tests/test_site_reports.py`, at module level: for any valid Reports_File, any entry and any key, removing the key, giving it a value outside its rule, or adding an unknown key makes `load_reports` raise `Stop` with the step `reports` and a message that names the file, the list, the position and the key. Exit status 1 and the printed stop line are tested in 9.6.
     - **Property 11: Reports_File checks name the entry and field** (module part)
     - **Validates: Requirements 1.5**
-  - [ ] 3.5 Property test in `tests/test_site_privacy.py`, at module level: for any free-text field holding a synthetic example of each kind of Private_Text, `check_reports` raises `Stop` with the step `reports` and a message that names the file, the entry position, the field and the kind, and does not contain the matched text. For model names such as "DCP-1610W" or "ML-2010" and plain sentences with dates and macOS versions, `find_private` returns `None`. Exit status 1 and the printed stop line are tested in 9.6.
+  - [x] 3.5 Property test in `tests/test_site_privacy.py`, at module level: for any free-text field holding a synthetic example of each kind of Private_Text, `check_reports` raises `Stop` with the step `reports` and a message that names the file, the entry position, the field and the kind, and does not contain the matched text. For model names such as "DCP-1610W" or "ML-2010" and plain sentences with dates and macOS versions, `find_private` returns `None`. Exit status 1 and the printed stop line are tested in 9.6.
     - **Property 12: Private_Text stops and spares normal text** (module part)
     - **Validates: Requirements 1.11, 1.12**
 
-- [ ] 4. Fixed texts
-  - [ ] 4.1 Implement `resurrect/site/texts.py`: every constant in design.md ("Fixed texts", "Step texts", "Removal steps"), `MONTHS`, `format_date`, `major`, and the comment `# Not verified on macOS 26. Confirm in the real check.` above each step list.
+- [x] 4. Fixed texts
+  - [x] 4.1 Implement `resurrect/site/texts.py`: every constant in design.md ("Fixed texts", "Step texts", "Removal steps"), `MONTHS`, `format_date`, `major`, and the comment `# Not verified on macOS 26. Confirm in the real check.` above each step list.
     - _Requirements: 2.10, 3.2 to 3.7, 3.12, 3.17, 3.18, 5.6_
-  - [ ] 4.2 Tests in `tests/test_site_texts.py`: the sentences fixed in Requirements 2.10, 3.5, 3.7, 3.17 and 5.6 as literal strings equal the constants; `format_date` and `major` examples. Run the tests.
+  - [x] 4.2 Tests in `tests/test_site_texts.py`: the sentences fixed in Requirements 2.10, 3.5, 3.7, 3.17 and 5.6 as literal strings equal the constants; `format_date` and `major` examples. Run the tests.
     - _Requirements: 2.10, 3.4, 3.5, 3.7, 3.17, 3.18, 5.6, 6.7_
-  - [ ] 4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.
+  - [x] 4.3 Property test in `tests/test_site_texts.py`, using `reports.shown` and the constants.
     - **Property 7: Shown reports and their sentences**
     - **Validates: Requirements 1.7, 1.8, 3.4, 3.5, 3.17, 3.18**
 
-- [ ] 5. Slugs
-  - [ ] 5.1 Add to `checks.py`: `slug(name)` and `check_slugs(drivers)` with the stops for an empty slug, `index`, and a clash over all drivers.
+- [x] 5. Slugs
+  - [x] 5.1 Add to `checks.py`: `slug(name)` and `check_slugs(drivers)` with the stops for an empty slug, `index`, and a clash over all drivers.
     - _Requirements: 2.3 to 2.5_
-  - [ ] 5.2 Property test in `tests/test_site_checks.py`. Run the tests.
+  - [x] 5.2 Property test in `tests/test_site_checks.py`. Run the tests.
     - **Property 4: Slug characters**
     - **Validates: Requirements 2.3, 2.5**
 
-- [ ] 6. Pages
-  - [ ] 6.1 Implement `removal_steps(driver)` in `resurrect/site/pages.py` as in "Removal steps": the printer step, one step per folder in order of first appearance, the settings-folder step with its count and the stop for a wrong prefix, the `/Library/Printers/Resurrect/<id>/` step, the file-name lists.
+- [x] 6. Pages
+  - [x] 6.1 Implement `removal_steps(driver)` in `resurrect/site/pages.py` as in "Removal steps": the printer step, one step per folder in order of first appearance, the settings-folder step with its count and the stop for a wrong prefix, the `/Library/Printers/Resurrect/<id>/` step, the file-name lists.
     - _Requirements: 3.12 to 3.16_
-  - [ ] 6.2 Add `home_page(drivers, links)`, `model_page(driver, model, links)` and `STYLESHEET` as in "Pages": sections in the design's order, every value through `html.escape(value, quote=True)`, the classes `model-name`, `use-name`, `reason`, `path`, `vendor-note`, no `<img>`, `lang="en"`.
+  - [x] 6.2 Add `home_page(drivers, links)`, `model_page(driver, model, links)` and `STYLESHEET` as in "Pages": sections in the design's order, every value through `html.escape(value, quote=True)`, the classes `model-name`, `use-name`, `reason`, `path`, `vendor-note`, no `<img>`, `lang="en"`.
     - _Requirements: 2.6 to 2.8, 2.10, 3.1 to 3.11, 3.16 to 3.18, 4.1, 4.6, 5.6_
-  - [ ] 6.3 Example tests in `tests/test_site_pages.py`, reading pages back with `html.parser`: home page groups, links and excluded models; each model page section; each step its own `<li>`; no `<img>`; the commit link as written; the removal section for a brlaser-like `installed` list; the development line. Run the tests.
+  - [x] 6.3 Example tests in `tests/test_site_pages.py`, reading pages back with `html.parser`: home page groups, links and excluded models; each model page section; each step its own `<li>`; no `<img>`; the commit link as written; the removal section for a brlaser-like `installed` list; the development line. Run the tests.
     - _Requirements: 2.6 to 2.8, 3.1 to 3.18, 4.6, 5.6_
-  - [ ] 6.4 Property test in `tests/test_site_pages.py`.
+  - [x] 6.4 Property test in `tests/test_site_pages.py`.
     - **Property 1: Escaping round trip**
     - **Validates: Requirements 4.1, 4.2, 3.1, 3.6**
-  - [ ] 6.5 Property test in `tests/test_site_pages.py`.
+  - [x] 6.5 Property test in `tests/test_site_pages.py`.
     - **Property 8: Removal steps by folder**
     - **Validates: Requirements 3.12, 3.13, 3.14, 3.15, 3.16**
 
-- [ ] 7. Page checks
-  - [ ] 7.1 Add to `checks.py`: `page_text(html)` and `check_page(name, html)`, which stops on a banned phrase in the page text, a `script` start tag, an `on` attribute in any case, and a `javascript:` value after leading whitespace.
+- [x] 7. Page checks
+  - [x] 7.1 Add to `checks.py`: `page_text(html)` and `check_page(name, html)`, which stops on a banned phrase in the page text, a `script` start tag, an `on` attribute in any case, and a `javascript:` value after leading whitespace.
     - _Requirements: 4.3, 4.4_
-  - [ ] 7.2 Example tests in `tests/test_site_checks.py`: each stop of `check_page` with its exact reason; a phrase split over two elements is found; a page with "needs no driver" passes. Run the tests.
+  - [x] 7.2 Example tests in `tests/test_site_checks.py`: each stop of `check_page` with its exact reason; a phrase split over two elements is found; a page with "needs no driver" passes. Run the tests.
     - _Requirements: 4.3, 4.4, 4.7, 6.7_
-  - [ ] 7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.
+  - [x] 7.3 Property test in `tests/test_site_checks.py`, over pages from `pages.py` with hostile values.
     - **Property 2: No script on any page**
     - **Validates: Requirements 4.3**
-  - [ ] 7.4 Property test in `tests/test_site_checks.py`.
+  - [x] 7.4 Property test in `tests/test_site_checks.py`.
     - **Property 3: Banned phrases are found after whitespace and case changes**
     - **Validates: Requirements 1.9, 4.4, 4.7**
 
-- [ ] 8. Output folder and swap
-  - [ ] 8.1 Implement `resurrect/site/output.py`: `MARK_NAME`, `MARK_TEXT`, `check_out(out)` and `write_site(out, files, copies)` as in "Output folder", with the partial folder in the same parent, the second `check_out`, the rename swap and its rollback, and removal of the partial folder on any stop.
+- [x] 8. Output folder and swap
+  - [x] 8.1 Implement `resurrect/site/output.py`: `MARK_NAME`, `MARK_TEXT`, `check_out(out)` and `write_site(out, files, copies)` as in "Output folder", with the partial folder in the same parent, the second `check_out`, the rename swap and its rollback, and removal of the partial folder on any stop.
     - _Requirements: 1.13, 5.1, 5.2, 5.9, 5.10_
-  - [ ] 8.2 Tests in `tests/test_site_output.py`: missing, empty, marked (replaced, old files gone), unmarked non-empty (stop, unchanged), a file instead of a folder; `--out` a symbolic link and the partial folder a symbolic link each stop and change nothing; `os.rename` failing on the second call leaves `--out` as before and no partial folder. Run the tests.
+  - [x] 8.2 Tests in `tests/test_site_output.py`: missing, empty, marked (replaced, old files gone), unmarked non-empty (stop, unchanged), a file instead of a folder; `--out` a symbolic link and the partial folder a symbolic link each stop and change nothing; `os.rename` failing on the second call leaves `--out` as before and no partial folder. Run the tests.
     - _Requirements: 1.13, 5.9, 5.10, 6.7_
 
-- [ ] 9. The command line and messages
-  - [ ] 9.1 Implement `resurrect/site/__main__.py`: argparse with `--out`, `--recipes`, `--release-base` (type function as in "Release links") and `--debug`; the links map; the order of work in design.md; `Stopped at <step>: <reason>.` on one line; the traceback only with `--debug`; `Stopped by Ctrl-C.`; exit 0, 1 and 2; the success summary.
+- [x] 9. The command line and messages
+  - [x] 9.1 Implement `resurrect/site/__main__.py`: argparse with `--out`, `--recipes`, `--release-base` (type function as in "Release links") and `--debug`; the links map; the order of work in design.md; `Stopped at <step>: <reason>.` on one line; the traceback only with `--debug`; `Stopped by Ctrl-C.`; exit 0, 1 and 2; the success summary.
     - _Requirements: 1.1, 1.2, 1.13, 2.1, 2.2, 2.9, 5.1 to 5.4, 6.1 to 6.6_
-  - [ ] 9.2 Tests in `tests/test_site_main.py` calling `main([...])` with `--out` and `--recipes` in a temporary folder: every stop and printed line in "Error Handling" with exact text and exit status, and the output folder byte for byte unchanged after each stop; no Data_File, unknown option and bad Release_Base exit 2 with nothing read or written; only the given Data_Files are read (a broken `reports.json` in another recipe folder does not stop); the files written; default `--out` with the working folder set to a temporary folder; with a Release_Base no copies and `socket.socket` patched to fail; the banned-phrase check over every generated page; `--debug` and no `--debug`; Ctrl-C. Run the tests.
+  - [x] 9.2 Tests in `tests/test_site_main.py` calling `main([...])` with `--out` and `--recipes` in a temporary folder: every stop and printed line in "Error Handling" with exact text and exit status, and the output folder byte for byte unchanged after each stop; no Data_File, unknown option and bad Release_Base exit 2 with nothing read or written; only the given Data_Files are read (a broken `reports.json` in another recipe folder does not stop); the files written; default `--out` with the working folder set to a temporary folder; with a Release_Base no copies and `socket.socket` patched to fail; the banned-phrase check over every generated page; `--debug` and no `--debug`; Ctrl-C. Run the tests.
     - _Requirements: 1.1, 1.2, 1.13, 2.1, 2.2, 4.5, 5.1 to 5.6, 6.1 to 6.7_
-  - [ ] 9.3 Property test in `tests/test_site_main.py`.
+  - [x] 9.3 Property test in `tests/test_site_main.py`.
     - **Property 5: Slug clashes stop**
     - **Validates: Requirements 2.4, 1.13**
-  - [ ] 9.4 Property test in `tests/test_site_main.py`.
+  - [x] 9.4 Property test in `tests/test_site_main.py`.
     - **Property 6: Determinism**
     - **Validates: Requirements 2.9**
-  - [ ] 9.5 Property test in `tests/test_site_main.py`.
+  - [x] 9.5 Property test in `tests/test_site_main.py`.
     - **Property 9: Release links**
     - **Validates: Requirements 5.3, 5.4**
-  - [ ] 9.6 Property test in `tests/test_site_main.py`, the command-line part of Properties 10, 11 and 12: for cases drawn as in 2.3, 3.4 and 3.5, written to a temporary folder, `main([...])` exits 1 and prints exactly one line on standard error, `Stopped at <step>: <message>.`, where step and message are those of the module's `Stop`. For Private_Text the line does not contain the matched text. Run the tests.
+  - [x] 9.6 Property test in `tests/test_site_main.py`, the command-line part of Properties 10, 11 and 12: for cases drawn as in 2.3, 3.4 and 3.5, written to a temporary folder, `main([...])` exits 1 and prints exactly one line on standard error, `Stopped at <step>: <message>.`, where step and message are those of the module's `Stop`. For Private_Text the line does not contain the matched text. Run the tests.
     - **Property 10, Property 11, Property 12** (command-line part)
     - **Validates: Requirements 1.13, 6.4**
 
@@ -118,7 +118,7 @@ Rules for every task:
   - Run `.venv/bin/python -m unittest` and show the output. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 11. The local site from the real brlaser build (11.1 is the last task a run of several tasks may do)
-  - [ ] 11.1 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. That build is a development build, so every page carries "Development build. Do not publish." If `recipes/brlaser/reports.json` does not exist, the "No reports" line is expected. If the Generator stops, the agent reports the stop and does not change a check to make it pass. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
+  - [x] 11.1 The agent runs `/usr/bin/python3 -m resurrect.site build/dist/brlaser-6.2.8/data.json` from the repository folder and shows the command and its output. That build is a development build, so every page carries "Development build. Do not publish." If `recipes/brlaser/reports.json` does not exist, the "No reports" line is expected. If the Generator stops, the agent reports the stop and does not change a check to make it pass. If `build/site` holds files the Generator did not write, the agent tells the human and removes nothing.
     - _Requirements: 1.4, 5.1, 5.2, 5.6, 6.6_
   - [ ] 11.2 Only when the human starts it, one step at a time. The agent gives the human the command `python3 -m http.server -d build/site` and does not start it. The human runs it in her own terminal, opens the site in a browser, and says what she sees. The agent reports what she said and changes nothing without her word.
 
