@@ -48,7 +48,6 @@ SCREENSHOTS = (
     (1, 1, "screenshot-not-opened.png", texts.ALT_NOT_OPENED),
     (1, 2, "screenshot-open-anyway-line.png", texts.ALT_OPEN_ANYWAY_LINE),
     (1, 3, "screenshot-open-anyway-question.png", texts.ALT_OPEN_ANYWAY_QUESTION),
-    (2, 3, "screenshot-add-printer.png", texts.ALT_ADD_PRINTER),
 )
 
 

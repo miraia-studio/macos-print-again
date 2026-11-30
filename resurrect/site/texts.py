@@ -159,7 +159,8 @@ INSTALL_STEPS = (
         "then Add Printer, Scanner or Fax\u2026. Stay on the Default tab of the "
         "Add Printer window. If your printer is not in the list after a minute, "
         "turn the printer off and on, and wait about a minute.",
-        "Click your printer. The Use field should say {use_name}. Click Add.",
+        "Click your printer. In the Use field, choose the driver {use_name}. "
+        "macOS may fill it in by itself. Click Add.",
     )),
     ("Print a page from any app with File > Print, and choose the printer you "
      "just added. If nothing prints, turn the printer off and on; the waiting "
@@ -168,15 +169,14 @@ INSTALL_STEPS = (
 
 # The alt texts of the screenshots that pages.SCREENSHOTS places after
 # install sub-steps. The screenshots were taken on a Mac set to British
-# English and show the Brother DCP-1610W series.
+# English. None shows a model name, so every Model_Page can show them.
 ALT_NOT_OPENED = ("The window that says the installer was not opened, with the "
                   "buttons Done and Move to Bin.")
 ALT_OPEN_ANYWAY_LINE = ("Privacy & Security settings with the line that says the "
                         "installer was blocked, and the button Open Anyway.")
 ALT_OPEN_ANYWAY_QUESTION = ("The question whether to open the installer, with the "
                             "buttons Move to Bin, Open Anyway and Done.")
-ALT_ADD_PRINTER = ("The Add Printer window with a Brother DCP-1610W series "
-                   "selected and the Use field filled in by macOS.")
+
 
 # Not verified on macOS 26. Confirm in the real check.
 CHOOSE_BY_HAND_STEPS = (

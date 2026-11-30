@@ -306,10 +306,10 @@ The human compared these texts with macOS 26.5.2 in the real check on 29 and 30 
 2. Add the printer.
    1. Turn the printer on. Connect it by USB cable, or to the same network as the Mac.
    2. Open the Apple menu, choose System Settings, click Printers & Scanners, then Add Printer, Scanner or Fax…. Stay on the Default tab of the Add Printer window. If your printer is not in the list after a minute, turn the printer off and on, and wait about a minute.
-   3. Click your printer. The Use field should say {use_name}. Click Add.
+   3. Click your printer. In the Use field, choose the driver {use_name}. macOS may fill it in by itself. Click Add.
 3. Print a page from any app with File > Print, and choose the printer you just added. If nothing prints, turn the printer off and on; the waiting page prints by itself about a minute later.
 
-Screenshots follow sub-steps 1.1, 1.2, 1.3 and 2.3 (see "Images").
+Screenshots follow sub-steps 1.1, 1.2 and 1.3 (see "Images"). There is no screenshot of the Add Printer window: it shows one model's name, which would be wrong on every other Model_Page.
 
 Sub-steps are shown as a, b, c, d by the stylesheet (`list-style-type: lower-alpha`), not by an attribute.
 
@@ -461,16 +461,14 @@ Whether the site looks finished is judged by the human in the local view (tasks 
 
 The image rule (Requirement 4.11) keeps the policy while screenshots are shown: an `<img>` is allowed only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, no `..` segment) that names a file the site contains, and only with a non-empty `alt`. The CSP gains `img-src 'self'` (Requirement 4.8) so a site image loads and nothing else does.
 
-Screenshots (task 13.10). The human took them in the real check on macOS 26.5.2, cropped them and checked that nothing private is in them. They are PNG files in `resurrect/site/screenshots/`, named `screenshot-<what it shows>.png`, and the Generator writes them into the top of the site under the same names, so each `src` is a plain file name. `pages.SCREENSHOTS` lists `(step, sub-step, file name, alt text)`; the alt texts are `texts.ALT_*`. Every Model_Page shows the same four:
+Screenshots (task 13.10). The human took them in the real check on macOS 26.5.2, cropped them and checked that nothing private is in them. They are PNG files in `resurrect/site/screenshots/`, named `screenshot-<what it shows>.png`, and the Generator writes them into the top of the site under the same names, so each `src` is a plain file name. `pages.SCREENSHOTS` lists `(step, sub-step, file name, alt text)`; the alt texts are `texts.ALT_*`. Every Model_Page shows the same three:
 
 | After sub-step | File | Alt text |
 |---|---|---|
 | 1.1 | `screenshot-not-opened.png` | `ALT_NOT_OPENED` |
 | 1.2 | `screenshot-open-anyway-line.png` | `ALT_OPEN_ANYWAY_LINE` |
 | 1.3 | `screenshot-open-anyway-question.png` | `ALT_OPEN_ANYWAY_QUESTION` |
-| 2.3 | `screenshot-add-printer.png` | `ALT_ADD_PRINTER` |
-
-The screenshots show a Mac set to British English (Bin) and, in the last one, the Brother DCP-1610W series; the alt text of that one says so. Each `<img>` has `width` and `height` set to half the pixel size in the PNG header, because the screenshots were taken at two pixels per point; `style.css` limits images in the steps to the width of the column. The names join the `files` set of `check_page` and the reserved file names.
+The screenshots show a Mac set to British English (Bin) and no model name. Each `<img>` has `width` and `height` set to half the pixel size in the PNG header, because the screenshots were taken at two pixels per point; `style.css` limits images in the steps to the width of the column. The names join the `files` set of `check_page` and the reserved file names.
 
 #### Site icon
 
