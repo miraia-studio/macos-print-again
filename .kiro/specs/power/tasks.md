@@ -18,42 +18,42 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Help text
-  - [ ] 1.1 In `resurrect/builder/__main__.py`, lines 137 and 142, change `e.g. recipes/brlaser` to `e.g. recipes/<id>`. Run the whole suite.
+- [x] 1. Help text
+  - [x] 1.1 In `resurrect/builder/__main__.py`, lines 137 and 142, change `e.g. recipes/brlaser` to `e.g. recipes/<id>`. Run the whole suite.
     - _Requirements: 3.5_
 
-- [ ] 2. Copy_Command and Builder_Copy
-  - [ ] 2.1 Implement `resurrect/power_copy.py` as in design.md: `SOURCES`, `COPY_ROOT`, `write_copy`, `differences`, `main`, and the target check before `rmtree`.
+- [x] 2. Copy_Command and Builder_Copy
+  - [x] 2.1 Implement `resurrect/power_copy.py` as in design.md: `sources`, `COPY_ROOT`, `write_copy`, `differences`, `main`, and the target check before `rmtree`.
     - _Requirements: 3.1, 3.2_
-  - [ ] 2.2 Example tests in `tests/test_power_copy.py`, on synthetic trees in a temporary folder: one printed line per file, an old extra file removed, a wrong target refused with nothing removed, and each kind of difference line. Run the tests.
+  - [x] 2.2 Example tests in `tests/test_power_copy.py`, on synthetic trees in a temporary folder: one printed line per file, an old extra file removed, a wrong target refused with nothing removed, and each kind of difference line. Run the tests.
     - _Requirements: 3.2, 3.3_
-  - [ ] 2.3 Property test in `tests/test_power_copy.py`.
+  - [x] 2.3 Property test in `tests/test_power_copy.py`.
     - **Property 2: Copy is exact**
     - **Validates: Requirements 3.1, 3.3**
-  - [ ] 2.4 Run `python3 -m resurrect.power_copy` and show its output. Add the tests for this step: `differences(ROOT)` on the real Power is empty, with a failure message that names the Copy_Command; and `--help` from a temporary folder with `PYTHONPATH` set to the copy exits 0. Run the tests and check that no `__pycache__` appeared under `power/`.
+  - [x] 2.4 Run `python3 -m resurrect.power_copy` and show its output. Add the tests for this step: `differences(ROOT, ROOT / COPY_ROOT)` on the real Power is empty, with a failure message that names the Copy_Command; and `--help` from a temporary folder with `PYTHONPATH` set to the copy exits 0. Run the tests and check that no `__pycache__` appeared under `power/`.
     - _Requirements: 3.1, 3.3, 3.4_
 
-- [ ] 3. Manifest
-  - [ ] 3.1 Write `power/plugin.json` as in design.md.
+- [x] 3. Manifest
+  - [x] 3.1 Write `power/plugin.json` as in design.md.
     - _Requirements: 1.1 to 1.3_
-  - [ ] 3.2 Tests in `tests/test_power_manifest.py`: key set, values, keywords, and no `mcp.json`. Run the tests.
+  - [x] 3.2 Tests in `tests/test_power_manifest.py`: key set, values, keywords, and no `mcp.json`. Run the tests.
     - _Requirements: 1.1 to 1.4_
 
-- [ ] 4. Content checks
-  - [ ] 4.1 Tests in `tests/test_power_content.py`: `BAN_LIST`, `MODEL_PREFIXES`, `find_banned`, the check over every file in `power/`, the path rule, the forbidden file kinds, and the builder's `--help` passing `find_banned`. Run the tests.
+- [x] 4. Content checks
+  - [x] 4.1 Tests in `tests/test_power_content.py`: `BAN_LIST`, `MODEL_PREFIXES`, `find_banned`, the check over every file in `power/`, the path rule, the forbidden file kinds, and the builder's `--help` passing `find_banned`. Run the tests.
     - _Requirements: 2.5, 3.5, 4.1 to 4.3_
-  - [ ] 4.2 Property test in `tests/test_power_content.py`. Run the tests.
+  - [x] 4.2 Property test in `tests/test_power_content.py`. Run the tests.
     - **Property 1: Ban matching at word start**
     - **Validates: Requirements 4.1, 4.2**
 
-- [ ] 5. SKILL.md
-  - [ ] 5.1 Write `power/skills/build-printer-installer/SKILL.md` as in design.md: the frontmatter, the sections in order, every fixed sentence, and the complete example. The text names no driver, maker or model, and does not repeat facts about any real driver.
+- [x] 5. SKILL.md
+  - [x] 5.1 Write `power/skills/build-printer-installer/SKILL.md` as in design.md: the frontmatter, the sections in order, every fixed sentence, and the complete example. The text names no driver, maker or model, and does not repeat facts about any real driver.
     - _Requirements: 2.1 to 2.3, 5.1 to 5.9_
-  - [ ] 5.2 Tests in `tests/test_power_skill.py`: one skill folder, the frontmatter, the line count, the sizes, the fixed sentences, the recipe field names, the stop steps, and the example passing `recipe.load` and `check`. Run the tests, then the whole suite.
+  - [x] 5.2 Tests in `tests/test_power_skill.py`: one skill folder, the frontmatter, the line count, the sizes, the fixed sentences, the recipe field names, the stop steps, and the example passing `recipe.load` and `check`. Run the tests, then the whole suite.
     - _Requirements: 2.1 to 2.4, 5.1 to 5.9_
 
-- [ ] 6. Checkpoint
-  - [ ] 6.1 Run the whole suite and show the output. Show `git status --short` and the list of files under `power/`. Commit with the message `Power: manifest, skill, builder copy and tests`. Do not push. Report, and ask the human to read `SKILL.md` before task 7.
+- [x] 6. Checkpoint
+  - [x] 6.1 Run the whole suite and show the output. Show `git status --short` and the list of files under `power/`. Commit with the message `Power: manifest, skill, builder copy and tests`. Do not push. Report, and ask the human to read `SKILL.md` before task 7.
 
 - [ ] 7. Early_Check
   - [ ] 7.1 Ask the fetch question from design.md and wait for the answer. Make the temporary folder, copy the Skill, and invoke the sub-agent with the prompt from design.md.

@@ -45,11 +45,11 @@ Written by hand, two-space indent, UTF-8, ending in a newline.
 
 `resurrect/power_copy.py`, run as `python3 -m resurrect.power_copy`. It is outside `resurrect/builder/`, so it is never copied itself. Standard library only, no external command.
 
-- `SOURCES`: `resurrect/__init__.py`, `resurrect/system.py` and the sorted `resurrect/builder/*.py`, relative to the repository root. The root is `Path(__file__).resolve().parents[1]`.
+- `sources(source_root)`: `resurrect/__init__.py`, `resurrect/system.py` and the sorted `resurrect/builder/*.py`, relative to `source_root`. The repository root is `ROOT`, `Path(__file__).resolve().parents[1]`.
 - `COPY_ROOT`: `power/skills/build-printer-installer/scripts`.
-- `write_copy(root, out=sys.stdout)`: removes `<root>/<COPY_ROOT>/resurrect` with `shutil.rmtree` if it exists, then copies each source with `shutil.copyfile` to the same relative path under `<root>/<COPY_ROOT>`. For each file it prints one line, `Wrote <COPY_ROOT>/resurrect/<path>`. Before removing anything it checks that the resolved target ends in `power/skills/build-printer-installer/scripts/resurrect`, and raises `ValueError` otherwise.
-- `differences(root)`: returns a sorted list of lines, empty when the copy is exact. The lines are `missing: <path>`, `extra: <path>` (any file under `<COPY_ROOT>`, including `__pycache__` and `.DS_Store`) and `differs: <path>`, compared as bytes.
-- `main()`: calls `write_copy`, then prints `Copy is exact.` when `differences` is empty. Otherwise it prints each line and exits 1.
+- `write_copy(source_root, copy_root, out=sys.stdout)`: removes `<copy_root>/resurrect` with `shutil.rmtree` if it exists, then copies each source with `shutil.copyfile` to the same relative path under `copy_root`. For each file it prints one line, `Wrote <COPY_ROOT>/resurrect/<path>`. Before removing anything it checks that the resolved target ends in `power/skills/build-printer-installer/scripts/resurrect`, and raises `ValueError` otherwise.
+- `differences(source_root, copy_root)`: returns a sorted list of lines, empty when the copy is exact. The lines are `missing: <path>`, `extra: <path>` (any file under `copy_root`, including `__pycache__` and `.DS_Store`) and `differs: <path>`, compared as bytes.
+- `main()`: calls `write_copy(ROOT, ROOT / COPY_ROOT)`, then prints `Copy is exact.` when `differences` is empty. Otherwise it prints each line and exits 1.
 
 The file stays under 100 lines.
 
@@ -122,7 +122,7 @@ The test modules are new, under `tests/`, and use `unittest`. None of them fetch
   - each stop step appears in the stop table;
   - the JSON block under `### Complete example`, written to `<tmp>/recipes/<id>/recipe.json`, passes `recipe.load` and `main(["check", ...])` with exit 0.
 - `tests/test_power_copy.py` (Requirement 3):
-  - `differences(ROOT)` is empty, and the failure message says to run `python3 -m resurrect.power_copy`;
+  - `differences(ROOT, ROOT / COPY_ROOT)` is empty, and the failure message says to run `python3 -m resurrect.power_copy`;
   - `write_copy` on a synthetic tree in a temporary folder removes an old extra file, prints one line per file, and refuses a wrong target;
   - `--help` runs from a temporary folder with `PYTHONPATH` set to the copy and `PYTHONDONTWRITEBYTECODE=1`, using `sys.executable` through `resurrect.system.run`. It exits 0 and prints `check` and `build`.
 - `tests/test_power_content.py` (Requirements 2.5, 3.5, 4):

@@ -134,12 +134,12 @@ def _parser() -> argparse.ArgumentParser:
     commands.required = True
 
     check = commands.add_parser("check", help="check a recipe without building anything")
-    check.add_argument("recipe_dir", metavar="recipe-dir", help="the recipe folder, e.g. recipes/brlaser")
+    check.add_argument("recipe_dir", metavar="recipe-dir", help="the recipe folder, e.g. recipes/<id>")
     check.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
     check.set_defaults(handler=_check)
 
     build = commands.add_parser("build", help="build the package, the source archive and data.json")
-    build.add_argument("recipe_dir", metavar="recipe-dir", help="the recipe folder, e.g. recipes/brlaser")
+    build.add_argument("recipe_dir", metavar="recipe-dir", help="the recipe folder, e.g. recipes/<id>")
     build.add_argument("--out", metavar="DIR", default=None,
                        help="the output folder; must not exist "
                             "(default: build/dist/<id>-<package version>)")
