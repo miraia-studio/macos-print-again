@@ -35,7 +35,14 @@ FIXED = {
             "Name every file to remove by its full path, taken from the list in the "
             "package's SOURCE.txt, with no wildcard. Remove no folder except the "
             "package's own folder under /Library/Printers/.",
-            "If macOS does not open the package"],
+            "If macOS does not open the package",
+            "macOS asks once more whether to open the package. Click Open Anyway there, "
+            "not Move to Trash, even though Move to Trash is the blue button.",
+            "Both dns-sd commands keep running until Control-C is pressed. "
+            "The User runs them in Terminal, not the agent."],
+    "5.6 build steps": ["A build step never fetches anything from the network and never "
+                        "writes outside {work}.",
+                        "Show the User the build steps before the first build."],
     "5.9": ["Building runs the driver's own build scripts on your Mac, under your account.",
             "Build only after the User says yes."],
 }

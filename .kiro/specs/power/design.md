@@ -108,6 +108,9 @@ Fixed sentences:
 | 5.8 | `Only you can say what is on the paper.` |
 | 5.8 | `Name every file to remove by its full path, taken from the list in the package's SOURCE.txt, with no wildcard. Remove no folder except the package's own folder under /Library/Printers/.` |
 | 5.8 | `If macOS does not open the package` |
+| 5.8 | `macOS asks once more whether to open the package. Click Open Anyway there, not Move to Trash, even though Move to Trash is the blue button.` |
+| 5.8 | `Both dns-sd commands keep running until Control-C is pressed. The User runs them in Terminal, not the agent.` |
+| 5.6 | `A build step never fetches anything from the network and never writes outside {work}.` and `Show the User the build steps before the first build.` |
 | 5.9 | `Building runs the driver's own build scripts on your Mac, under your account.`, followed in the same message template by `Source: <URL>`, `Commit: <commit>` and `Shall I build it? (yes or no)`, and the rule `Build only after the User says yes.` |
 
 ## Testing Strategy

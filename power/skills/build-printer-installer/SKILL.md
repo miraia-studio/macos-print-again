@@ -343,6 +343,15 @@ other, without a shell, from the folder the builder was started in. Give every
 command its folders explicitly, for example `cmake -S {src} -B {work}` or
 `make -C {work}`. Each step may run for up to 30 minutes.
 
+A build step never fetches anything from the network and never writes outside {work}.
+
+The builder has already fetched the pinned commit and unpacked it into `{src}`.
+Do not add steps that run `git`, `curl`, `pip` or `brew`, that download
+submodules or dependencies, or that install anything. Do not let a step write
+into `{src}`, the workspace, or the User's home folder: point every output
+folder of the build system at `{work}`. If the build cannot work that way,
+tell the User and stop.
+
 ### Build steps for a universal filter
 
 The filter must hold both `arm64` and `x86_64` code, with a deployment target
@@ -479,7 +488,10 @@ supports it, and say why.
 
 Start from the driver's file for the closest model, and carry the values the
 printer announces on the network. The User can read them with
-`dns-sd -B _ipp._tcp` and then `dns-sd -L "<printer name>" _ipp._tcp`:
+`dns-sd -B _ipp._tcp` and then `dns-sd -L "<printer name>" _ipp._tcp`.
+Both dns-sd commands keep running until Control-C is pressed. The User runs them in Terminal, not the agent.
+Ask the User to press Control-C once the printer's lines have appeared, and to
+copy those lines to you. The values to look for:
 
 - `ty` goes into `*ModelName`;
 - `product` goes into `*Product`;
@@ -543,7 +555,10 @@ Positions count from 1. Fix that field and run `check` again.
 
 ## Step 7: build the package
 
-Before the first build, send the message from the Rules and wait for the
+Show the User the build steps before the first build.
+
+Show them as `check` prints them, one per line, and say in a few words what
+each one does. Then send the message from the Rules and wait for the
 answer. Build only after a yes. Then run:
 
 ```
@@ -646,7 +661,9 @@ wait for their answer.
 2. If macOS does not open the package and says it was not opened, click Done.
    Then open the Apple menu, choose System Settings, click Privacy & Security,
    and scroll down to Security. Next to the line about the package, click
-   Open Anyway, and confirm with Touch ID or the Mac password.
+   Open Anyway.
+   macOS asks once more whether to open the package. Click Open Anyway there, not Move to Trash, even though Move to Trash is the blue button.
+   Then confirm with Touch ID or the Mac password.
 3. In the installer, click Continue, then Install. Enter the Mac password when
    asked. Click Close at the end.
 
