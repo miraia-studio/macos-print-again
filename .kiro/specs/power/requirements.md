@@ -42,7 +42,7 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 2. THE `SKILL.md` frontmatter SHALL have `name` equal to the folder name, and a `description` of at most 1024 characters that starts with a verb and contains "Use when".
 3. THE `SKILL.md` body SHALL have 400 to 800 lines.
 4. THE Skill folder SHALL be under 2 MB, and each file under its `scripts/` folder SHALL have fewer than 500 lines.
-5. No file in the Power SHALL name a path outside `power/`: no `..` path segment, and no path of this repository outside `power/`, for example `recipes/`, `.kiro/`, `tests/` or `build/`.
+5. No file in the Power SHALL name a file of this repository outside `power/`: no `..` path segment, no `.kiro/`, `tests/`, `fakeprinter/` or `resurrect/site/`, and no `recipes/<id>` with the id of a maintainers' recipe. The paths the builder uses in the User's own workspace (`recipes/<id>/`, `build/dist/`) and macOS system paths are allowed.
 
 ### Requirement 3: The Builder_Copy
 
@@ -80,6 +80,7 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 6. THE Skill SHALL tell the agent to pin a full 40-character commit, to write the recipe in the User's workspace as `recipes/<id>/recipe.json`, to run `check` and then `build` with the Builder_Copy from the User's workspace, and to read and explain each builder stop message.
 7. THE Skill SHALL tell the agent that a build with the default identifier prefix is a development build, that a package the User shares needs their own reverse-DNS prefix, and that nothing built with the Power is published on the printagain website.
 8. THE Skill SHALL tell the agent how the User can install, check and remove the package by hand, and that only the User can say what is on the paper.
+9. BEFORE the first build of a recipe, THE Skill SHALL tell the agent to say to the User in plain words that building runs the driver's own build scripts on the User's Mac, under the User's account, to name the source URL and the pinned commit in the same message, and to build only after the User says yes.
 
 ### Requirement 6: The checks with splix
 
