@@ -224,8 +224,8 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 3. IF the value of `--repository` is not an `https://` URL with a host name, or has a query or a fragment, THEN THE Generator SHALL exit with status 2 and a message that names the given value, before reading any Data_File or writing any file.
 4. IF a Release_Base is given and `--repository` is not given, THEN THE Generator SHALL exit with status 2 and a message that says `--repository` is required with `--release-base`, before reading any Data_File or writing any file.
 5. THE Generator SHALL link to the Build_Page from the Build_Block of the Home_Page with the text HOME_BUILD_LINK (Requirement 2 criterion 13) and from each Model_Page with the text MODEL_BUILD_LINK (Requirement 3 criterion 25), and from no other place.
-6. THE Generator SHALL name Kiro in page text only in BUILD_POWER on the Build_Page. No page title, heading, button, link text, other Fixed_Text or label SHALL contain "Kiro" in any letter case, and no class name or file name of the site SHALL contain "kiro" in any letter case.
-7. THE repository SHALL contain an automated test that generates the site from test inputs whose values do not contain "Kiro" and checks that the text a standard HTML parser reads from all generated pages together contains "Kiro", in any letter case, exactly once, on `build-it-yourself.html`.
+6. THE Generator SHALL name Kiro in page text in two places only: HOME_BUILD_TEXT in the Build_Block of the Home_Page, and BUILD_POWER on the Build_Page. Both say the power is being prepared until the human says it is ready; then both say "our Kiro power". No page title, heading, button, link text, other Fixed_Text or label SHALL contain "Kiro" in any letter case, and no class name or file name of the site SHALL contain "kiro" in any letter case.
+7. THE repository SHALL contain an automated test that generates the site from test inputs whose values do not contain "Kiro" and checks that the text a standard HTML parser reads from all generated pages together contains "Kiro", in any letter case, exactly twice: once on `index.html`, in HOME_BUILD_TEXT, and once on `build-it-yourself.html`, in BUILD_POWER.
 
 ## Fixed texts
 
@@ -259,7 +259,7 @@ Each line below is one Fixed_Text, word for word.
 - SOURCE_LINK: "Source code of this exact version"
 - MAKER_FIX_LABEL: "Maker and model name changed by us:"
 - HOME_BUILD_HEADING: "Build the installer yourself"
-- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac."
+- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that we are preparing."
 - HOME_BUILD_LINK: "How to build it yourself"
 - MODEL_BUILD_LINK: "Build this installer yourself on your own Mac"
 - FAMILIAR_HEADING: "Does this look familiar?"

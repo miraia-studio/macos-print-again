@@ -49,7 +49,16 @@ Static pages generated from the builder's data file and the recipe's reports: on
 
 ### 3. power
 
-A Kiro power with one skill that packages the builder, so a Kiro user can build an installer for another open-source driver on their own Mac. The power ships no recipes. Nothing such a user builds goes onto the website. Checked by Kiro writing a splix recipe in an empty workspace from the skill alone, compared with the maintainers' splix recipe. Automatic checks only, nothing printed.
+A Kiro power with one skill that packages the builder, so a Kiro user can build an installer for another open-source driver on their own Mac. The power ships no recipes. Nothing another user builds goes onto the website.
+
+The power comes first, and the splix recipe is made with it:
+
+1. Early check: a sub-agent in an empty temporary folder, with only the skill, is asked for a splix recipe.
+2. The human opens a new Kiro window on an empty folder with only the power installed and asks it for a splix recipe.
+3. That recipe must pass the builder's `check`, build, and pass the maintainers' review. There is no maintainers' recipe to compare with beforehand.
+4. After the review, the recipe becomes `recipes/splix`, and the builder makes the site's Samsung and Xerox installer from it, like brlaser.
+
+splix models that need JBIG are listed as not served, with the reason. Nothing is printed: the maintainers have no Samsung or Xerox printer, so the splix pages carry the "Nobody has reported a print" sentence, and splix is published only on the human's word by name, after the package is built and checked.
 
 ### Earlier work
 
@@ -86,6 +95,8 @@ Decided:
 - The licence for our own code is MIT, copyright holder `marie0901`.
 - The final package identifier prefix is `io.github.miraia-studio.resurrect`, matching the GitHub organisation `miraia-studio` where the package is published.
 - The GitHub repository is `miraia-studio/macos-print-again`, owned by the organisation `miraia-studio`. The website is called printagain; the name inside the package stays resurrect.
+- The power is `printagain-builder`, with one skill `build-printer-installer`. `plugin.json`: author `marie0901`, homepage https://miraia-studio.github.io/macos-print-again/, repository https://github.com/miraia-studio/macos-print-again, licence MIT. The builder copy inside it is made by a copy command, and a test fails when it differs.
+- The site names Kiro in two places: the home page build block and `BUILD_POWER` on the Build_Page. Both say the power is being prepared; they say "our Kiro power" only when the human says the power is ready.
 
 ## Honest description of the origin
 

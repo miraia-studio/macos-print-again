@@ -185,21 +185,25 @@ class ModelBuildLinkTest(SiteTestCase):
                     self.assertEqual(last.nodes(), [link])
 
 
-class KiroOnceTest(SiteTestCase):
-    """Requirements 9.6, 9.7: Kiro is named once on the site."""
+class KiroTwiceTest(SiteTestCase):
+    """Requirements 9.6, 9.7: Kiro is named in two places on the site,
+    HOME_BUILD_TEXT on the Home_Page and BUILD_POWER on the Build_Page."""
 
-    def test_page_text_names_kiro_once_in_build_power(self) -> None:
-        self.assertIn("kiro", texts.BUILD_POWER.casefold())
-        self.assertEqual(texts.BUILD_POWER.casefold().count("kiro"), 1)
+    def test_page_text_names_kiro_in_the_two_places(self) -> None:
+        for text in (texts.HOME_BUILD_TEXT, texts.BUILD_POWER):
+            self.assertEqual(text.casefold().count("kiro"), 1, text)
         for _out, pages in self.sites:
             counts = {name: checks.page_text(html).casefold().count("kiro")
                       for name, html in pages.items()}
-            self.assertEqual(sum(counts.values()), 1, counts)
+            self.assertEqual(sum(counts.values()), 2, counts)
+            self.assertEqual(counts["index.html"], 1, counts)
             self.assertEqual(counts[BUILD_PAGE], 1, counts)
-            build_main = parse(pages[BUILD_PAGE]).find("main")
-            holders = [p for p in build_main.find_all("p")
-                       if "kiro" in p.text().casefold()]
-            self.assertEqual([p.text() for p in holders], [texts.BUILD_POWER])
+            for page, text in (("index.html", texts.HOME_BUILD_TEXT),
+                               (BUILD_PAGE, texts.BUILD_POWER)):
+                main = parse(pages[page]).find("main")
+                holders = [p for p in main.find_all("p")
+                           if "kiro" in p.text().casefold()]
+                self.assertEqual([p.text() for p in holders], [text], page)
 
     def test_no_class_name_holds_kiro(self) -> None:
         for _out, pages in self.sites:
@@ -222,7 +226,7 @@ class KiroOnceTest(SiteTestCase):
                 continue
             if not isinstance(value, (str, tuple, list)):
                 continue
-            if name == "BUILD_POWER":
+            if name in ("BUILD_POWER", "HOME_BUILD_TEXT"):
                 continue
             if any("kiro" in s.casefold() for s in values(value)):
                 found.append(name)
