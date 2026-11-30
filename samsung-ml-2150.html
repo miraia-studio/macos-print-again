@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samsung ML-2150 on macOS - printagain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
+</head>
+<body>
+<header class="top">
+<a class="site-name" href="index.html"><span class="mark" aria-hidden="true"></span>printagain</a>
+<span class="site-line">Open-source printer drivers for the Mac</span>
+</header>
+<div class="window">
+<div class="titlebar" aria-hidden="true"><span class="dots"></span><span class="window-title">Samsung ML-2150</span></div>
+<main>
+<nav>
+<a href="index.html">printagain</a>
+<span class="crumb">Samsung</span>
+</nav>
+<h1>Samsung ML-2150 on a Mac</h1>
+<section class="card for-you">
+<h2>Is this for you?</h2>
+<p>Yes, if you have a Samsung ML-2150 and a Mac with macOS 13 or later, and your pages come out blank or nothing prints.</p>
+</section>
+<p class="tested"><span class="tested-label">How far this model is tested:</span> Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors.</p>
+<p class="macos-support">This package supports macOS 13 and later. It was built and checked on macOS 26, but nobody has installed it yet.</p>
+<div class="get">
+<a class="download" href="https://github.com/miraia-studio/macos-print-again/releases/download/splix-2.0.2/resurrect-splix-2.0.2.pkg" target="_blank" rel="noopener noreferrer">Download the installer</a>
+<p>resurrect-splix-2.0.2.pkg, 290 KB. Free. Not signed yet, so step 1 takes a few more clicks.</p>
+</div>
+<p class="bin-note" id="install">On a Mac set to British English, Trash is called Bin.</p>
+<ol class="steps">
+<li><span class="step">Open the installer.</span>
+<p>macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. This installer is not signed yet. These steps tell macOS that you want to open it anyway.</p>
+<ol>
+<li>In your Downloads folder, double-click resurrect-splix-2.0.2.pkg. macOS says &quot;resurrect-splix-2.0.2.pkg&quot; Not Opened. Click Done, not Move to Trash.
+<img src="screenshot-not-opened.png" alt="The window that says the installer was not opened, with the buttons Done and Move to Bin." width="258" height="264"></li>
+<li>Open the Apple menu, choose System Settings, click Privacy &amp; Security, and scroll down to Security.
+<img src="screenshot-open-anyway-line.png" alt="Privacy &amp; Security settings with the line that says the installer was blocked, and the button Open Anyway." width="461" height="179"></li>
+<li>Next to &quot;resurrect-splix-2.0.2.pkg&quot; was blocked to protect your Mac, click Open Anyway. macOS asks: Open &quot;resurrect-splix-2.0.2.pkg&quot;? Click Open Anyway. Do not click Move to Trash, even though it is the blue button. Then use Touch ID, or click Use Password… and enter your Mac password.
+<img src="screenshot-open-anyway-question.png" alt="The question whether to open the installer, with the buttons Move to Bin, Open Anyway and Done." width="258" height="365"></li>
+<li>In the installer, click Continue, then Install. Use Touch ID or your password again. When it says the installation was successful, click Close. If macOS asks whether to move the installer to the Trash, click Keep or Move to Trash; either is fine.</li>
+</ol></li>
+<li><span class="step">Add the printer.</span>
+<ol>
+<li>Turn the printer on. Connect it by USB cable, or to the same network as the Mac.</li>
+<li>Open the Apple menu, choose System Settings, click Printers &amp; Scanners, then Add Printer, Scanner or Fax…. Stay on the Default tab of the Add Printer window. If your printer is not in the list after a minute, turn the printer off and on, and wait about a minute.</li>
+<li>Click your printer. In the Use field, choose the driver <span class="use-name">Samsung ML-2150 (Resurrect)</span>. macOS may fill it in by itself. Click Add.</li>
+</ol>
+<details>
+<summary>If the Use field says something else</summary>
+<ol>
+<li>Click the Use menu and choose Select Software.</li>
+<li>Type part of Samsung ML-2150 (Resurrect) into the search field.</li>
+<li>Click Samsung ML-2150 (Resurrect) in the list, then click OK.</li>
+<li>Click Add.</li>
+</ol>
+</details></li>
+<li><span class="step">Print a page from any app with File &gt; Print, and choose the printer you just added. If nothing prints, turn the printer off and on; the waiting page prints by itself about a minute later.</span></li>
+</ol>
+<section class="card">
+<h2>What this does not do</h2>
+<p>This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.</p>
+</section>
+<section class="removal">
+<h2>Remove the driver again</h2>
+<p>Nobody has tried these removal steps yet. They will be checked on a real Mac before I call them tested.</p>
+<details>
+<summary>Show the 4 removal steps</summary>
+<ol>
+<li>Open the Apple menu, choose System Settings, then click Printers &amp; Scanners. Click the printer, then click Remove Printer…. Click Remove Printer to confirm.</li>
+<li>Open the folder /Library/Printers/PPDs/Contents/Resources/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/PPDs/Contents/Resources/ and press Return. Select the 84 files whose names start with Resurrect-splix-. To do this, choose View &gt; as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password. Finder&#x27;s question names the number of items. It must say 84.</li>
+<li>Open the folder /Library/Printers/Resurrect/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/Resurrect/ and press Return. Select the folder splix. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+<li>Open the folder /usr/libexec/cups/filter/ in Finder: choose Go &gt; Go to Folder, type /usr/libexec/cups/filter/ and press Return. Select the file rastertoqpdl-resurrect-2.0.2. In icon view, this file has a blank icon with a question mark; the other filters have a black icon that says exec. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+</ol>
+<p>An empty folder /Library/Printers/Resurrect/ and the installer&#x27;s records stay on the Mac. They do not affect printing.</p>
+</details>
+</section>
+<details class="tech">
+<summary>Technical details: driver, licence, checksums and installed files</summary>
+<p><a class="source-link" href="https://github.com/miraia-studio/macos-print-again/releases/download/splix-2.0.2/splix-9bde257882a1ebcf15a97ff4685d34053383e3f8.tar.gz" target="_blank" rel="noopener noreferrer">Source code of this exact version, 269 KB</a></p>
+<p>Driver: SpliX.</p>
+<p>Credit: Aurélien Croc, Till Kamppeter, ValdikSS and the OpenPrinting contributors.</p>
+<p>Licence: GPL-2.0-only.</p>
+<p>Built from the upstream commit <a href="https://github.com/OpenPrinting/splix/commit/9bde257882a1ebcf15a97ff4685d34053383e3f8" target="_blank" rel="noopener noreferrer">9bde257882a1ebcf15a97ff4685d34053383e3f8</a>.</p>
+<p>Installer package: resurrect-splix-2.0.2.pkg</p>
+<ul>
+<li>Size: 290 KB.</li>
+<li>SHA-256: <code class="sha256">c1afa29baef1db765823d2799e0b9a99895b6262796efc8d7d85eb4b3a2a1049</code></li>
+</ul>
+<p>Source code archive: splix-9bde257882a1ebcf15a97ff4685d34053383e3f8.tar.gz</p>
+<ul>
+<li>Size: 269 KB.</li>
+<li>SHA-256: <code class="sha256">15a136282b0826f82df3ba68a12b8705b5653cb0eebe5b5565d621c7d0bfea0e</code></li>
+</ul>
+<h3>Files the installer places (87)</h3>
+<ul class="paths">
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-1100.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-1110.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Laser-10x-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Laser-MFP-13x-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-M2020-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-M2070-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-M262x-282x-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-M267x-287x-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-M283x-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1510.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1520.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1610.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1630.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1640.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1660.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1710.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1740.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1750.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1865W-Series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1910.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-1915.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2010.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2015.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2150.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2160.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2165.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2240.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2250.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2251.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2510.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2525.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2525W.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2550.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2571.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2580.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-2580N.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3050.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3051.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3051ND.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3310.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3310ND.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3471ND.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-ML-3560.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3020.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3052.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3115.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3116.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3117.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3120.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3121.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3122.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3124.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3130.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3140.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3150.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3155.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3160.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3260.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3420.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-3425.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-5500.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-Phaser-6100.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-3200.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-3400.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4100.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4200.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4216F.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4300.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4500.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4521F.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4600.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4623f.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-4623fw.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-5330N.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SCX-5530FN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-SF-565P.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-3025.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-3119.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-3215.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-3225.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-PE114e.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-WorkCentre-PE16.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-X215-MFP.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-splix-eSTUDIO180S.ppd.gz</li>
+<li class="path">/Library/Printers/Resurrect/splix/COPYING</li>
+<li class="path">/Library/Printers/Resurrect/splix/SOURCE.txt</li>
+<li class="path">/usr/libexec/cups/filter/rastertoqpdl-resurrect-2.0.2</li>
+</ul>
+<p>The file <code>/Library/Printers/Resurrect/splix/SOURCE.txt</code> lists the same paths.</p>
+<p class="build-model"><a class="build-link" href="build-it-yourself.html">Build this installer yourself on your own Mac</a></p>
+</details>
+</main>
+</div>
+</body>
+</html>
