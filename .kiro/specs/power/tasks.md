@@ -80,9 +80,10 @@ Rules for every task:
   - [x] 9.4 Commit with the message `recipes/splix from the Window_Check, after review`. Do not push.
     - _Requirements: 6.4_
 
-- [ ] 10. splix site package
-  - [ ] 10.1 Only when the human names splix for publishing: build with the final prefix and generate the site pages. Each splix page carries the sentence for models with no reported print. Every `git push`, `gh` and Pages command is shown to the human, and she runs it herself.
+- [x] 10. splix site package
+  - [x] 10.1 Only when the human names splix for publishing: build with the final prefix and generate the site pages. Each splix page carries the sentence for models with no reported print. Every `git push`, `gh` and Pages command is shown to the human, and she runs it herself.
     - _Requirements: 6.6_
+    - Done on 1 December 2026, as the human reported it. The human named splix for publishing and ran the build with `--identifier-prefix io.github.miraia-studio.resurrect` into `build/dist/splix-2.0.2-release`. The agent's read-only checks passed: package SHA-256 c1afa29b…1049 and source archive 15a13628…a0e as printed by the build; 84 models and 16 left out; a universal filter with minos 11.0 that links only to libraries in `/usr/lib/`; no install scripts; a minimum of macOS 13.0; no private paths. The agent regenerated `build/site` and `build/publish/site` from the unchanged brlaser `data.json` and the splix one. The human then ran the publishing commands herself, in one reviewed script, in the order shown: `git push` of main, `gh release create splix-2.0.2` with the two files and target 4c516c3, and the `gh-pages` commit and push. She reports: both splix files downloaded from the live `samsung-ml-2010.html` match `data.json`; the live pages are identical to `build/publish/site`; the tag `splix-2.0.2` points at 4c516c3; the brlaser release is unchanged; all commits on main and gh-pages have the noreply address. Nothing was printed and nobody has installed the splix package; every splix page carries the sentence for a model with no reported print.
 
 - [ ] 11. Site texts
   - [ ] 11.1 Only when the human says the Power is ready: propose new wording for `HOME_BUILD_TEXT` and `BUILD_POWER` with "my Kiro power", and change them only after her yes. Update the site tests. Run the whole suite.
