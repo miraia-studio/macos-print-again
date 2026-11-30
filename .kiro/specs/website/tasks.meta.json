@@ -874,7 +874,7 @@
         "timestamp": 1795960911043
       }
     ],
-    "10.6 Implement the third look: the exact colours, the four-bar mark, `icon.svg` and `icon.png` with the icon links, the asset check for `icon.svg`, SITE_NAME printagain, the folded brands and the search that opens them, the Kiro block and the model-page Kiro button, the Build_Page text, and removal of BUILD_LINK. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.3 with `--repository https://github.com/miraia/macos-print-again`. The repository link may not resolve until the repository is public; the agent says so when it shows the output.": [
+    "10.6 Implement the third look: the exact colours, the four-bar mark, `icon.svg` and `icon.png` with the icon links, the asset check for `icon.svg`, SITE_NAME printagain, the folded brands and the search that opens them, the Kiro block and the model-page Kiro button, the Build_Page text, and removal of BUILD_LINK. Update the existing tests these changes break; write no new tests. Run the whole suite. Then regenerate the local site as in 10.3 with `--repository https://github.com/miraia-studio/macos-print-again`. The repository link may not resolve until the repository is public; the agent says so when it shows the output.": [
       {
         "executionId": "39b3d64e-f346-49dd-b6df-47640ddabe19",
         "chatSessionId": "sess_4f22ab7b-b764-4a08-8f3c-27c28e68f523",
