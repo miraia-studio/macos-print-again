@@ -247,27 +247,6 @@ class HomePageTests(unittest.TestCase):
         self.tree = parse(self.page)
         self.main = main_of(self.tree)
 
-    def test_heading_and_problem_first(self):
-        heading = "Does your printer print blank pages from your Mac?"
-        problem = ("macOS can pick a general driver that the printer does not "
-                   "understand. The pages can then come out blank, or nothing "
-                   "prints, and macOS shows no error. Find your printer below. "
-                   "For each model you get one free installer with an "
-                   "open-source driver, and short steps. The drivers are written "
-                   "by their open-source authors; we only package them.")
-        self.assertEqual(texts.HOME_HEADING, heading)
-        self.assertEqual(texts.HOME_PROBLEM, problem)
-        hero = self.main.nodes()[0]
-        self.assertEqual([n.tag for n in hero.nodes()[:3]], ["h1", "p", "p"])
-        self.assertEqual(hero.nodes()[0].text(), heading)
-        self.assertEqual(hero.nodes()[1].text(), texts.HOME_FREE)
-        self.assertEqual(hero.nodes()[2].text(), problem)
-        # The heading and the problem come before the first brand Fold.
-        top = self.main.nodes()
-        brand_at = next(i for i, n in enumerate(top)
-                        if n.attrs.get("class") == "brand")
-        self.assertLess(0, brand_at)
-
     def test_models_grouped_by_brand_in_name_order(self):
         found = self.main.find_all("details", "brand")
         self.assertEqual([s.find("summary").text() for s in found],
@@ -299,18 +278,6 @@ class HomePageTests(unittest.TestCase):
         hrefs = [a.attrs.get("href") for a in self.tree.root.find_all("a")]
         self.assertNotIn("synthetic-excluded.html", hrefs)
 
-    def test_driver_name_credit_licence_source(self):
-        sources = self.main.find("section", "sources")
-        self.assertEqual(sources.find("h2").text(), "Where the drivers come from")
-        self.assertEqual([h.text() for h in sources.find_all("h3")],
-                         ["another synthetic driver", "synthetic driver"])
-        lines = [p.text() for p in sources.find_all("p")]
-        self.assertIn("Credit: Synthetic Author.", lines)
-        self.assertIn("Licence: GPL-2.0-or-later.", lines)
-        source = "https://example.invalid/synthetic/driver.git"
-        self.assertIn(f"Source: {source}", lines)
-        self.assertIn(source, [a.attrs["href"] for a in sources.find_all("a")])
-
     def test_development_line(self):
         line = "Development build. Do not publish."
         self.assertEqual(texts.DEVELOPMENT, line)
@@ -333,64 +300,6 @@ class HomePageLayoutTests(unittest.TestCase):
         self.tree = parse(self.page)
         self.main = main_of(self.tree)
 
-    def test_heading_and_problem_first_in_window(self):
-        window = self.tree.root.find("div", "window")
-        self.assertEqual([(n.tag, n.attrs.get("class")) for n in window.nodes()],
-                         [("div", "titlebar"), ("main", None)])
-        self.assertIs(window.find("main"), self.main)
-        hero = self.main.nodes()[0]
-        self.assertEqual(hero.attrs.get("class"), "hero")
-        self.assertEqual([(n.tag, n.attrs.get("class"), n.text())
-                          for n in hero.nodes()[:3]],
-                         [("h1", None, texts.HOME_HEADING),
-                          ("p", "free", texts.HOME_FREE),
-                          ("p", None, texts.HOME_PROBLEM)])
-        self.assertEqual(self.main.find_all("h1"), [hero.nodes()[0]])
-        # The first text of <main> is the heading, the free line, then the
-        # problem.
-        self.assertTrue(self.main.text().startswith(
-            f"{texts.HOME_HEADING} {texts.HOME_FREE} "
-            f"{collapse(texts.HOME_PROBLEM)} "))
-        # Both come before the search block.
-        tags = [(n.tag, n.attrs.get("class")) for n in hero.nodes()]
-        self.assertLess(tags.index(("p", None)), tags.index(("div", "search")))
-
-    def test_search_block_hidden_and_hint_shown(self):
-        hero = self.main.nodes()[0]
-        search = hero.find("div", "search")
-        self.assertIn("hidden", search.attrs)
-        self.assertEqual(search.find("label").text(), texts.SEARCH_LABEL)
-        self.assertEqual(search.find("label").attrs.get("for"), "q")
-        field = search.find("input")
-        self.assertEqual(field.attrs.get("id"), "q")
-        self.assertEqual(field.attrs.get("type"), "search")
-        self.assertEqual(field.attrs.get("placeholder"), texts.SEARCH_PLACEHOLDER)
-        self.assertEqual(self.tree.root.find_all("form"), [])
-        hints = self.tree.root.find_all("p", "search-hint")
-        self.assertEqual(len(hints), 1)
-        self.assertEqual(hints[0].text(), texts.SEARCH_HINT)
-        self.assertNotIn("hidden", hints[0].attrs)
-        self.assertEqual(hints[0].parent, hero)
-        # The hint follows the search block in the hero.
-        self.assertEqual(hero.nodes().index(hints[0]),
-                         hero.nodes().index(search) + 1)
-
-    def test_order_of_parts(self):
-        top = [(n.tag, n.attrs.get("class")) for n in self.main.nodes()]
-        brands = [i for i, part in enumerate(top) if part == ("details", "brand")]
-        self.assertTrue(brands)
-        self.assertEqual(brands, list(range(1, 1 + len(brands))))
-        self.assertEqual(top[0], ("div", "hero"))
-        self.assertEqual(top[brands[-1] + 1:], [
-            ("section", "card build-block"), ("section", "familiar"),
-            ("details", "excluded"), ("section", "sources")])
-        block = self.main.find("section", "card build-block")
-        self.assertEqual(block.find("h2").text(), texts.HOME_BUILD_HEADING)
-        familiar = self.main.find("section", "familiar")
-        self.assertEqual(familiar.find("h2").text(), texts.FAMILIAR_HEADING)
-        sources = self.main.nodes()[-1]
-        self.assertEqual(sources.find("h2").text(), texts.SOURCES_HEADING)
-
     def test_excluded_fold_with_count(self):
         folds = self.main.find_all("details", "excluded")
         self.assertEqual(len(folds), 1)
@@ -408,14 +317,14 @@ class HomePageLayoutTests(unittest.TestCase):
 
     def test_development_line_exactly_once(self):
         # Both drivers are development builds: the line is still shown once,
-        # in the hero after HOME_PROBLEM.
+        # in the first column after HOME_LEAD.
         self.assertTrue(self.synthetic.data["development_build"])
         self.assertTrue(self.another.data["development_build"])
         lines = self.tree.root.find_all("p", "development")
         self.assertEqual([p.text() for p in lines], [texts.DEVELOPMENT])
         self.assertEqual(self.tree.root.text().count(texts.DEVELOPMENT), 1)
-        hero = self.main.nodes()[0]
-        self.assertEqual(hero.nodes()[3], lines[0])
+        text = self.main.find("div", "offer-text")
+        self.assertEqual(text.nodes()[2], lines[0])
 
     def test_development_line_absent_when_false(self):
         released = [make_driver(synthetic_data(development_build=False))]
@@ -425,9 +334,9 @@ class HomePageLayoutTests(unittest.TestCase):
         tree = parse(pages.home_page(released, LINKS))
         self.assertEqual(tree.root.find_all("p", "development"), [])
         self.assertNotIn(texts.DEVELOPMENT, tree.root.text())
-        hero = main_of(tree).nodes()[0]
-        self.assertEqual([n.attrs.get("class") for n in hero.nodes()[:4]],
-                         [None, "free", None, "search"])
+        text = main_of(tree).find("div", "offer-text")
+        self.assertEqual([n.attrs.get("class") for n in text.nodes()[:3]],
+                         [None, None, "search"])
 
 
 class ModelPageTests(unittest.TestCase):
@@ -441,7 +350,7 @@ class ModelPageTests(unittest.TestCase):
         self.page = pages.model_page(self.driver, self.model, self.links)
         self.tree = parse(self.page)
         self.parts = ModelParts(self.tree)
-        self.for_you_line = texts.FOR_YOU.format(model_name="Synthetic One")
+        self.for_you_line = texts.FOR_YOU.format(model_name="Synthetic One", macos=texts.MIN_MACOS)
 
     def test_part_order(self):
         top = self.parts.main.nodes()
@@ -465,10 +374,13 @@ class ModelPageTests(unittest.TestCase):
                          "Technical details: driver, licence, checksums and "
                          "installed files")
 
-    def test_no_free_line(self):
-        # Requirement 2.10: the free line is on the Home_Page only.
-        self.assertNotIn(texts.HOME_FREE, self.tree.root.text())
-        self.assertEqual(self.tree.root.find_all("p", "free"), [])
+    def test_no_quiet_facts_line(self):
+        # Requirement 2.10: the quiet line is on the Home_Page only; the
+        # Model_Page keeps "Free." in DOWNLOAD_LINE.
+        quiet = texts.QUIET_FACTS.format(macos=texts.MIN_MACOS)
+        self.assertNotIn(quiet, self.tree.root.text())
+        self.assertEqual(self.tree.root.find_all("p", "quiet-facts"), [])
+        self.assertIn(" Free. ", self.parts.get.text())
 
     def test_not_reported_literal(self):
         sentence = ("Nobody has reported a print with this model yet. "
@@ -500,7 +412,7 @@ class ModelPageTests(unittest.TestCase):
         other = parts_of(pages.model_page(
             driver, model_of(driver, "Synthetic Two"), LINKS))
         self.assertEqual([p.text() for p in other.for_you.find_all("p")],
-                         [texts.FOR_YOU.format(model_name="Synthetic Two")])
+                         [texts.FOR_YOU.format(model_name="Synthetic Two", macos=texts.MIN_MACOS)])
         self.assertEqual(other.tested.text(),
                          f"{texts.TESTED_LABEL} {texts.NOT_REPORTED}")
         self.assertEqual(other.notes, [])
@@ -528,7 +440,7 @@ class ModelPageTests(unittest.TestCase):
         self.assertEqual(buttons[0].text(), "Download the installer")
         size = texts.format_size(package["size"])
         support = "This package supports macOS 13 and later. Only macOS 26 was tested."
-        self.assertEqual(texts.MACOS_SUPPORT, support)
+        self.assertEqual(texts.MACOS_SUPPORT.format(macos=texts.MIN_MACOS), support)
         self.assertEqual(self.parts.main.find("p", "macos-support").text(),
                          support)
         # DOWNLOAD_LINE is the only line under the button.
@@ -744,7 +656,7 @@ class RemovalSectionTests(unittest.TestCase):
 
     def test_untried_sentence(self):
         sentence = ("Nobody has tried these removal steps yet. They will be "
-                    "checked on a real Mac before we call them tested.")
+                    "checked on a real Mac before I call them tested.")
         self.assertEqual(texts.REMOVAL_UNTRIED, sentence)
         first = self.removal.nodes()[1]
         self.assertEqual(first.tag, "p")
@@ -849,7 +761,7 @@ class ModelPageOutlineTests(unittest.TestCase):
         card = self.parts.for_you
         self.assertEqual([(n.tag, n.text()) for n in card.nodes()], [
             ("h2", texts.FOR_YOU_HEADING),
-            ("p", collapse(texts.FOR_YOU.format(model_name="Synthetic One")))])
+            ("p", collapse(texts.FOR_YOU.format(model_name="Synthetic One", macos=texts.MIN_MACOS)))])
 
     def test_download_area_is_button_then_line(self):
         get = self.parts.get
@@ -957,8 +869,8 @@ class EscapingRoundTripTests(unittest.TestCase):
                        folder=folder,
                        reports=Reports(path=folder / "reports.json",
                                        found=False))
-        home = parse(pages.home_page([plain], {})).root
-        cls.familiar = home.find("section", "familiar").raw_text()
+        home = parse(pages.home_page([plain], LINKS)).root
+        cls.familiar = home.find("details", "familiar").raw_text()
 
     # Feature: website, Property 1: Escaping round trip
     @settings(max_examples=100, deadline=None)
@@ -991,7 +903,7 @@ class EscapingRoundTripTests(unittest.TestCase):
                          [excluded_name])
         self.assertEqual([s.raw_text() for s in home.find_all("span", "reason")],
                          [reason])
-        self.assertEqual(home.find("section", "familiar").raw_text(),
+        self.assertEqual(home.find("details", "familiar").raw_text(),
                          self.familiar)
 
         page = parse(pages.model_page(driver, driver.data["models"][0], links)).root
@@ -1201,14 +1113,12 @@ class FamiliarSectionTests(unittest.TestCase):
 
     # Copied word for word from requirements.md "Fixed texts". The same
     # literal is also in tests/test_site_texts.py RequiredFixedTextTests.
-    NOTE = ("These are reports from people with printers like yours. We do "
-            "not know whether our installer fixes each of them. Our driver is "
-            "built for Apple silicon and Intel Macs, so it does not need "
-            "Rosetta. We tested it only on macOS 26.")
+    NOTE = ("The first two are reports found on forums; the last one is "
+            "mine. I cannot say whether this installer fixes each of them.")
 
     def setUp(self):
         tree = parse(pages.home_page([make_driver()], LINKS))
-        found = main_of(tree).find_all("section", "familiar")
+        found = main_of(tree).find_all("details", "familiar")
         self.assertEqual(len(found), 1)
         self.section = found[0]
 
@@ -1217,7 +1127,7 @@ class FamiliarSectionTests(unittest.TestCase):
 
     def test_heading_items_note(self):
         self.assertEqual([n.tag for n in self.section.nodes()],
-                         ["h2", "ul", "p"])
+                         ["summary", "ul", "p"])
         heading, items, note = self.section.nodes()
         self.assertEqual(heading.text(), texts.FAMILIAR_HEADING)
         self.assertEqual(note.text(), texts.FAMILIAR_NOTE)
@@ -1281,7 +1191,7 @@ class CreditsTestedSourceTests(unittest.TestCase):
       test_sizes_from_format_size_and_no_byte_count.
     The tests below add what those do not check: the label in its own
     element before the sentence, the footers of every page, each driver
-    once in the sources block over two drivers, the credit only in the
+    once in the Maker section over two drivers, the credit only in the
     Fold, and the source link as the first element of the Fold on every
     Model_Page with local links."""
 
@@ -1343,30 +1253,27 @@ class CreditsTestedSourceTests(unittest.TestCase):
         for value in values:
             self.assertNotIn(value, build_text)
 
-    def test_sources_block_shows_each_driver_once(self):
+    def test_maker_section_shows_each_driver_once(self):
         tree = parse(pages.home_page(self.drivers, LINKS))
         page_text = tree.root.raw_text()
-        sources = main_of(tree).find("section", "sources")
-        self.assertEqual(sources.find("h2").text(), texts.SOURCES_HEADING)
+        maker = main_of(tree).find("section", "maker")
+        self.assertEqual(maker.find("h2").text(), texts.MAKER_HEADING)
         hrefs = [a.attrs.get("href") for a in tree.root.find_all("a")]
-        expected_names, expected_lines = [], []
-        for driver in sorted(self.drivers, key=lambda d: d.id):
+        credits = maker.find_all("div", "credit")
+        ordered = sorted(self.drivers, key=lambda d: d.id)
+        self.assertEqual(len(credits), len(ordered))
+        for driver, credit in zip(ordered, credits):
             info = driver.data["driver"]
-            expected_names.append(info["name"])
-            expected_lines.extend([
-                texts.CREDIT_LINE.format(credit=info["credit"]),
+            self.assertEqual(credit.nodes()[0].text(), texts.DRIVER_CREDIT.format(
+                name=info["name"], credit=info["credit"]))
+            fold = credit.find("details")
+            self.assertEqual(fold.find("summary").text(), texts.CREDIT_FOLD)
+            self.assertEqual([p.text() for p in fold.find_all("p")], [
                 texts.LICENCE_LINE.format(licence=info["licence"]["spdx"]),
                 texts.SOURCE_LINE.format(source=info["source"])])
             for value in (info["name"], info["credit"], info["source"]):
                 self.assertEqual(page_text.count(value), 1, value)
-            self.assertEqual(sources.raw_text().count(info["licence"]["spdx"]),
-                             1)
             self.assertEqual(hrefs.count(info["source"]), 1)
-        self.assertEqual([h.text() for h in sources.find_all("h3")],
-                         expected_names)
-        self.assertEqual([p.text() for p in sources.find_all("p")],
-                         expected_lines)
-
     def test_model_page_credit_only_in_tech_fold(self):
         for driver in self.drivers:
             info = driver.data["driver"]

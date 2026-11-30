@@ -18,17 +18,32 @@ from resurrect.site import reports, texts
 
 
 class FixedSentenceTests(unittest.TestCase):
-    def test_home_heading_and_problem_requirement_2_10(self) -> None:
+    def test_home_heading_and_lead_requirement_2_10(self) -> None:
         self.assertEqual(texts.HOME_HEADING,
                          "Does your printer print blank pages from your Mac?")
         expected = (
-            "macOS can pick a general driver that the printer does not "
-            "understand. The pages can then come out blank, or nothing prints, "
-            "and macOS shows no error. Find your printer below. For each model "
-            "you get one free installer with an open-source driver, and short "
-            "steps. The drivers are written by their open-source authors; we "
-            "only package them.")
-        self.assertEqual(texts.HOME_PROBLEM, expected)
+            "Often the printer itself is fine. The Mac is using a general driver "
+            "that the printer does not understand. Type your model, and you get "
+            "a driver made for it.")
+        self.assertEqual(texts.HOME_LEAD, expected)
+
+    def test_how_steps_requirement_2_17(self) -> None:
+        self.assertEqual(texts.HOW_STEPS, (
+            ("Type your printer model", "Your printer appears under the field."),
+            ("Download the installer", "One file. It goes to your Downloads folder."),
+            ("Open it with a few extra clicks",
+             "It is not signed by Apple yet, so the Mac first refuses to open it. "
+             "The steps for your model show each click."),
+            ("Add the printer and print",
+             "In System Settings, choose the new driver for your printer. The "
+             "steps for your model show where.")))
+
+    def test_quiet_facts_and_macos_support(self) -> None:
+        self.assertEqual(texts.MIN_MACOS, "13")
+        self.assertEqual(texts.QUIET_FACTS.format(macos=texts.MIN_MACOS),
+                         "Free \u00b7 No account \u00b7 macOS 13 or later \u00b7 Printing only")
+        self.assertEqual(texts.MACOS_SUPPORT.format(macos=texts.MIN_MACOS),
+                         "This package supports macOS 13 and later. Only macOS 26 was tested.")
 
     def test_not_reported_requirement_3_5(self) -> None:
         expected = ("Nobody has reported a print with this model yet. "
@@ -43,7 +58,7 @@ class FixedSentenceTests(unittest.TestCase):
 
     def test_removal_untried_requirement_3_17(self) -> None:
         expected = ("Nobody has tried these removal steps yet. They will be "
-                    "checked on a real Mac before we call them tested.")
+                    "checked on a real Mac before I call them tested.")
         self.assertEqual(texts.REMOVAL_UNTRIED, expected)
 
     def test_development_requirement_5_6(self) -> None:
@@ -64,21 +79,42 @@ class FixedSentenceTests(unittest.TestCase):
 _REQUIRED_FIXED_TEXTS = {
     "SITE_NAME": "printagain",
     "HOME_HEADING": "Does your printer print blank pages from your Mac?",
-    "HOME_FREE": "Completely free. No account, no ads, nothing to pay, now or later. A non-profit project; all the code is public.",
-    "HOME_PROBLEM": "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them.",
-    "SEARCH_LABEL": "Find your printer model",
-    "SEARCH_PLACEHOLDER": "For example DCP-1610W",
-    "SEARCH_HINT": "Open your printer's brand below to see its models.",
+    "HOME_LEAD": "Often the printer itself is fine. The Mac is using a general driver that the printer does not understand. Type your model, and you get a driver made for it.",
+    "SEARCH_LABEL": "Your printer model",
+    "SEARCH_HELP": "The model name is usually on the front of the printer, for example DCP-1610W.",
+    "SEARCH_PLACEHOLDER": "For example 1610",
+    "FIND_BUTTON": "Find my printer",
+    "SEARCH_HINT": "Find your printer's brand in the list further down and open it to see its models.",
     "SEARCH_NONE": "No model matches. Try only the number, for example 1610.",
+    "SEARCH_EMPTY": "Type the model name first, for example 1610.",
+    "RESULT_MANY": "{count} printers match. Choose yours:",
+    "RESULT_TOO_MANY": "{count} printers match. The first {limit} are shown. Type more of the model name, or choose yours:",
+    "RESULT_STEPS": "Steps for this model",
+    "QUIET_FACTS": "Free · No account · macOS {macos} or later · Printing only",
+    "SHEET_NOW": "Now",
+    "SHEET_AFTER": "After",
+    "OUTCOME_CAPTION": "The same printer and the same page: first with the general driver, then with a driver made for the printer.",
+    "HOW_HEADING": "How it works",
+    "MODELS_HEADING": "Every printer on the list",
+    "GOOD_HEADING": "Good to know",
+    "GOOD_PRINTED_NONE": "Nobody has reported a print with these installers yet. Every model here is on the list of its driver's authors.",
+    "GOOD_PRINTED_ONE": "So far one model has printed with this installer: the {model}, on macOS {major}. The other models are on the driver authors' list, but nobody has reported a print with this installer for them yet.",
+    "GOOD_PRINTED_MANY": "So far {count} models have printed with these installers: {models}. The other models are on the driver authors' lists, but nobody has reported a print with these installers for them yet.",
+    "GOOD_PRINTED_ITEM": "the {model}, on macOS {major}",
+    "GOOD_MACS": "The installer is built for Macs with Apple chips and for Intel Macs. So far it has been run on only one Mac.",
+    "GOOD_ONLY_PRINTING": "It adds printing only. It does not set up scanning, or printing from an iPhone.",
+    "MAKER_HEADING": "Who makes this",
+    "MAKER_TEXT": "I made this site after my own Brother printer printed blank pages on a new Mac. It is not a business. The drivers are written by their open-source authors; I only put them into an installer. All the code is public.",
+    "DRIVER_CREDIT": "Driver: {name}, by {credit}.",
+    "CREDIT_FOLD": "Licence and source code",
     "BRAND_SUMMARY": "{manufacturer} ({count})",
     "EXCLUDED_SUMMARY": "Models the driver lists but this installer does not serve ({count})",
-    "SOURCES_HEADING": "Where the drivers come from",
     "MODEL_HEADING": "{model_name} on a Mac",
     "FOR_YOU_HEADING": "Is this for you?",
-    "FOR_YOU": "Yes, if you have a {model_name} and a Mac with macOS 13 or later, and your pages come out blank or nothing prints.",
+    "FOR_YOU": "Yes, if you have a {model_name} and a Mac with macOS {macos} or later, and your pages come out blank or nothing prints.",
     "DOWNLOAD_BUTTON": "Download the installer",
     "DOWNLOAD_LINE": "{file}, {size}. Free. Not signed yet, so step 1 takes a few more clicks.",
-    "WHY_BLOCKED": "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Ours is not signed yet. These steps tell macOS that you want to open it anyway.",
+    "WHY_BLOCKED": "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Mine is not signed yet. These steps tell macOS that you want to open it anyway.",
     "NOT_DONE_HEADING": "What this does not do",
     "NOT_DONE": "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.",
     "REMOVAL_HEADING": "Remove the driver again",
@@ -88,13 +124,13 @@ _REQUIRED_FIXED_TEXTS = {
     "BY_HAND_SUMMARY": "If the Use field says something else",
     "TESTED_LABEL": "How far this model is tested:",
     "SOURCE_LINK": "Source code of this exact version",
-    "MAKER_FIX_LABEL": "Maker and model name changed by us:",
+    "MAKER_FIX_LABEL": "Maker and model name changed by me:",
     "HOME_BUILD_HEADING": "Build the installer yourself",
-    "HOME_BUILD_TEXT": "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that we are preparing.",
+    "HOME_BUILD_TEXT": "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that I am preparing.",
     "HOME_BUILD_LINK": "How to build it yourself",
     "MODEL_BUILD_LINK": "Build this installer yourself on your own Mac",
-    "FAMILIAR_HEADING": "Does this look familiar?",
-    "FAMILIAR_NOTE": "These are reports from people with printers like yours. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26.",
+    "FAMILIAR_HEADING": "What other people report",
+    "FAMILIAR_NOTE": "The first two are reports found on forums; the last one is mine. I cannot say whether this installer fixes each of them.",
     "BUILD_HEADING": "Build the installer yourself",
     "BUILD_INTRO": "You can build the same installer on your own Mac. Everything on this site is made from public code.",
     "BUILD_FOR_HEADING": "This is for you if",
@@ -104,7 +140,7 @@ _REQUIRED_FIXED_TEXTS = {
     "BUILD_STEP_REPO": "Open the repository: {link}",
     "BUILD_STEP_README": "Follow the README. The build shows every command before it runs and never asks for your password.",
     "BUILD_NO_REPO": "The link to the source repository is added when the site is published.",
-    "BUILD_POWER": "For Kiro, we are preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet.",
+    "BUILD_POWER": "For Kiro, I am preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet.",
 }
 
 
@@ -289,7 +325,7 @@ class ShownReportsPropertyTests(unittest.TestCase):
             _sentence(want,
                       "These removal steps were tried on macOS {major} on {date}.",
                       "Nobody has tried these removal steps yet. They will be "
-                      "checked on a real Mac before we call them tested."))
+                      "checked on a real Mac before I call them tested."))
 
     @settings(max_examples=200)
     @given(st.dates())

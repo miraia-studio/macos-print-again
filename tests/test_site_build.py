@@ -142,14 +142,8 @@ class BuildBlockTest(SiteTestCase):
             self.assertEqual(len(blocks), 1)
             self.assertEqual(len(with_class(main_node, "section", "build-block")), 1)
             at = blocks[0]
-            brands = [i for i, n in enumerate(top)
-                      if n.tag == "details" and has_class(n, "brand")]
-            familiar = [i for i, n in enumerate(top)
-                        if n.tag == "section" and has_class(n, "familiar")]
-            self.assertTrue(brands)
-            self.assertEqual(len(familiar), 1)
-            self.assertLess(max(brands), at)
-            self.assertLess(at, familiar[0])
+            # Last in <main> (Requirement 2.13, 2.17).
+            self.assertEqual(at, len(top) - 1)
 
             block = top[at]
             self.assertEqual([h.text() for h in block.find_all("h2")],

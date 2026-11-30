@@ -261,6 +261,16 @@ Rules for every task:
     - _Requirements: 8.20, 8.21_
   - Done on 30 November 2026, as the human reported it. The agent ran the read-only checks of 15.1 except `gh release view`, which needs the repository: the Print_Report SHA-256 equals `package.sha256` (880ec2a5…d1b9), the tree was clean, the Generator wrote `build/publish/site` with the final `--release-base`, and all 38 commits and `git config user.email` had the noreply address. The human then ran the commands of 15.2 herself, in one reviewed script, in the order shown: the repository made with `gh repo create`, `git push` of main, `gh release create brlaser-6.2.8` with the two files, the `gh-pages` commit through `git worktree` and its push without force. The Pages call answered HTTP 409 "GitHub Pages is already enabled": GitHub had turned Pages on when `gh-pages` arrived. For 15.3 the human downloaded both files from the links on the live model page; their SHA-256 values match the Data_File (880ec2a5…d1b9 and 14ee4fd2…8a5d). She reports the live pages identical to `build/publish/site`, Pages built from `gh-pages`, folder `/`, the tag `brlaser-6.2.8` at commit c29637a, and the noreply address on every commit of main and gh-pages. Site: https://miraia-studio.github.io/macos-print-again/
 
+- [x] 16. The home page after the approved prototype
+  - [x] 16.1 In `texts.py`: the new and changed Fixed_Texts of the requirements, `MIN_MACOS` in `MACOS_SUPPORT`, `FOR_YOU` and `QUIET_FACTS`, `FAMILIAR_ITEMS` without the Rosetta item, and "I" for the maintainer everywhere. Remove `HOME_FREE`, `HOME_PROBLEM`, `SOURCES_HEADING` and the `.free` and `.sources` styles.
+    - _Requirements: 2.10, 2.12, 2.20, 4.14, 9.6_
+  - [x] 16.2 New `resurrect/site/home.py` with the Home_Page of design.md "Home_Page"; `pages.home_page` points to it. New styles in `style.py` within the colour and font-size rules. New `SEARCH_SCRIPT` as in "Search script".
+    - _Requirements: 2.6 to 2.8, 2.10 to 2.13, 2.17 to 2.19, 4.3_
+  - [x] 16.3 Tests in a new `tests/test_site_home.py` for the points of "Testing Strategy" on the Home_Page, the "I" voice and the script strings; replace the old Home_Page tests in the other test modules. Run the whole suite.
+    - _Requirements: 2.6 to 2.8, 2.10 to 2.13, 2.17 to 2.20, 4.3, 4.14, 6.7_
+  - [x] 16.4 Regenerate `build/site` and `build/publish/site` from `build/dist/brlaser-6.2.8-release/data.json`, the second with the Release_Base and Repository_URL of task 15. Show both runs. Commit; do not push.
+    - _Requirements: 2.9_
+
 ## Notes
 
 - Property tests are required; each one checks a property of design.md.

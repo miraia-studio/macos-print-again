@@ -28,7 +28,7 @@ CORRECTED_MAKER = "Corrected Maker"
 # (Node.text() collapses runs of whitespace).
 REASON = 'The file said "Synth" & <Two>; it\'s Café Ž by the maker.'
 # Copied word for word from requirements.md, "Fixed texts".
-MAKER_FIX_LABEL_LITERAL = "Maker and model name changed by us:"
+MAKER_FIX_LABEL_LITERAL = "Maker and model name changed by me:"
 
 
 def parse(html: str) -> Node:

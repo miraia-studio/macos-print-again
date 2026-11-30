@@ -13,32 +13,75 @@ import math
 # Fixed_Texts of requirements.md "Fixed texts", word for word.
 SITE_NAME = "printagain"
 HOME_HEADING = "Does your printer print blank pages from your Mac?"
-HOME_FREE = ("Completely free. No account, no ads, nothing to pay, now or later. "
-             "A non-profit project; all the code is public.")
-HOME_PROBLEM = (
-    "macOS can pick a general driver that the printer does not understand. The "
-    "pages can then come out blank, or nothing prints, and macOS shows no error. "
-    "Find your printer below. For each model you get one free installer with an "
-    "open-source driver, and short steps. The drivers are written by their "
-    "open-source authors; we only package them.")
-SEARCH_LABEL = "Find your printer model"
-SEARCH_PLACEHOLDER = "For example DCP-1610W"
-SEARCH_HINT = "Open your printer's brand below to see its models."
+HOME_LEAD = ("Often the printer itself is fine. The Mac is using a general driver "
+             "that the printer does not understand. Type your model, and you get a "
+             "driver made for it.")
+SEARCH_LABEL = "Your printer model"
+SEARCH_HELP = ("The model name is usually on the front of the printer, for example "
+               "DCP-1610W.")
+SEARCH_PLACEHOLDER = "For example 1610"
+FIND_BUTTON = "Find my printer"
+SEARCH_HINT = ("Find your printer's brand in the list further down and open it to "
+               "see its models.")
 SEARCH_NONE = "No model matches. Try only the number, for example 1610."
+SEARCH_EMPTY = "Type the model name first, for example 1610."
+RESULT_MANY = "{count} printers match. Choose yours:"
+RESULT_TOO_MANY = ("{count} printers match. The first {limit} are shown. Type more "
+                   "of the model name, or choose yours:")
+RESULT_STEPS = "Steps for this model"
+QUIET_FACTS = "Free \u00b7 No account \u00b7 macOS {macos} or later \u00b7 Printing only"
+SHEET_NOW = "Now"
+SHEET_AFTER = "After"
+OUTCOME_CAPTION = ("The same printer and the same page: first with the general "
+                   "driver, then with a driver made for the printer.")
+HOW_HEADING = "How it works"
+HOW_STEPS = (
+    ("Type your printer model", "Your printer appears under the field."),
+    ("Download the installer", "One file. It goes to your Downloads folder."),
+    ("Open it with a few extra clicks",
+     "It is not signed by Apple yet, so the Mac first refuses to open it. The "
+     "steps for your model show each click."),
+    ("Add the printer and print",
+     "In System Settings, choose the new driver for your printer. The steps for "
+     "your model show where."),
+)
+MODELS_HEADING = "Every printer on the list"
+GOOD_HEADING = "Good to know"
+GOOD_PRINTED_NONE = ("Nobody has reported a print with these installers yet. Every "
+                     "model here is on the list of its driver's authors.")
+GOOD_PRINTED_ONE = (
+    "So far one model has printed with this installer: the {model}, on macOS "
+    "{major}. The other models are on the driver authors' list, but nobody has "
+    "reported a print with this installer for them yet.")
+GOOD_PRINTED_MANY = (
+    "So far {count} models have printed with these installers: {models}. The other "
+    "models are on the driver authors' lists, but nobody has reported a print with "
+    "these installers for them yet.")
+GOOD_PRINTED_ITEM = "the {model}, on macOS {major}"
+GOOD_MACS = ("The installer is built for Macs with Apple chips and for Intel Macs. "
+             "So far it has been run on only one Mac.")
+GOOD_ONLY_PRINTING = ("It adds printing only. It does not set up scanning, or "
+                      "printing from an iPhone.")
+MAKER_HEADING = "Who makes this"
+MAKER_TEXT = (
+    "I made this site after my own Brother printer printed blank pages on a new "
+    "Mac. It is not a business. The drivers are written by their open-source "
+    "authors; I only put them into an installer. All the code is public.")
+DRIVER_CREDIT = "Driver: {name}, by {credit}."
+CREDIT_FOLD = "Licence and source code"
 BRAND_SUMMARY = "{manufacturer} ({count})"
 EXCLUDED_SUMMARY = ("Models the driver lists but this installer does not serve "
                     "({count})")
-SOURCES_HEADING = "Where the drivers come from"
 MODEL_HEADING = "{model_name} on a Mac"
 FOR_YOU_HEADING = "Is this for you?"
-FOR_YOU = ("Yes, if you have a {model_name} and a Mac with macOS 13 or later, and "
+FOR_YOU = ("Yes, if you have a {model_name} and a Mac with macOS {macos} or later, and "
            "your pages come out blank or nothing prints.")
 DOWNLOAD_BUTTON = "Download the installer"
 DOWNLOAD_LINE = ("{file}, {size}. Free. Not signed yet, so step 1 takes a few "
                  "more clicks.")
 WHY_BLOCKED = (
     "macOS opens an installer without asking only when it is signed with a "
-    "certificate from Apple and checked by Apple. Ours is not signed yet. These "
+    "certificate from Apple and checked by Apple. Mine is not signed yet. These "
     "steps tell macOS that you want to open it anyway.")
 NOT_DONE_HEADING = "What this does not do"
 NOT_DONE = ("This installer adds printing only. It does not make the printer "
@@ -51,17 +94,15 @@ FILES_HEADING = "Files the installer places ({count})"
 BY_HAND_SUMMARY = "If the Use field says something else"
 TESTED_LABEL = "How far this model is tested:"
 SOURCE_LINK = "Source code of this exact version"
-MAKER_FIX_LABEL = "Maker and model name changed by us:"
+MAKER_FIX_LABEL = "Maker and model name changed by me:"
 HOME_BUILD_HEADING = "Build the installer yourself"
 HOME_BUILD_TEXT = ("You can build the installer yourself on your own Mac: by hand, "
-                   "or with a Kiro power that we are preparing.")
+                   "or with a Kiro power that I am preparing.")
 HOME_BUILD_LINK = "How to build it yourself"
 MODEL_BUILD_LINK = "Build this installer yourself on your own Mac"
-FAMILIAR_HEADING = "Does this look familiar?"
-FAMILIAR_NOTE = (
-    "These are reports from people with printers like yours. We do not know "
-    "whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, "
-    "so it does not need Rosetta. We tested it only on macOS 26.")
+FAMILIAR_HEADING = "What other people report"
+FAMILIAR_NOTE = ("The first two are reports found on forums; the last one is "
+                 "mine. I cannot say whether this installer fixes each of them.")
 BUILD_HEADING = "Build the installer yourself"
 BUILD_INTRO = ("You can build the same installer on your own Mac. Everything on "
                "this site is made from public code.")
@@ -77,7 +118,7 @@ BUILD_STEP_README = ("Follow the README. The build shows every command before it
 BUILD_NO_REPO = ("The link to the source repository is added when the site is "
                  "published.")
 BUILD_POWER = (
-    "For Kiro, we are preparing a ready power that helps you write a recipe for "
+    "For Kiro, I am preparing a ready power that helps you write a recipe for "
     "another open-source driver. It is not published yet.")
 
 # The familiar reports of the design, "The familiar reports": (text, source,
@@ -94,22 +135,21 @@ FAMILIAR_ITEMS = (
      "MacPowerUsers forum", "October 2026",
      "https://talk.macpowerusers.com/t/do-i-have-to-throw-away-my-relatively-"
      "new-brother-hl-1210w-unfortunately-it-doesnt-support-macos-27/47265"),
-    ("Apple says macOS 27 is the final release to support Rosetta, which runs "
-     "apps made for Intel Macs.",
-     "Apple Developer news", "1 September 2026",
-     "https://developer.apple.com/news/?id=w5ngl9k2"),
     ("A new Mac, the printer added for the first time, blank pages and no "
      "error.",
-     "the maintainer, Brother DCP-1610W", "October 2026", None),
+     "my own Brother DCP-1610W", "October 2026", None),
 )
 
 # Sentences of the design's "Fixed texts".
 PRINTED = "Printed on paper with macOS {major} on {date}."
 NOT_REPORTED = ("Nobody has reported a print with this model yet. "
                 "It is on the list of the driver's authors.")
-MACOS_SUPPORT = "This package supports macOS 13 and later. Only macOS 26 was tested."
+# The minimum macOS version of the Package. The Data_File does not hold it; it is
+# the 13.0 that the builder writes into the distribution file (tech.md).
+MIN_MACOS = "13"
+MACOS_SUPPORT = "This package supports macOS {macos} and later. Only macOS 26 was tested."
 REMOVAL_UNTRIED = ("Nobody has tried these removal steps yet. They will be checked "
-                   "on a real Mac before we call them tested.")
+                   "on a real Mac before I call them tested.")
 REMOVAL_TRIED = "These removal steps were tried on macOS {major} on {date}."
 DEVELOPMENT = "Development build. Do not publish."
 VENDOR_NOTE = "{sentence} (Checked on {date}.)"

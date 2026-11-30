@@ -20,6 +20,10 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 - **Repository_URL**: the URL given with `--repository`, an `https://` URL with a host name, no query and no fragment, for example `https://github.com/<owner>/<repo>`. For publishing and for the local run of task 10.9, the Repository_URL is `https://github.com/miraia-studio/macos-print-again`.
 - **Site_Icon**: the two files `icon.svg` and `icon.png` at the top of the site, both showing the four-bar mark of the design.
 - **Build_Block**: the plain card on the Home_Page that points to the Build_Page, with HOME_BUILD_HEADING, HOME_BUILD_TEXT and a text link with HOME_BUILD_LINK.
+- **First_Screen**: the top of the Home_Page: the headline, the lead text, the search block and the quiet line in one column, the Outcome_Picture in the other.
+- **Outcome_Picture**: a picture drawn with HTML and CSS only, of a blank sheet and a printed sheet, with captions.
+- **Result_Card**: the card the Search_Script shows under the search field for one model: its name, its tested line, the download button and a link to its Model_Page.
+- **Good_To_Know**: the Home_Page section headed GOOD_HEADING, with three points.
 - **Search_Script**: `search.js`, the only script of the site. Its text is the fixed constant `SEARCH_SCRIPT` of the Generator.
 - **Fold**: a `<details>` element with a `<summary>` line. Its content is hidden until the visitor opens it.
 - **Fixed_Text**: one of the constants listed under "Fixed texts" at the end of this document, word for word. Placeholders in braces are filled from the Data_File, except `{link}` in BUILD_STEP_REPO, which is filled from the Repository_URL; `{count}` is the number of items in the list the text heads.
@@ -65,17 +69,21 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 3. THE Generator SHALL name each Model_Page `<slug>.html`, where the Slug of the model contains only `a`-`z`, `0`-`9` and `-`.
 4. IF two models get the same Slug, whether from one driver or from two, THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming both models and their drivers.
 5. IF the Slug of a model is empty or equals a reserved slug (`index` or `build-it-yourself`), THEN THE Generator SHALL write no file, exit with a non-zero status, and print an error naming that model and its driver.
-6. THE Home_Page SHALL list every served model of every Data_File in one Fold per `models[].manufacturer`, with the class `brand` and the summary BRAND_SUMMARY, where `{count}` is the number of served models of that manufacturer. Each brand Fold SHALL be closed in the HTML (no `open` attribute). The brand Folds SHALL be in alphabetical order of the manufacturer, case ignored, and the models in each Fold in `model_name` order, each linked to its Model_Page.
-7. WHEN at least one Data_File lists an excluded entry with `printer` `true`, THE Home_Page SHALL list every excluded entry with `printer` `true` in one Fold with the summary EXCLUDED_SUMMARY, below the brand Folds, each as `<model_name>: <reason>` without a link, where `{count}` is the number of such entries. WHEN no Data_File lists such an entry, THE Home_Page SHALL have no excluded-model Fold.
-8. THE Home_Page SHALL show, in one small muted block at the bottom of the page headed SOURCES_HEADING, each driver's name, credit, licence and source URL, each shown once.
+6. THE Home_Page SHALL list, in the section headed MODELS_HEADING, every served model of every Data_File in one Fold per `models[].manufacturer`, with the class `brand` and the summary BRAND_SUMMARY, where `{count}` is the number of served models of that manufacturer. Each brand Fold SHALL be closed in the HTML (no `open` attribute). The brand Folds SHALL be in alphabetical order of the manufacturer, case ignored, and the models in each Fold in `model_name` order, each linked to its Model_Page.
+7. WHEN at least one Data_File lists an excluded entry with `printer` `true`, THE Home_Page SHALL list every excluded entry with `printer` `true` in one Fold with the summary EXCLUDED_SUMMARY, below the brand Folds in the same section, each as `<model_name>: <reason>` without a link, where `{count}` is the number of such entries. WHEN no Data_File lists such an entry, THE Home_Page SHALL have no excluded-model Fold.
+8. THE Home_Page SHALL show a section headed MAKER_HEADING with MAKER_TEXT, then for each driver DRIVER_CREDIT with the driver's name and credit, followed by a Fold with the summary CREDIT_FOLD that holds the licence and a link to the source URL. Each driver's name, credit, licence and source URL SHALL be shown once.
 9. WHEN the Generator runs twice on the same inputs with the same arguments, THE Generator SHALL write the same set of file names, with the same bytes in each file.
-10. THE Home_Page SHALL show HOME_HEADING as its main heading, HOME_FREE directly under it as a line of its own that stands out, and HOME_PROBLEM after it, as the first text of the main content, above the search field. Model_Pages do not show HOME_FREE.
-11. THE Home_Page SHALL have a search field labelled SEARCH_LABEL, with the placeholder SEARCH_PLACEHOLDER. Without the Search_Script, the brand Folds SHALL stay closed, every served model SHALL be linked in the HTML, and the page SHALL show SEARCH_HINT. With the Search_Script, the hint SHALL be hidden; typing SHALL open each brand Fold with a match, hide the non-matching models in it and hide each brand Fold without a match; clearing the field SHALL close the brand Folds the search opened and show every model and brand again, as described in the design.
-12. THE Home_Page SHALL show, after the Build_Block of criterion 13 and before the excluded-model Fold of criterion 7, a section headed FAMILIAR_HEADING with one item per entry of the fixed list FAMILIAR_ITEMS of the design, each item showing the item's text and, when the item has a URL, its source name and date as a link to that URL, followed by FAMILIAR_NOTE. Each FAMILIAR_ITEMS URL SHALL pass `is_https`.
-13. THE Home_Page SHALL show, after the last brand Fold and before the section of criterion 12, the Build_Block: a plain card with the class `build-block` that holds HOME_BUILD_HEADING as its heading, HOME_BUILD_TEXT, and a plain text link to `build-it-yourself.html` with the class `build-link` and the text HOME_BUILD_LINK. The Build_Block SHALL hold no button.
+10. THE Home_Page SHALL show, as the first content of `<main>`, the First_Screen: two columns on a wide screen and one on a narrow screen. The first column holds HOME_HEADING as the main heading, HOME_LEAD, the search block of criterion 11, and under it QUIET_FACTS as one small quiet line. The second column holds the Outcome_Picture, drawn with HTML and CSS only: a blank sheet captioned SHEET_NOW, a printed sheet captioned SHEET_AFTER, and OUTCOME_CAPTION. Model_Pages keep "Free." in DOWNLOAD_LINE.
+11. THE Home_Page SHALL have a search block with the label SEARCH_LABEL, the help line SEARCH_HELP, a search field with the placeholder SEARCH_PLACEHOLDER, and beside it a button with the text FIND_BUTTON in the style of the download button. Without the Search_Script, the search block SHALL stay hidden, the page SHALL show SEARCH_HINT, the brand Folds SHALL stay closed, and every served model SHALL be linked in the HTML. With the Search_Script, as described in the design: the hint is hidden and the block shown; one match, or a model chosen from the list, shows one Result_Card; several matches show a plain list of model names to choose from and RESULT_MANY or RESULT_TOO_MANY; no match shows SEARCH_NONE; the button with an empty field puts the cursor in the field and shows SEARCH_EMPTY.
+12. THE Home_Page SHALL show, after the Good_To_Know section and the Maker section, a Fold with the class `familiar` and the summary FAMILIAR_HEADING, holding one item per entry of the fixed list FAMILIAR_ITEMS of the design, each item showing the item's text and its source and date, as a link to the item's URL when it has one, followed by FAMILIAR_NOTE. Each FAMILIAR_ITEMS URL SHALL pass `is_https`.
+13. THE Home_Page SHALL show, last in `<main>`, the Build_Block: a plain card with the class `build-block` that holds HOME_BUILD_HEADING as its heading, HOME_BUILD_TEXT, and a plain text link to `build-it-yourself.html` with the class `build-link` and the text HOME_BUILD_LINK. The Build_Block SHALL hold no button.
 14. THE Generator SHALL write `icon.svg` and `icon.png` with the four-bar mark of the design, and `icon.png` SHALL be a valid PNG image of 64 by 64 pixels.
 15. THE Generator SHALL show SITE_NAME next to the mark in the top row of every page, in the `<title>` of every page, and as the window title of the Home_Page.
 16. THE Generator SHALL write the model name and the reason of an excluded entry with `printer` `false` on no page.
+17. THE Home_Page SHALL show its sections in this order: the First_Screen; a section headed HOW_HEADING with the four numbered cards of HOW_STEPS; the section of criterion 6 headed MODELS_HEADING; a section headed GOOD_HEADING with three points; the Maker section of criterion 8; the Fold of criterion 12; the Build_Block of criterion 13.
+18. THE Result_Card SHALL show the model name, the model's tested line, one download button with the text DOWNLOAD_BUTTON that links to the Package as on the Model_Page, and a plain link RESULT_STEPS to the Model_Page. The tested line SHALL be the sentence of Requirement 3.23 for that model, from the shown Print_Reports. The Generator SHALL write these values for each served model into its item in the brand Fold, so that the Search_Script reads them from the page.
+19. THE first point of the Good_To_Know section SHALL come from the shown Print_Reports of all drivers: GOOD_PRINTED_NONE when no model has one, GOOD_PRINTED_ONE when one model has, and GOOD_PRINTED_MANY otherwise. The other two points SHALL be GOOD_MACS and GOOD_ONLY_PRINTING.
+20. THE `{macos}` of QUIET_FACTS SHALL come from the same value as the macOS version of MACOS_SUPPORT and FOR_YOU, `MIN_MACOS` of the design.
 
 ### Requirement 3: Model page contents
 
@@ -99,7 +107,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 14. THE step for the folder `/Library/Printers/PPDs/Contents/Resources/` SHALL name its files only by the common prefix `Resurrect-<driver id>-` and the number of `installed` paths in that folder, and SHALL list none of those paths.
 15. THE step for the folder `/Library/Printers/Resurrect/<driver id>/` SHALL move that whole folder to the Trash, not the single files in it.
 16. THE Model_Page SHALL show every path in the Data_File `installed` list in the technical Fold under FILES_HEADING, followed by a line that names the note file `/Library/Printers/Resurrect/<driver id>/SOURCE.txt` as the file that lists the same paths.
-17. WHEN the driver has no shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "Nobody has tried these removal steps yet. They will be checked on a real Mac before we call them tested."
+17. WHEN the driver has no shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "Nobody has tried these removal steps yet. They will be checked on a real Mac before I call them tested."
 18. WHEN the driver has a shown Removal_Report, THE Model_Page SHALL show under the removal heading, outside the Fold, exactly: "These removal steps were tried on macOS <major version> on <date>." It SHALL use the shown Removal_Report with the latest date, with the major version and the date written as in criterion 4.
 19. THE Model_Page SHALL show its parts in this order: (1) a link to the Home_Page, the model's manufacturer, the heading MODEL_HEADING, and the line of Requirement 5 criterion 6 for a development build; (2) a box headed FOR_YOU_HEADING with FOR_YOU; (3) the tested line of criterion 23, then the macOS support line of criterion 3, then the Vendor_Notes of criterion 6, all outside the box; (4) the download button and the file line of criterion 20; (5) the install steps of criterion 2; (6) a box headed NOT_DONE_HEADING with the sentences of criterion 7; (7) the removal section of criteria 12 to 18; (8) one Fold with the summary TECH_SUMMARY that holds, in this order, the source link of criterion 24, the driver credit of criterion 11, the maker-fix line of criterion 26 when the model has one, the commit link of criterion 9, the facts of criterion 8, the path list of criterion 16, and last the build link of criterion 25.
 20. THE Model_Page SHALL have exactly one download button: a link to the Package as given in Requirement 5, with the class `download` and the text DOWNLOAD_BUTTON, followed by DOWNLOAD_LINE as the only line under the button, where `{size}` is the Package size written by `format_size` as given in the design. The sizes in the technical Fold of criterion 8 use the same `format_size`.
@@ -129,6 +137,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 11. THE Generator SHALL write an `<img>` element only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, and no `..` segment) that names a file the site contains, and only with a non-empty `alt` attribute. IF a page would hold an `<img>` that breaks this rule, THEN THE Generator SHALL stop and name the page and the reason.
 12. THE Generator SHALL write on every page, in `<head>` after the stylesheet link, exactly `<link rel="icon" href="icon.svg" type="image/svg+xml">` and then `<link rel="icon" href="icon.png" type="image/png">`.
 13. THE Generator SHALL write every `<a>` element whose `href` starts with `https://` with `target="_blank"` and `rel="noopener noreferrer"`. These links are the source links of the familiar section, the commit link, the driver source links in the sources block, the repository link on the Build_Page, and the Package and Source_Archive links when a Release_Base is given. THE Generator SHALL write every `<a>` element whose `href` is a relative file name of the site (a Model_Page, the Build_Page, the Home_Page, or a local copy of a Package or Source_Archive) with neither a `target` nor a `rel` attribute. IF a page would hold an `https://` link that lacks `target="_blank"` or `rel="noopener noreferrer"`, or a relative link with a `target` attribute, THEN THE Generator SHALL stop and name the page and the link.
+14. THE maintainer SHALL speak as "I" on every page: no Fixed_Text or label SHALL contain the words "we", "our", "ours" or "us" in any letter case; an automated test SHALL check every text constant.
 
 ### Requirement 5: Local view and download links
 
@@ -233,21 +242,43 @@ Each line below is one Fixed_Text, word for word.
 
 - SITE_NAME: "printagain"
 - HOME_HEADING: "Does your printer print blank pages from your Mac?"
-- HOME_FREE: "Completely free. No account, no ads, nothing to pay, now or later. A non-profit project; all the code is public."
-- HOME_PROBLEM: "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them."
-- SEARCH_LABEL: "Find your printer model"
-- SEARCH_PLACEHOLDER: "For example DCP-1610W"
-- SEARCH_HINT: "Open your printer's brand below to see its models."
+- HOME_LEAD: "Often the printer itself is fine. The Mac is using a general driver that the printer does not understand. Type your model, and you get a driver made for it."
+- SEARCH_LABEL: "Your printer model"
+- SEARCH_HELP: "The model name is usually on the front of the printer, for example DCP-1610W."
+- SEARCH_PLACEHOLDER: "For example 1610"
+- FIND_BUTTON: "Find my printer"
+- SEARCH_HINT: "Find your printer's brand in the list further down and open it to see its models."
 - SEARCH_NONE: "No model matches. Try only the number, for example 1610."
+- SEARCH_EMPTY: "Type the model name first, for example 1610."
+- RESULT_MANY: "{count} printers match. Choose yours:"
+- RESULT_TOO_MANY: "{count} printers match. The first {limit} are shown. Type more of the model name, or choose yours:"
+- RESULT_STEPS: "Steps for this model"
+- QUIET_FACTS: "Free · No account · macOS {macos} or later · Printing only"
+- SHEET_NOW: "Now"
+- SHEET_AFTER: "After"
+- OUTCOME_CAPTION: "The same printer and the same page: first with the general driver, then with a driver made for the printer."
+- HOW_HEADING: "How it works"
+- HOW_STEPS: "Type your printer model" / "Your printer appears under the field."; "Download the installer" / "One file. It goes to your Downloads folder."; "Open it with a few extra clicks" / "It is not signed by Apple yet, so the Mac first refuses to open it. The steps for your model show each click."; "Add the printer and print" / "In System Settings, choose the new driver for your printer. The steps for your model show where."
+- MODELS_HEADING: "Every printer on the list"
+- GOOD_HEADING: "Good to know"
+- GOOD_PRINTED_NONE: "Nobody has reported a print with these installers yet. Every model here is on the list of its driver's authors."
+- GOOD_PRINTED_ONE: "So far one model has printed with this installer: the {model}, on macOS {major}. The other models are on the driver authors' list, but nobody has reported a print with this installer for them yet."
+- GOOD_PRINTED_MANY: "So far {count} models have printed with these installers: {models}. The other models are on the driver authors' lists, but nobody has reported a print with these installers for them yet."
+- GOOD_PRINTED_ITEM: "the {model}, on macOS {major}"
+- GOOD_MACS: "The installer is built for Macs with Apple chips and for Intel Macs. So far it has been run on only one Mac."
+- GOOD_ONLY_PRINTING: "It adds printing only. It does not set up scanning, or printing from an iPhone."
+- MAKER_HEADING: "Who makes this"
+- MAKER_TEXT: "I made this site after my own Brother printer printed blank pages on a new Mac. It is not a business. The drivers are written by their open-source authors; I only put them into an installer. All the code is public."
+- DRIVER_CREDIT: "Driver: {name}, by {credit}."
+- CREDIT_FOLD: "Licence and source code"
 - BRAND_SUMMARY: "{manufacturer} ({count})"
 - EXCLUDED_SUMMARY: "Models the driver lists but this installer does not serve ({count})"
-- SOURCES_HEADING: "Where the drivers come from"
 - MODEL_HEADING: "{model_name} on a Mac"
 - FOR_YOU_HEADING: "Is this for you?"
-- FOR_YOU: "Yes, if you have a {model_name} and a Mac with macOS 13 or later, and your pages come out blank or nothing prints."
+- FOR_YOU: "Yes, if you have a {model_name} and a Mac with macOS {macos} or later, and your pages come out blank or nothing prints." `{macos}` is `MIN_MACOS` of the design, 13.
 - DOWNLOAD_BUTTON: "Download the installer"
 - DOWNLOAD_LINE: "{file}, {size}. Free. Not signed yet, so step 1 takes a few more clicks."
-- WHY_BLOCKED: "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Ours is not signed yet. These steps tell macOS that you want to open it anyway."
+- WHY_BLOCKED: "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Mine is not signed yet. These steps tell macOS that you want to open it anyway."
 - NOT_DONE_HEADING: "What this does not do"
 - NOT_DONE: "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan."
 - REMOVAL_HEADING: "Remove the driver again"
@@ -257,13 +288,13 @@ Each line below is one Fixed_Text, word for word.
 - BY_HAND_SUMMARY: "If the Use field says something else"
 - TESTED_LABEL: "How far this model is tested:"
 - SOURCE_LINK: "Source code of this exact version"
-- MAKER_FIX_LABEL: "Maker and model name changed by us:"
+- MAKER_FIX_LABEL: "Maker and model name changed by me:"
 - HOME_BUILD_HEADING: "Build the installer yourself"
-- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that we are preparing."
+- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that I am preparing."
 - HOME_BUILD_LINK: "How to build it yourself"
 - MODEL_BUILD_LINK: "Build this installer yourself on your own Mac"
-- FAMILIAR_HEADING: "Does this look familiar?"
-- FAMILIAR_NOTE: "These are reports from people with printers like yours. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26."
+- FAMILIAR_HEADING: "What other people report"
+- FAMILIAR_NOTE: "The first two are reports found on forums; the last one is mine. I cannot say whether this installer fixes each of them."
 - BUILD_HEADING: "Build the installer yourself"
 - BUILD_INTRO: "You can build the same installer on your own Mac. Everything on this site is made from public code."
 - BUILD_FOR_HEADING: "This is for you if"
@@ -273,4 +304,4 @@ Each line below is one Fixed_Text, word for word.
 - BUILD_STEP_REPO: "Open the repository: {link}"
 - BUILD_STEP_README: "Follow the README. The build shows every command before it runs and never asks for your password."
 - BUILD_NO_REPO: "The link to the source repository is added when the site is published."
-- BUILD_POWER: "For Kiro, we are preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet."
+- BUILD_POWER: "For Kiro, I am preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet."

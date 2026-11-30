@@ -1,85 +1,177 @@
 """The one script of the website: search.js, the model search on the home page.
 
-SEARCH_SCRIPT is a fixed text. It is written to search.js byte for byte and
-is never built from a Data_File or Reports_File value. It reads only the
-page; it loads, stores and sends nothing (design, "Search script").
+SEARCH_SCRIPT is a fixed text, written to search.js byte for byte (design,
+"Search script"). It is made once, when this module is imported, from
+_TEMPLATE and five constants of texts.py, each written as a JavaScript
+string with json.dumps. It is never built from a Data_File or Reports_File
+value: the model names, links and tested lines reach it only through the
+page, from each model's item in the brand Folds. It reads only the page;
+it loads, stores and sends nothing.
 
-With a query, it opens each brand Fold with a match, hides the models that
-do not match and hides each brand Fold without a match. It remembers, in a
-plain array, the brand Folds it opened. With an empty query, it shows every
-model and brand again and closes only the Folds it opened; Folds the
-visitor opened by hand stay open.
+One match, or a model chosen from the list, shows one Result_Card. Several
+matches show a plain list of model names to choose from, at most LIMIT,
+with a count line. No match shows the search-none line. The button with an
+empty field shows SEARCH_EMPTY. The brand Folds are not changed.
 """
 from __future__ import annotations
 
-SEARCH_SCRIPT = """\
+import json
+
+from resurrect.site import texts
+
+LIMIT = 8
+
+_TEMPLATE = """\
 "use strict";
 document.addEventListener("DOMContentLoaded", function () {
   var block = document.querySelector("div.search");
   var field = document.getElementById("q");
+  var find = document.getElementById("find");
   var hint = document.querySelector("p.search-hint");
   var none = document.querySelector("p.search-none");
-  var opened = [];
-  if (block === null || field === null) {
+  var results = document.getElementById("results");
+  var count = document.getElementById("result-count");
+  var limit = @LIMIT@;
+  var models = [];
+  if (block === null || field === null || results === null || count === null) {
     return;
   }
   function normal(text) {
     return text.toLowerCase().replace(/[^a-z0-9]/g, "");
   }
-  function brands() {
-    return document.querySelectorAll("details.brand");
-  }
-  function items(brand) {
-    return brand.querySelectorAll("ul.model-list > li");
-  }
-  function restore() {
-    brands().forEach(function (brand) {
-      brand.hidden = false;
-      items(brand).forEach(function (item) {
-        item.hidden = false;
-      });
+  function fill(text, values) {
+    return text.replace(/\\{(\\w+)\\}/g, function (all, name) {
+      return String(values[name]);
     });
-    opened.forEach(function (brand) {
-      brand.open = false;
+  }
+  document.querySelectorAll("details.brand ul.model-list > li").forEach(function (item) {
+    var link = item.querySelector("a.model-name");
+    if (link === null) {
+      return;
+    }
+    models.push({
+      name: link.textContent,
+      page: link.getAttribute("href"),
+      download: item.getAttribute("data-download"),
+      tested: item.getAttribute("data-tested"),
+      key: normal(link.textContent)
     });
-    opened = [];
+  });
+  function element(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text) {
+      node.textContent = text;
+    }
+    return node;
+  }
+  function anchor(className, text, href) {
+    var node = element("a", className, text);
+    node.href = href;
+    if (node.hostname !== window.location.hostname) {
+      node.target = "_blank";
+      node.rel = "noopener noreferrer";
+    }
+    return node;
+  }
+  function card(model) {
+    var box = element("div", "result-card");
+    var actions = element("p", "result-actions");
+    actions.appendChild(anchor("download", @DOWNLOAD@, model.download));
+    actions.appendChild(document.createTextNode(" "));
+    actions.appendChild(anchor("", @STEPS@, model.page));
+    box.appendChild(element("p", "result-name", model.name));
+    box.appendChild(element("p", "result-status", model.tested));
+    box.appendChild(actions);
+    return box;
+  }
+  function show() {
+    var query = normal(field.value);
+    var found;
+    var exact;
+    var list;
+    while (results.firstChild) {
+      results.removeChild(results.firstChild);
+    }
+    count.textContent = "";
     if (none !== null) {
       none.hidden = true;
     }
-  }
-  function filter() {
-    var query = normal(field.value);
-    var found = 0;
     if (query === "") {
-      restore();
       return;
     }
-    brands().forEach(function (brand) {
-      var shown = 0;
-      items(brand).forEach(function (item) {
-        var link = item.querySelector("a.model-name");
-        var match = link !== null && normal(link.textContent).indexOf(query) !== -1;
-        item.hidden = !match;
-        shown += match ? 1 : 0;
-      });
-      brand.hidden = shown === 0;
-      if (shown > 0 && !brand.open) {
-        brand.open = true;
-        if (opened.indexOf(brand) === -1) {
-          opened.push(brand);
-        }
-      }
-      found += shown;
+    found = models.filter(function (model) {
+      return model.key.indexOf(query) !== -1;
     });
-    if (none !== null) {
-      none.hidden = found > 0;
+    exact = found.filter(function (model) {
+      return model.key === query;
+    });
+    if (exact.length === 1) {
+      found = exact;
+    }
+    if (found.length === 0) {
+      if (none !== null) {
+        none.hidden = false;
+      }
+      return;
+    }
+    if (found.length === 1) {
+      results.appendChild(card(found[0]));
+      return;
+    }
+    list = element("ul", "match-list");
+    found.slice(0, limit).forEach(function (model) {
+      var item = element("li", "");
+      var pick = element("button", "match-pick", model.name);
+      pick.type = "button";
+      pick.addEventListener("click", function () {
+        field.value = model.name;
+        show();
+      });
+      item.appendChild(pick);
+      list.appendChild(item);
+    });
+    results.appendChild(list);
+    if (found.length > limit) {
+      count.textContent = fill(@TOO_MANY@, {count: found.length, limit: limit});
+    } else {
+      count.textContent = fill(@MANY@, {count: found.length});
     }
   }
   block.hidden = false;
   if (hint !== null) {
     hint.hidden = true;
   }
-  field.addEventListener("input", filter);
-  filter();
+  field.addEventListener("input", show);
+  if (find !== null) {
+    find.addEventListener("click", function () {
+      show();
+      if (normal(field.value) === "") {
+        count.textContent = @EMPTY@;
+      }
+      field.focus();
+    });
+  }
+  show();
 });
 """
+
+
+def _script() -> str:
+    values = {
+        "@LIMIT@": str(LIMIT),
+        "@DOWNLOAD@": json.dumps(texts.DOWNLOAD_BUTTON),
+        "@STEPS@": json.dumps(texts.RESULT_STEPS),
+        "@MANY@": json.dumps(texts.RESULT_MANY),
+        "@TOO_MANY@": json.dumps(texts.RESULT_TOO_MANY),
+        "@EMPTY@": json.dumps(texts.SEARCH_EMPTY),
+    }
+    text = _TEMPLATE
+    for marker, value in values.items():
+        text = text.replace(marker, value)
+    return text
+
+
+SEARCH_SCRIPT = _script()

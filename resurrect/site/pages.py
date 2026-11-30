@@ -33,7 +33,7 @@ from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
                                    link, ol, p, page, span)
 from resurrect.site.style import STYLESHEET
 
-__all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page",
+__all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page", "tested_sentence",
            "STYLESHEET", "SCREENSHOTS", "screenshot_bytes"]
 
 SETTINGS_FOLDER = "/Library/Printers/PPDs/Contents/Resources/"
@@ -127,121 +127,11 @@ def _date(value: str) -> str:
     return texts.format_date(datetime.date.fromisoformat(value))
 
 
-# Home_Page.
-
-def _hero(drivers: List[Driver]) -> List[str]:
-    lines = ['<div class="hero">',
-             f"<h1>{fill(texts.HOME_HEADING)}</h1>",
-             p(fill(texts.HOME_FREE), "free"),
-             p(fill(texts.HOME_PROBLEM))]
-    if any(d.data["development_build"] for d in drivers):
-        lines.append(development())
-    lines.extend([
-        '<div class="search" hidden>',
-        f'<label for="q">{fill(texts.SEARCH_LABEL)}</label>',
-        f'<input id="q" type="search" placeholder="{e(texts.SEARCH_PLACEHOLDER)}"'
-        ' autocomplete="off">',
-        "</div>",
-        p(fill(texts.SEARCH_HINT), "search-hint"),
-        '<p class="search-none" hidden>' + fill(texts.SEARCH_NONE) + "</p>",
-        "</div>",
-    ])
-    return lines
-
-
-def _familiar() -> List[str]:
-    """The familiar section of Requirement 2.12: one item per FAMILIAR_ITEMS
-    entry, its source and date as a link when it has a URL, else as plain
-    text; then FAMILIAR_NOTE. A URL that fails is_https is a stop, so a
-    wrong constant can never reach a page."""
-    lines = ['<section class="familiar">',
-             f"<h2>{fill(texts.FAMILIAR_HEADING)}</h2>", "<ul>"]
-    for text, source, date, url in texts.FAMILIAR_ITEMS:
-        where = fill(texts.FAMILIAR_SOURCE, source=e(source), date=e(date))
-        if url is not None:
-            if not is_https(url):
-                raise Stop("pages", f"the familiar item URL {url} is not an "
-                                    "https:// URL with a host name")
-            where = link(url, where)
-        lines.append(f'<li>{e(text)} <span class="familiar-source">{where}'
-                     "</span></li>")
-    lines.extend(["</ul>", p(fill(texts.FAMILIAR_NOTE)), "</section>"])
-    return lines
-
-
-def _brands(drivers: List[Driver]) -> List[str]:
-    """One closed brand Fold per manufacturer (Requirement 2.6): summary
-    BRAND_SUMMARY with the number of served models, then the model links
-    in model_name order, ties by driver id. No Fold and no item carries
-    hidden in the HTML (4.10)."""
-    groups: Dict[str, List[tuple]] = {}
-    for driver in drivers:
-        for model in driver.data["models"]:
-            groups.setdefault(model["manufacturer"], []).append(
-                (model["model_name"], driver.id))
-    lines: List[str] = []
-    for manufacturer in sorted(groups, key=lambda m: (m.casefold(), m)):
-        models = sorted(groups[manufacturer])
-        summary = fill(texts.BRAND_SUMMARY, manufacturer=e(manufacturer),
-                       count=e(len(models)))
-        items = [f"<li>{link(slug(name) + '.html', e(name), 'model-name')}</li>"
-                 for name, _driver_id in models]
-        lines.extend(fold(summary, ['<ul class="model-list">'] + items
-                          + ["</ul>"], "brand"))
-    return lines
-
-
-def _build_block() -> List[str]:
-    """The Build_Block of Requirement 2.13, a plain card and the only link
-    from the Home_Page to the Build_Page (9.5). No button."""
-    return ['<section class="card build-block">',
-            f"<h2>{fill(texts.HOME_BUILD_HEADING)}</h2>",
-            p(fill(texts.HOME_BUILD_TEXT)),
-            p(link(BUILD, fill(texts.HOME_BUILD_LINK), "build-link")),
-            "</section>"]
-
-
-def _excluded(drivers: List[Driver]) -> List[str]:
-    """The excluded-model Fold (Requirement 2.7): only entries with
-    ``printer`` true. Entries with ``printer`` false are on no page (2.16)."""
-    entries = [entry for driver in drivers for entry in driver.data["excluded"]
-               if entry["printer"] is True]
-    if not entries:
-        return []
-    items = [f"{span('model-name', x['model_name'])}: "
-             f"{span('reason', x['reason'])}" for x in entries]
-    summary = fill(texts.EXCLUDED_SUMMARY, count=e(len(entries)))
-    return fold(summary, ["<ul>"] + [f"<li>{i}</li>" for i in items] + ["</ul>"],
-                "excluded")
-
-
-def _sources(drivers: List[Driver]) -> List[str]:
-    """The small muted block at the bottom of the Home_Page (Requirement
-    2.8): each driver's name, credit, licence and source URL, once."""
-    lines = ['<section class="sources">',
-             f"<h2>{fill(texts.SOURCES_HEADING)}</h2>"]
-    for driver in drivers:
-        info = driver.data["driver"]
-        source = link(info["source"], e(info["source"]))
-        lines.extend([
-            f"<h3>{e(info['name'])}</h3>",
-            p(fill(texts.CREDIT_LINE, credit=e(info["credit"]))),
-            p(fill(texts.LICENCE_LINE, licence=e(info["licence"]["spdx"]))),
-            p(fill(texts.SOURCE_LINE, source=source)),
-        ])
-    lines.append("</section>")
-    return lines
-
-
+# Home_Page: in home.py, so that this file stays under 500 lines.
 def home_page(drivers: Iterable[Driver], links: Mapping[str, str]) -> str:
-    """The Home_Page, index.html. ``links`` is not used on this page; it is
-    taken so both page functions have the same inputs."""
-    del links
-    ordered = sorted(drivers, key=lambda d: d.id)
-    main = (_hero(ordered) + _brands(ordered) + _build_block() + _familiar()
-            + _excluded(ordered) + _sources(ordered))
-    return page(fill(texts.HOME_TITLE), fill(texts.SITE_NAME), main,
-                script=True)
+    """The Home_Page, index.html (design, "Home_Page"); see home.py."""
+    from resurrect.site import home
+    return home.home_page(drivers, links)
 
 
 # Model_Page.
@@ -269,23 +159,28 @@ def _for_you(model_name: str) -> List[str]:
     """The FOR_YOU_HEADING box. It holds nothing else (design, "Model_Page")."""
     return ['<section class="card for-you">',
             f"<h2>{fill(texts.FOR_YOU_HEADING)}</h2>",
-            p(fill(texts.FOR_YOU, model_name=e(model_name))),
+            p(fill(texts.FOR_YOU, model_name=e(model_name), macos=e(texts.MIN_MACOS))),
             "</section>"]
+
+
+def tested_sentence(shown: reports_module.Shown, model_name: str) -> str:
+    """The sentence of the tested line (Requirement 3.23), as plain text:
+    PRINTED for the latest shown Print_Report of the model, else NOT_REPORTED."""
+    report = reports_module.latest(shown.print_reports, model_name)
+    if report is None:
+        return texts.NOT_REPORTED
+    return texts.PRINTED.format(major=texts.major(report["macos"]),
+                                date=_date(report["date"]))
 
 
 def _tested(driver: Driver, model_name: str,
             shown: reports_module.Shown) -> List[str]:
     """The tested line of Requirement 3.23, the macOS support line (3.3),
     then the Vendor_Notes (3.6), all outside the FOR_YOU_HEADING box."""
-    report = reports_module.latest(shown.print_reports, model_name)
-    if report is None:
-        sentence = fill(texts.NOT_REPORTED)
-    else:
-        sentence = fill(texts.PRINTED, major=e(texts.major(report["macos"])),
-                        date=e(_date(report["date"])))
+    sentence = e(tested_sentence(shown, model_name))
     label = f'<span class="tested-label">{fill(texts.TESTED_LABEL)}</span>'
     lines = [p(f"{label} {sentence}", "tested"),
-             p(fill(texts.MACOS_SUPPORT), "macos-support")]
+             p(fill(texts.MACOS_SUPPORT, macos=e(texts.MIN_MACOS)), "macos-support")]
     for note in _vendor_notes(driver, model_name):
         lines.append(p(fill(texts.VENDOR_NOTE,
                             sentence=span("vendor-note", note["sentence"]),
