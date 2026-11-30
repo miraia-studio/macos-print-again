@@ -18,154 +18,194 @@
 <div class="window">
 <div class="titlebar" aria-hidden="true"><span class="dots"></span><span class="window-title">printagain</span></div>
 <main>
-<div class="hero">
+<div class="offer">
+<div class="offer-text">
 <h1>Does your printer print blank pages from your Mac?</h1>
-<p class="free">Completely free. No account, no ads, nothing to pay, now or later. A non-profit project; all the code is public.</p>
-<p>macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them.</p>
+<p>Often the printer itself is fine. The Mac is using a general driver that the printer does not understand. Type your model, and you get a driver made for it.</p>
 <div class="search" hidden>
-<label for="q">Find your printer model</label>
-<input id="q" type="search" placeholder="For example DCP-1610W" autocomplete="off">
+<label for="q">Your printer model</label>
+<p class="field-help" id="q-help">The model name is usually on the front of the printer, for example DCP-1610W.</p>
+<div class="find-row">
+<input id="q" type="search" placeholder="For example 1610" autocomplete="off" aria-describedby="q-help">
+<button type="button" class="download find-button" id="find">Find my printer</button>
 </div>
-<p class="search-hint">Open your printer&#x27;s brand below to see its models.</p>
+</div>
+<p class="search-hint">Find your printer&#x27;s brand in the list further down and open it to see its models.</p>
 <p class="search-none" hidden>No model matches. Try only the number, for example 1610.</p>
+<p class="result-count" id="result-count" aria-live="polite"></p>
+<div id="results"></div>
+<p class="quiet-facts">Free · No account · macOS 13 or later · Printing only</p>
 </div>
+<figure class="outcome">
+<div class="outcome-sheets">
+<div class="outcome-item"><div class="sheet" aria-hidden="true"></div><span class="sheet-caption">Now</span></div>
+<span class="outcome-arrow" aria-hidden="true">&rarr;</span>
+<div class="outcome-item"><div class="sheet" aria-hidden="true"><span class="mark sheet-mark"></span><span class="sheet-line sheet-title"></span><span class="sheet-line"></span><span class="sheet-line"></span><span class="sheet-line"></span><span class="sheet-line"></span><span class="sheet-line"></span><span class="sheet-line"></span><span class="sheet-line"></span></div><span class="sheet-caption">After</span></div>
+</div>
+<figcaption>The same printer and the same page: first with the general driver, then with a driver made for the printer.</figcaption>
+</figure>
+</div>
+<section class="how">
+<h2>How it works</h2>
+<ol class="how-list">
+<li><strong>Type your printer model</strong> <span>Your printer appears under the field.</span></li>
+<li><strong>Download the installer</strong> <span>One file. It goes to your Downloads folder.</span></li>
+<li><strong>Open it with a few extra clicks</strong> <span>It is not signed by Apple yet, so the Mac first refuses to open it. The steps for your model show each click.</span></li>
+<li><strong>Add the printer and print</strong> <span>In System Settings, choose the new driver for your printer. The steps for your model show where.</span></li>
+</ol>
+</section>
+<section class="model-lists">
+<h2>Every printer on the list</h2>
 <details class="brand">
 <summary>Brother (99)</summary>
 <ul class="model-list">
-<li><a class="model-name" href="brother-dcp-1510-series.html">Brother DCP-1510 series</a></li>
-<li><a class="model-name" href="brother-dcp-1600-series.html">Brother DCP-1600 series</a></li>
-<li><a class="model-name" href="brother-dcp-1610w-series.html">Brother DCP-1610W series</a></li>
-<li><a class="model-name" href="brother-dcp-7010.html">Brother DCP-7010</a></li>
-<li><a class="model-name" href="brother-dcp-7020.html">Brother DCP-7020</a></li>
-<li><a class="model-name" href="brother-dcp-7030.html">Brother DCP-7030</a></li>
-<li><a class="model-name" href="brother-dcp-7040.html">Brother DCP-7040</a></li>
-<li><a class="model-name" href="brother-dcp-7055.html">Brother DCP-7055</a></li>
-<li><a class="model-name" href="brother-dcp-7055w.html">Brother DCP-7055W</a></li>
-<li><a class="model-name" href="brother-dcp-7060d.html">Brother DCP-7060D</a></li>
-<li><a class="model-name" href="brother-dcp-7065dn.html">Brother DCP-7065DN</a></li>
-<li><a class="model-name" href="brother-dcp-7070dw.html">Brother DCP-7070DW</a></li>
-<li><a class="model-name" href="brother-dcp-7080.html">Brother DCP-7080</a></li>
-<li><a class="model-name" href="brother-dcp-7080d.html">Brother DCP-7080D</a></li>
-<li><a class="model-name" href="brother-dcp-8065dn.html">Brother DCP-8065DN</a></li>
-<li><a class="model-name" href="brother-dcp-b7500d-series.html">Brother DCP-B7500D series</a></li>
-<li><a class="model-name" href="brother-dcp-l2500d-series.html">Brother DCP-L2500D series</a></li>
-<li><a class="model-name" href="brother-dcp-l2510d-series.html">Brother DCP-L2510D series</a></li>
-<li><a class="model-name" href="brother-dcp-l2520d-series.html">Brother DCP-L2520D series</a></li>
-<li><a class="model-name" href="brother-dcp-l2520dw-series.html">Brother DCP-L2520DW series</a></li>
-<li><a class="model-name" href="brother-dcp-l2530dw-series.html">Brother DCP-L2530DW series</a></li>
-<li><a class="model-name" href="brother-dcp-l2537dw.html">Brother DCP-L2537DW</a></li>
-<li><a class="model-name" href="brother-dcp-l2540dw-series.html">Brother DCP-L2540DW series</a></li>
-<li><a class="model-name" href="brother-dcp-l2550dw-series.html">Brother DCP-L2550DW series</a></li>
-<li><a class="model-name" href="brother-dcp-l2560dw-series.html">Brother DCP-L2560DW series</a></li>
-<li><a class="model-name" href="brother-fax-2820.html">Brother FAX-2820</a></li>
-<li><a class="model-name" href="brother-fax-2840.html">Brother FAX-2840</a></li>
-<li><a class="model-name" href="brother-hl-1110-series.html">Brother HL-1110 series</a></li>
-<li><a class="model-name" href="brother-hl-1200-series.html">Brother HL-1200 series</a></li>
-<li><a class="model-name" href="brother-hl-1210w-series.html">Brother HL-1210W series</a></li>
-<li><a class="model-name" href="brother-hl-1430-series.html">Brother HL-1430 series</a></li>
-<li><a class="model-name" href="brother-hl-2030-series.html">Brother HL-2030 series</a></li>
-<li><a class="model-name" href="brother-hl-2130-series.html">Brother HL-2130 series</a></li>
-<li><a class="model-name" href="brother-hl-2140-series.html">Brother HL-2140 series</a></li>
-<li><a class="model-name" href="brother-hl-2150n.html">Brother HL-2150N</a></li>
-<li><a class="model-name" href="brother-hl-2220-series.html">Brother HL-2220 series</a></li>
-<li><a class="model-name" href="brother-hl-2230-series.html">Brother HL-2230 series</a></li>
-<li><a class="model-name" href="brother-hl-2240-series.html">Brother HL-2240 series</a></li>
-<li><a class="model-name" href="brother-hl-2240d-series.html">Brother HL-2240D series</a></li>
-<li><a class="model-name" href="brother-hl-2250dn-series.html">Brother HL-2250DN series</a></li>
-<li><a class="model-name" href="brother-hl-2260.html">Brother HL-2260</a></li>
-<li><a class="model-name" href="brother-hl-2260d.html">Brother HL-2260D</a></li>
-<li><a class="model-name" href="brother-hl-2270dw-series.html">Brother HL-2270DW series</a></li>
-<li><a class="model-name" href="brother-hl-2280dw.html">Brother HL-2280DW</a></li>
-<li><a class="model-name" href="brother-hl-5030-series.html">Brother HL-5030 series</a></li>
-<li><a class="model-name" href="brother-hl-5040-series.html">Brother HL-5040 series</a></li>
-<li><a class="model-name" href="brother-hl-5140-series.html">Brother HL-5140 series</a></li>
-<li><a class="model-name" href="brother-hl-5250dn-series.html">Brother HL-5250DN series</a></li>
-<li><a class="model-name" href="brother-hl-5350dn-series.html">Brother HL-5350DN series</a></li>
-<li><a class="model-name" href="brother-hl-5370dw-series.html">Brother HL-5370DW series</a></li>
-<li><a class="model-name" href="brother-hl-5450dn-series.html">Brother HL-5450DN series</a></li>
-<li><a class="model-name" href="brother-hl-l1232w.html">Brother HL-L1232W</a></li>
-<li><a class="model-name" href="brother-hl-l2300d-series.html">Brother HL-L2300D series</a></li>
-<li><a class="model-name" href="brother-hl-l2305-series.html">Brother HL-L2305 series</a></li>
-<li><a class="model-name" href="brother-hl-l2310d-series.html">Brother HL-L2310D series</a></li>
-<li><a class="model-name" href="brother-hl-l2320d-series.html">Brother HL-L2320D series</a></li>
-<li><a class="model-name" href="brother-hl-l2325dw.html">Brother HL-L2325DW</a></li>
-<li><a class="model-name" href="brother-hl-l2335d-series.html">Brother HL-L2335D series</a></li>
-<li><a class="model-name" href="brother-hl-l2340d-series.html">Brother HL-L2340D series</a></li>
-<li><a class="model-name" href="brother-hl-l2350dw-series.html">Brother HL-L2350DW series</a></li>
-<li><a class="model-name" href="brother-hl-l2360d-series.html">Brother HL-L2360D series</a></li>
-<li><a class="model-name" href="brother-hl-l2370dn-series.html">Brother HL-L2370DN series</a></li>
-<li><a class="model-name" href="brother-hl-l2375dw-series.html">Brother HL-L2375DW series</a></li>
-<li><a class="model-name" href="brother-hl-l2380dw-series.html">Brother HL-L2380DW series</a></li>
-<li><a class="model-name" href="brother-hl-l2390dw.html">Brother HL-L2390DW</a></li>
-<li><a class="model-name" href="brother-hl-l2400d.html">Brother HL-L2400D</a></li>
-<li><a class="model-name" href="brother-hl-l2400dw.html">Brother HL-L2400DW</a></li>
-<li><a class="model-name" href="brother-hl-l2400dwe.html">Brother HL-L2400DWE</a></li>
-<li><a class="model-name" href="brother-hl-l2402d.html">Brother HL-L2402D</a></li>
-<li><a class="model-name" href="brother-hl-l2405w.html">Brother HL-L2405W</a></li>
-<li><a class="model-name" href="brother-hl-l2440dw.html">Brother HL-L2440DW</a></li>
-<li><a class="model-name" href="brother-hl-l2460dw.html">Brother HL-L2460DW</a></li>
-<li><a class="model-name" href="brother-hl-l2480dw.html">Brother HL-L2480DW</a></li>
-<li><a class="model-name" href="brother-hl-l5000d-series.html">Brother HL-L5000D series</a></li>
-<li><a class="model-name" href="brother-mfc-1810-series.html">Brother MFC-1810 series</a></li>
-<li><a class="model-name" href="brother-mfc-1910w-series.html">Brother MFC-1910W series</a></li>
-<li><a class="model-name" href="brother-mfc-7240.html">Brother MFC-7240</a></li>
-<li><a class="model-name" href="brother-mfc-7320.html">Brother MFC-7320</a></li>
-<li><a class="model-name" href="brother-mfc-7340.html">Brother MFC-7340</a></li>
-<li><a class="model-name" href="brother-mfc-7360n.html">Brother MFC-7360N</a></li>
-<li><a class="model-name" href="brother-mfc-7365dn.html">Brother MFC-7365DN</a></li>
-<li><a class="model-name" href="brother-mfc-7420.html">Brother MFC-7420</a></li>
-<li><a class="model-name" href="brother-mfc-7440n.html">Brother MFC-7440N</a></li>
-<li><a class="model-name" href="brother-mfc-7460dn.html">Brother MFC-7460DN</a></li>
-<li><a class="model-name" href="brother-mfc-7860dw.html">Brother MFC-7860DW</a></li>
-<li><a class="model-name" href="brother-mfc-8440.html">Brother MFC-8440</a></li>
-<li><a class="model-name" href="brother-mfc-8710dw.html">Brother MFC-8710DW</a></li>
-<li><a class="model-name" href="brother-mfc-8860dn.html">Brother MFC-8860DN</a></li>
-<li><a class="model-name" href="brother-mfc-9160.html">Brother MFC-9160</a></li>
-<li><a class="model-name" href="brother-mfc-l2685dw.html">Brother MFC-L2685DW</a></li>
-<li><a class="model-name" href="brother-mfc-l2690dw.html">Brother MFC-L2690DW</a></li>
-<li><a class="model-name" href="brother-mfc-l2700dn-series.html">Brother MFC-L2700DN series</a></li>
-<li><a class="model-name" href="brother-mfc-l2700dw-series.html">Brother MFC-L2700DW series</a></li>
-<li><a class="model-name" href="brother-mfc-l2710dn-series.html">Brother MFC-L2710DN series</a></li>
-<li><a class="model-name" href="brother-mfc-l2710dw-series.html">Brother MFC-L2710DW series</a></li>
-<li><a class="model-name" href="brother-mfc-l2740dw-series.html">Brother MFC-L2740DW series</a></li>
-<li><a class="model-name" href="brother-mfc-l2750dw-series.html">Brother MFC-L2750DW series</a></li>
-<li><a class="model-name" href="brother-mfc-l2800dw.html">Brother MFC-L2800DW</a></li>
-<li><a class="model-name" href="brother-mfc-l5800dw-series.html">Brother MFC-L5800DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-1510-series.html">Brother DCP-1510 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-1600-series.html">Brother DCP-1600 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Printed on paper with macOS 26 on 30 November 2026."><a class="model-name" href="brother-dcp-1610w-series.html">Brother DCP-1610W series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7010.html">Brother DCP-7010</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7020.html">Brother DCP-7020</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7030.html">Brother DCP-7030</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7040.html">Brother DCP-7040</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7055.html">Brother DCP-7055</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7055w.html">Brother DCP-7055W</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7060d.html">Brother DCP-7060D</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7065dn.html">Brother DCP-7065DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7070dw.html">Brother DCP-7070DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7080.html">Brother DCP-7080</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-7080d.html">Brother DCP-7080D</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-8065dn.html">Brother DCP-8065DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-b7500d-series.html">Brother DCP-B7500D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2500d-series.html">Brother DCP-L2500D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2510d-series.html">Brother DCP-L2510D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2520d-series.html">Brother DCP-L2520D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2520dw-series.html">Brother DCP-L2520DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2530dw-series.html">Brother DCP-L2530DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2537dw.html">Brother DCP-L2537DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2540dw-series.html">Brother DCP-L2540DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2550dw-series.html">Brother DCP-L2550DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-dcp-l2560dw-series.html">Brother DCP-L2560DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-fax-2820.html">Brother FAX-2820</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-fax-2840.html">Brother FAX-2840</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-1110-series.html">Brother HL-1110 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-1200-series.html">Brother HL-1200 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-1210w-series.html">Brother HL-1210W series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-1430-series.html">Brother HL-1430 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2030-series.html">Brother HL-2030 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2130-series.html">Brother HL-2130 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2140-series.html">Brother HL-2140 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2150n.html">Brother HL-2150N</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2220-series.html">Brother HL-2220 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2230-series.html">Brother HL-2230 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2240-series.html">Brother HL-2240 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2240d-series.html">Brother HL-2240D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2250dn-series.html">Brother HL-2250DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2260.html">Brother HL-2260</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2260d.html">Brother HL-2260D</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2270dw-series.html">Brother HL-2270DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-2280dw.html">Brother HL-2280DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5030-series.html">Brother HL-5030 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5040-series.html">Brother HL-5040 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5140-series.html">Brother HL-5140 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5250dn-series.html">Brother HL-5250DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5350dn-series.html">Brother HL-5350DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5370dw-series.html">Brother HL-5370DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-5450dn-series.html">Brother HL-5450DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l1232w.html">Brother HL-L1232W</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2300d-series.html">Brother HL-L2300D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2305-series.html">Brother HL-L2305 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2310d-series.html">Brother HL-L2310D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2320d-series.html">Brother HL-L2320D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2325dw.html">Brother HL-L2325DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2335d-series.html">Brother HL-L2335D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2340d-series.html">Brother HL-L2340D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2350dw-series.html">Brother HL-L2350DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2360d-series.html">Brother HL-L2360D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2370dn-series.html">Brother HL-L2370DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2375dw-series.html">Brother HL-L2375DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2380dw-series.html">Brother HL-L2380DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2390dw.html">Brother HL-L2390DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2400d.html">Brother HL-L2400D</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2400dw.html">Brother HL-L2400DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2400dwe.html">Brother HL-L2400DWE</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2402d.html">Brother HL-L2402D</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2405w.html">Brother HL-L2405W</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2440dw.html">Brother HL-L2440DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2460dw.html">Brother HL-L2460DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l2480dw.html">Brother HL-L2480DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-hl-l5000d-series.html">Brother HL-L5000D series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-1810-series.html">Brother MFC-1810 series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-1910w-series.html">Brother MFC-1910W series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7240.html">Brother MFC-7240</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7320.html">Brother MFC-7320</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7340.html">Brother MFC-7340</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7360n.html">Brother MFC-7360N</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7365dn.html">Brother MFC-7365DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7420.html">Brother MFC-7420</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7440n.html">Brother MFC-7440N</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7460dn.html">Brother MFC-7460DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-7860dw.html">Brother MFC-7860DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-8440.html">Brother MFC-8440</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-8710dw.html">Brother MFC-8710DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-8860dn.html">Brother MFC-8860DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-9160.html">Brother MFC-9160</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2685dw.html">Brother MFC-L2685DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2690dw.html">Brother MFC-L2690DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2700dn-series.html">Brother MFC-L2700DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2700dw-series.html">Brother MFC-L2700DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2710dn-series.html">Brother MFC-L2710DN series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2710dw-series.html">Brother MFC-L2710DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2740dw-series.html">Brother MFC-L2740DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2750dw-series.html">Brother MFC-L2750DW series</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l2800dw.html">Brother MFC-L2800DW</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="brother-mfc-l5800dw-series.html">Brother MFC-L5800DW series</a></li>
 </ul>
 </details>
 <details class="brand">
 <summary>Fuji Xerox (1)</summary>
 <ul class="model-list">
-<li><a class="model-name" href="fuji-xerox-docuprint-p265-dw.html">Fuji Xerox DocuPrint P265 dw</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="fuji-xerox-docuprint-p265-dw.html">Fuji Xerox DocuPrint P265 dw</a></li>
 </ul>
 </details>
 <details class="brand">
 <summary>Lenovo (1)</summary>
 <ul class="model-list">
-<li><a class="model-name" href="lenovo-lj2650dn.html">Lenovo LJ2650DN</a></li>
+<li data-download="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" data-tested="Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors."><a class="model-name" href="lenovo-lj2650dn.html">Lenovo LJ2650DN</a></li>
 </ul>
 </details>
-<section class="card build-block">
-<h2>Build the installer yourself</h2>
-<p>You can build the installer yourself on your own Mac: by hand, or with a Kiro power that we are preparing.</p>
-<p><a class="build-link" href="build-it-yourself.html">How to build it yourself</a></p>
 </section>
-<section class="familiar">
-<h2>Does this look familiar?</h2>
+<section class="card good">
+<h2>Good to know</h2>
+<ul>
+<li>So far one model has printed with this installer: the Brother DCP-1610W series, on macOS 26. The other models are on the driver authors&#x27; list, but nobody has reported a print with this installer for them yet.</li>
+<li>The installer is built for Macs with Apple chips and for Intel Macs. So far it has been run on only one Mac.</li>
+<li>It adds printing only. It does not set up scanning, or printing from an iPhone.</li>
+</ul>
+</section>
+<section class="maker">
+<h2>Who makes this</h2>
+<p>I made this site after my own Brother printer printed blank pages on a new Mac. It is not a business. The drivers are written by their open-source authors; I only put them into an installer. All the code is public.</p>
+<div class="credit">
+<p>Driver: brlaser, by Peter De Wachter and the Owl-Maintain contributors.</p>
+<details>
+<summary>Licence and source code</summary>
+<p>Licence: GPL-2.0-or-later.</p>
+<p>Source: <a href="https://github.com/Owl-Maintain/brlaser.git" target="_blank" rel="noopener noreferrer">https://github.com/Owl-Maintain/brlaser.git</a></p>
+</details>
+</div>
+</section>
+<details class="familiar">
+<summary>What other people report</summary>
 <ul>
 <li>People with Brother laser printers report that printing stops with &quot;Filter failed&quot;. <span class="familiar-source"><a href="https://forums.macrumors.com/threads/print-to-old-brother-not-working.2484775/" target="_blank" rel="noopener noreferrer">MacRumors forum, 30 June 2026</a></span></li>
 <li>An owner asks: &quot;Do I have to throw away my relatively new Brother HL-1210W?&quot; <span class="familiar-source"><a href="https://talk.macpowerusers.com/t/do-i-have-to-throw-away-my-relatively-new-brother-hl-1210w-unfortunately-it-doesnt-support-macos-27/47265" target="_blank" rel="noopener noreferrer">MacPowerUsers forum, October 2026</a></span></li>
-<li>Apple says macOS 27 is the final release to support Rosetta, which runs apps made for Intel Macs. <span class="familiar-source"><a href="https://developer.apple.com/news/?id=w5ngl9k2" target="_blank" rel="noopener noreferrer">Apple Developer news, 1 September 2026</a></span></li>
-<li>A new Mac, the printer added for the first time, blank pages and no error. <span class="familiar-source">the maintainer, Brother DCP-1610W, October 2026</span></li>
+<li>A new Mac, the printer added for the first time, blank pages and no error. <span class="familiar-source">my own Brother DCP-1610W, October 2026</span></li>
 </ul>
-<p>These are reports from people with printers like yours. We do not know whether our installer fixes each of them. Our driver is built for Apple silicon and Intel Macs, so it does not need Rosetta. We tested it only on macOS 26.</p>
-</section>
-<section class="sources">
-<h2>Where the drivers come from</h2>
-<h3>brlaser</h3>
-<p>Credit: Peter De Wachter and the Owl-Maintain contributors.</p>
-<p>Licence: GPL-2.0-or-later.</p>
-<p>Source: <a href="https://github.com/Owl-Maintain/brlaser.git" target="_blank" rel="noopener noreferrer">https://github.com/Owl-Maintain/brlaser.git</a></p>
+<p class="familiar-note">The first two are reports found on forums; the last one is mine. I cannot say whether this installer fixes each of them.</p>
+</details>
+<section class="card build-block">
+<h2>Build the installer yourself</h2>
+<p>You can build the installer yourself on your own Mac: by hand, or with a Kiro power that I am preparing.</p>
+<p><a class="build-link" href="build-it-yourself.html">How to build it yourself</a></p>
 </section>
 </main>
 </div>
