@@ -114,7 +114,7 @@ _REQUIRED_FIXED_TEXTS = {
     "FOR_YOU": "Yes, if you have a {model_name} and a Mac with macOS {macos} or later, and your pages come out blank or nothing prints.",
     "DOWNLOAD_BUTTON": "Download the installer",
     "DOWNLOAD_LINE": "{file}, {size}. Free. Not signed yet, so step 1 takes a few more clicks.",
-    "WHY_BLOCKED": "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Mine is not signed yet. These steps tell macOS that you want to open it anyway.",
+    "WHY_BLOCKED": "macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. This installer is not signed yet. These steps tell macOS that you want to open it anyway.",
     "NOT_DONE_HEADING": "What this does not do",
     "NOT_DONE": "This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.",
     "REMOVAL_HEADING": "Remove the driver again",

@@ -81,7 +81,7 @@ DOWNLOAD_LINE = ("{file}, {size}. Free. Not signed yet, so step 1 takes a few "
                  "more clicks.")
 WHY_BLOCKED = (
     "macOS opens an installer without asking only when it is signed with a "
-    "certificate from Apple and checked by Apple. Mine is not signed yet. These "
+    "certificate from Apple and checked by Apple. This installer is not signed yet. These "
     "steps tell macOS that you want to open it anyway.")
 NOT_DONE_HEADING = "What this does not do"
 NOT_DONE = ("This installer adds printing only. It does not make the printer "

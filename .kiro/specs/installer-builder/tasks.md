@@ -165,6 +165,7 @@ Rules for every task:
     - _Requirements: 4.1, 4.14_
 
 ## Notes
+- Decided by the human: from the next package version on, the Data_File holds the minimum macOS version of the Package, so the website reads it from there instead of its `MIN_MACOS` constant. This needs a Data_File format change in design.md first.
 
 - The build that goes to the real check is not part of this spec. Its identifier prefix and the licence are decided in `product.md`.
 - `fakeprinter/` and its spec do not change.

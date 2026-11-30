@@ -275,6 +275,13 @@ class FirstPersonTest(unittest.TestCase):
         for page in all_pages:
             self.assertIsNone(_WORDS.search(parse(page).root.text()))
 
+    def test_why_blocked(self):
+        self.assertEqual(texts.WHY_BLOCKED,
+                         "macOS opens an installer without asking only when it is "
+                         "signed with a certificate from Apple and checked by Apple. "
+                         "This installer is not signed yet. These steps tell macOS "
+                         "that you want to open it anyway.")
+
     def test_kiro_texts_say_i(self):
         self.assertEqual(texts.HOME_BUILD_TEXT,
                          "You can build the installer yourself on your own Mac: by "
@@ -301,6 +308,33 @@ class ScriptStringsTest(unittest.TestCase):
         for banned in ("innerHTML", "outerHTML", "http:", "https:", "eval",
                        "fetch", "localStorage", "document.write"):
             self.assertNotIn(banned, script.SEARCH_SCRIPT)
+
+    def test_download_leads_to_the_steps(self):
+        # Requirement 2.18: after the click, the same tab goes to the
+        # Model_Page at #install; a same-host link downloads in place.
+        self.assertEqual((script.STEPS_ANCHOR, script.STEPS_DELAY_MS), ("install", 500))
+        self.assertIn('window.location.assign(model.page + "#install");',
+                      script.SEARCH_SCRIPT)
+        self.assertIn("}, 500);", script.SEARCH_SCRIPT)
+        self.assertIn('download.setAttribute("download", "");', script.SEARCH_SCRIPT)
+        self.assertIn('download.addEventListener("click", function () {',
+                      script.SEARCH_SCRIPT)
+        # "Steps for this model" still links to the page without the anchor.
+        self.assertIn('actions.appendChild(anchor("", ' + json.dumps(texts.RESULT_STEPS)
+                      + ", model.page));", script.SEARCH_SCRIPT)
+        self.assertNotIn("preventDefault", script.SEARCH_SCRIPT)
+
+    def test_every_model_page_has_the_install_anchor(self):
+        driver = make_driver()
+        for model in driver.data["models"]:
+            page = parse(pages.model_page(driver, model, LINKS))
+            with self.subTest(model=model["model_name"]):
+                found = [n for n in page.root.find_all() if n.attrs.get("id") == "install"]
+                self.assertEqual(len(found), 1)
+                self.assertEqual((found[0].tag, found[0].attrs.get("class")),
+                                 ("p", "bin-note"))
+                top = main_of(page).nodes()
+                self.assertIs(top[top.index(found[0]) + 1], main_of(page).find("ol", "steps"))
 
     def test_result_texts(self):
         self.assertEqual(texts.RESULT_MANY.format(count=3),

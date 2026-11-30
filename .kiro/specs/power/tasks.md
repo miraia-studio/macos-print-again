@@ -84,5 +84,5 @@ Rules for every task:
     - _Requirements: 6.6_
 
 - [ ] 11. Site texts
-  - [ ] 11.1 Only when the human says the Power is ready: propose new wording for `HOME_BUILD_TEXT` and `BUILD_POWER` with "our Kiro power", and change them only after her yes. Update the site tests. Run the whole suite.
+  - [ ] 11.1 Only when the human says the Power is ready: propose new wording for `HOME_BUILD_TEXT` and `BUILD_POWER` with "my Kiro power", and change them only after her yes. Update the site tests. Run the whole suite.
     - _Requirements: 7.1_

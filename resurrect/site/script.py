@@ -8,7 +8,9 @@ value: the model names, links and tested lines reach it only through the
 page, from each model's item in the brand Folds. It reads only the page;
 it loads, stores and sends nothing.
 
-One match, or a model chosen from the list, shows one Result_Card. Several
+One match, or a model chosen from the list, shows one Result_Card. Its
+download button starts the download, then takes the same tab to the
+Model_Page at its install steps. Several
 matches show a plain list of model names to choose from, at most LIMIT,
 with a count line. No match shows the search-none line. The button with an
 empty field shows SEARCH_EMPTY. The brand Folds are not changed.
@@ -20,6 +22,10 @@ import json
 from resurrect.site import texts
 
 LIMIT = 8
+# After a click on the Result_Card download button, the same tab goes to
+# <Model_Page>#STEPS_ANCHOR after STEPS_DELAY_MS (Requirement 2.18).
+STEPS_ANCHOR = "install"
+STEPS_DELAY_MS = 500
 
 _TEMPLATE = """\
 "use strict";
@@ -79,7 +85,16 @@ document.addEventListener("DOMContentLoaded", function () {
   function card(model) {
     var box = element("div", "result-card");
     var actions = element("p", "result-actions");
-    actions.appendChild(anchor("download", @DOWNLOAD@, model.download));
+    var download = anchor("download", @DOWNLOAD@, model.download);
+    if (download.hostname === window.location.hostname) {
+      download.setAttribute("download", "");
+    }
+    download.addEventListener("click", function () {
+      window.setTimeout(function () {
+        window.location.assign(model.page + "#@ANCHOR@");
+      }, @DELAY@);
+    });
+    actions.appendChild(download);
     actions.appendChild(document.createTextNode(" "));
     actions.appendChild(anchor("", @STEPS@, model.page));
     box.appendChild(element("p", "result-name", model.name));
@@ -162,6 +177,8 @@ document.addEventListener("DOMContentLoaded", function () {
 def _script() -> str:
     values = {
         "@LIMIT@": str(LIMIT),
+        "@ANCHOR@": STEPS_ANCHOR,
+        "@DELAY@": str(STEPS_DELAY_MS),
         "@DOWNLOAD@": json.dumps(texts.DOWNLOAD_BUTTON),
         "@STEPS@": json.dumps(texts.RESULT_STEPS),
         "@MANY@": json.dumps(texts.RESULT_MANY),

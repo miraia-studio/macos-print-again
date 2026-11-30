@@ -226,7 +226,8 @@ def _install(driver: Driver, model: dict) -> List[str]:
         if number == 2:
             parts.extend(by_hand)
         items.append("\n".join(parts))
-    return [p(fill(texts.BIN_NOTE), "bin-note")] + ol(items, "steps")
+    # id="install" is the anchor the Result_Card download leads to (2.18).
+    return [f'<p class="bin-note" id="install">{fill(texts.BIN_NOTE)}</p>'] + ol(items, "steps")
 
 
 def _not_done() -> List[str]:

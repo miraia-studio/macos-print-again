@@ -100,4 +100,4 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 
 #### Acceptance Criteria
 
-1. THE texts `HOME_BUILD_TEXT` and `BUILD_POWER` SHALL say that the Power is being prepared, until the human says the Power is ready. Then they SHALL say "our Kiro power", in wording the human agrees to.
+1. THE texts `HOME_BUILD_TEXT` and `BUILD_POWER` SHALL say that the Power is being prepared, until the human says the Power is ready. Then they SHALL say "my Kiro power", in wording the human agrees to.
