@@ -64,6 +64,7 @@ class FixedSentenceTests(unittest.TestCase):
 _REQUIRED_FIXED_TEXTS = {
     "SITE_NAME": "printagain",
     "HOME_HEADING": "Does your printer print blank pages from your Mac?",
+    "HOME_FREE": "Completely free. No account, no ads, nothing to pay, now or later. A non-profit project; all the code is public.",
     "HOME_PROBLEM": "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them.",
     "SEARCH_LABEL": "Find your printer model",
     "SEARCH_PLACEHOLDER": "For example DCP-1610W",

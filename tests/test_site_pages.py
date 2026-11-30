@@ -258,9 +258,10 @@ class HomePageTests(unittest.TestCase):
         self.assertEqual(texts.HOME_HEADING, heading)
         self.assertEqual(texts.HOME_PROBLEM, problem)
         hero = self.main.nodes()[0]
-        self.assertEqual([n.tag for n in hero.nodes()[:2]], ["h1", "p"])
+        self.assertEqual([n.tag for n in hero.nodes()[:3]], ["h1", "p", "p"])
         self.assertEqual(hero.nodes()[0].text(), heading)
-        self.assertEqual(hero.nodes()[1].text(), problem)
+        self.assertEqual(hero.nodes()[1].text(), texts.HOME_FREE)
+        self.assertEqual(hero.nodes()[2].text(), problem)
         # The heading and the problem come before the first brand Fold.
         top = self.main.nodes()
         brand_at = next(i for i, n in enumerate(top)
@@ -339,12 +340,17 @@ class HomePageLayoutTests(unittest.TestCase):
         self.assertIs(window.find("main"), self.main)
         hero = self.main.nodes()[0]
         self.assertEqual(hero.attrs.get("class"), "hero")
-        self.assertEqual([(n.tag, n.text()) for n in hero.nodes()[:2]],
-                         [("h1", texts.HOME_HEADING), ("p", texts.HOME_PROBLEM)])
+        self.assertEqual([(n.tag, n.attrs.get("class"), n.text())
+                          for n in hero.nodes()[:3]],
+                         [("h1", None, texts.HOME_HEADING),
+                          ("p", "free", texts.HOME_FREE),
+                          ("p", None, texts.HOME_PROBLEM)])
         self.assertEqual(self.main.find_all("h1"), [hero.nodes()[0]])
-        # The first text of <main> is the heading, then the problem.
+        # The first text of <main> is the heading, the free line, then the
+        # problem.
         self.assertTrue(self.main.text().startswith(
-            f"{texts.HOME_HEADING} {collapse(texts.HOME_PROBLEM)} "))
+            f"{texts.HOME_HEADING} {texts.HOME_FREE} "
+            f"{collapse(texts.HOME_PROBLEM)} "))
         # Both come before the search block.
         tags = [(n.tag, n.attrs.get("class")) for n in hero.nodes()]
         self.assertLess(tags.index(("p", None)), tags.index(("div", "search")))
@@ -409,7 +415,7 @@ class HomePageLayoutTests(unittest.TestCase):
         self.assertEqual([p.text() for p in lines], [texts.DEVELOPMENT])
         self.assertEqual(self.tree.root.text().count(texts.DEVELOPMENT), 1)
         hero = self.main.nodes()[0]
-        self.assertEqual(hero.nodes()[2], lines[0])
+        self.assertEqual(hero.nodes()[3], lines[0])
 
     def test_development_line_absent_when_false(self):
         released = [make_driver(synthetic_data(development_build=False))]
@@ -420,8 +426,8 @@ class HomePageLayoutTests(unittest.TestCase):
         self.assertEqual(tree.root.find_all("p", "development"), [])
         self.assertNotIn(texts.DEVELOPMENT, tree.root.text())
         hero = main_of(tree).nodes()[0]
-        self.assertEqual([n.attrs.get("class") for n in hero.nodes()[:3]],
-                         [None, None, "search"])
+        self.assertEqual([n.attrs.get("class") for n in hero.nodes()[:4]],
+                         [None, "free", None, "search"])
 
 
 class ModelPageTests(unittest.TestCase):
@@ -458,6 +464,11 @@ class ModelPageTests(unittest.TestCase):
         self.assertEqual(self.parts.tech.find("summary").text(),
                          "Technical details: driver, licence, checksums and "
                          "installed files")
+
+    def test_no_free_line(self):
+        # Requirement 2.10: the free line is on the Home_Page only.
+        self.assertNotIn(texts.HOME_FREE, self.tree.root.text())
+        self.assertEqual(self.tree.root.find_all("p", "free"), [])
 
     def test_not_reported_literal(self):
         sentence = ("Nobody has reported a print with this model yet. "

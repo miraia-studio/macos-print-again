@@ -132,6 +132,7 @@ def _date(value: str) -> str:
 def _hero(drivers: List[Driver]) -> List[str]:
     lines = ['<div class="hero">',
              f"<h1>{fill(texts.HOME_HEADING)}</h1>",
+             p(fill(texts.HOME_FREE), "free"),
              p(fill(texts.HOME_PROBLEM))]
     if any(d.data["development_build"] for d in drivers):
         lines.append(development())

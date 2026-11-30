@@ -69,7 +69,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 7. WHEN at least one Data_File lists an excluded entry with `printer` `true`, THE Home_Page SHALL list every excluded entry with `printer` `true` in one Fold with the summary EXCLUDED_SUMMARY, below the brand Folds, each as `<model_name>: <reason>` without a link, where `{count}` is the number of such entries. WHEN no Data_File lists such an entry, THE Home_Page SHALL have no excluded-model Fold.
 8. THE Home_Page SHALL show, in one small muted block at the bottom of the page headed SOURCES_HEADING, each driver's name, credit, licence and source URL, each shown once.
 9. WHEN the Generator runs twice on the same inputs with the same arguments, THE Generator SHALL write the same set of file names, with the same bytes in each file.
-10. THE Home_Page SHALL show HOME_HEADING as its main heading and HOME_PROBLEM after it, as the first text of the main content, above the search field.
+10. THE Home_Page SHALL show HOME_HEADING as its main heading, HOME_FREE directly under it as a line of its own that stands out, and HOME_PROBLEM after it, as the first text of the main content, above the search field. Model_Pages do not show HOME_FREE.
 11. THE Home_Page SHALL have a search field labelled SEARCH_LABEL, with the placeholder SEARCH_PLACEHOLDER. Without the Search_Script, the brand Folds SHALL stay closed, every served model SHALL be linked in the HTML, and the page SHALL show SEARCH_HINT. With the Search_Script, the hint SHALL be hidden; typing SHALL open each brand Fold with a match, hide the non-matching models in it and hide each brand Fold without a match; clearing the field SHALL close the brand Folds the search opened and show every model and brand again, as described in the design.
 12. THE Home_Page SHALL show, after the Build_Block of criterion 13 and before the excluded-model Fold of criterion 7, a section headed FAMILIAR_HEADING with one item per entry of the fixed list FAMILIAR_ITEMS of the design, each item showing the item's text and, when the item has a URL, its source name and date as a link to that URL, followed by FAMILIAR_NOTE. Each FAMILIAR_ITEMS URL SHALL pass `is_https`.
 13. THE Home_Page SHALL show, after the last brand Fold and before the section of criterion 12, the Build_Block: a plain card with the class `build-block` that holds HOME_BUILD_HEADING as its heading, HOME_BUILD_TEXT, and a plain text link to `build-it-yourself.html` with the class `build-link` and the text HOME_BUILD_LINK. The Build_Block SHALL hold no button.
@@ -233,6 +233,7 @@ Each line below is one Fixed_Text, word for word.
 
 - SITE_NAME: "printagain"
 - HOME_HEADING: "Does your printer print blank pages from your Mac?"
+- HOME_FREE: "Completely free. No account, no ads, nothing to pay, now or later. A non-profit project; all the code is public."
 - HOME_PROBLEM: "macOS can pick a general driver that the printer does not understand. The pages can then come out blank, or nothing prints, and macOS shows no error. Find your printer below. For each model you get one free installer with an open-source driver, and short steps. The drivers are written by their open-source authors; we only package them."
 - SEARCH_LABEL: "Find your printer model"
 - SEARCH_PLACEHOLDER: "For example DCP-1610W"

@@ -13,6 +13,8 @@ import math
 # Fixed_Texts of requirements.md "Fixed texts", word for word.
 SITE_NAME = "printagain"
 HOME_HEADING = "Does your printer print blank pages from your Mac?"
+HOME_FREE = ("Completely free. No account, no ads, nothing to pay, now or later. "
+             "A non-profit project; all the code is public.")
 HOME_PROBLEM = (
     "macOS can pick a general driver that the printer does not understand. The "
     "pages can then come out blank, or nothing prints, and macOS shows no error. "

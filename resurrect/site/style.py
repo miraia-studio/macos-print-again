@@ -132,6 +132,8 @@ ul li { margin: 8px 0; }
 nav { color: var(--quiet); margin-bottom: 6px; }
 .crumb::before { content: "/"; margin: 0 8px; }
 .hero { margin-bottom: 8px; }
+.free { font-size: 21px; line-height: 1.35; font-weight: 700; color: var(--accent);
+        border-left: 4px solid var(--accent); padding: 4px 0 4px 12px; margin: 0 0 16px; }
 .search { margin-top: 18px; }
 .search label { display: block; font-weight: 600; margin-bottom: 6px; }
 .search input {
