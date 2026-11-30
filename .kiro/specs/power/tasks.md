@@ -63,20 +63,21 @@ Rules for every task:
   - [x] 7.3 Propose each Skill change with its diff. Make a change only after the human's yes. Then run the tests and commit.
     - _Requirements: 5, 6.1_
 
-- [ ] 8. Window_Check
-  - [ ] 8.1 Give the human the steps and the request text from design.md. Wait until she reports back.
+- [x] 8. Window_Check
+  - [x] 8.1 Give the human the steps and the request text from design.md. Wait until she reports back.
     - _Requirements: 6.2_
-  - [ ] 8.2 Run `check` on her recipe and read her `data.json`. Report against Requirement 6.3, including whether her agent found the builder by itself.
+  - [x] 8.2 Run `check` on her recipe and read her `data.json`. Report against Requirement 6.3, including whether her agent found the builder by itself.
     - _Requirements: 6.3_
 
-- [ ] 9. Review and `recipes/splix`
-  - [ ] 9.1 Compare her recipe with the splix source at the pinned commit and with the lessons file. List each finding.
+- [x] 9. Review and `recipes/splix`
+  - [x] 9.1 Compare her recipe with the splix source at the pinned commit and with the lessons file. List each finding.
     - _Requirements: 6.3, 6.6_
-  - [ ] 9.2 If splix needs something the recipe format cannot express, stop here. Write the change into the installer-builder spec and show it to the human before any code. Then change the builder, the copy, and the Skill.
+  - [x] 9.2 If splix needs something the recipe format cannot express, stop here. Write the change into the installer-builder spec and show it to the human before any code. Then change the builder, the copy, and the Skill.
     - _Requirements: 6.5_
-  - [ ] 9.3 Show every change the human decided on, then write `recipes/splix/recipe.json` and any `ppd/` files. Add `tests/test_recipe_splix.py` in the style of `tests/test_recipe_brlaser.py`. Run the tests.
+    - Done before the Window_Check, on the human's word: installer-builder task 15 (a list of `.drv` files).
+  - [x] 9.3 Show every change the human decided on, then write `recipes/splix/recipe.json` and any `ppd/` files. Add `tests/test_recipe_splix.py` in the style of `tests/test_recipe_brlaser.py`. Run the tests.
     - _Requirements: 6.4, 6.6_
-  - [ ] 9.4 Commit with the message `recipes/splix from the Window_Check, after review`. Do not push.
+  - [x] 9.4 Commit with the message `recipes/splix from the Window_Check, after review`. Do not push.
     - _Requirements: 6.4_
 
 - [ ] 10. splix site package

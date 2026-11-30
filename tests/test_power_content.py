@@ -52,9 +52,12 @@ def find_banned(text: str) -> Optional[str]:
 # macOS system paths are allowed.
 def repository_paths() -> List[re.Pattern]:
     ids = sorted(p.name for p in RECIPES.iterdir() if (p / "recipe.json").is_file())
-    words = [r"\.\./", r"\.kiro/", r"tests/", r"fakeprinter/", r"resurrect/site/"]
+    words = [r"\.\./", r"tests/", r"fakeprinter/", r"resurrect/site/"]
     words += [r"recipes/" + re.escape(i) + r"(?![A-Za-z0-9_-])" for i in ids]
-    return [re.compile(r"(?<![A-Za-z0-9_.-])" + w) for w in words]
+    found = [re.compile(r"(?<![A-Za-z0-9_.-])" + w) for w in words]
+    # .kiro/ of this repository; the User's own ~/.kiro/ and $HOME/.kiro/ are allowed.
+    found.append(re.compile(r"(?<![A-Za-z0-9_.-])(?<!~/)(?<!\$HOME/)\.kiro/"))
+    return found
 
 
 def power_files() -> List[Path]:
@@ -120,6 +123,8 @@ class PathRuleTest(unittest.TestCase):
     def test_examples(self) -> None:
         self.assertEqual(self.find_path("see ../recipes"), "../")
         self.assertEqual(self.find_path("in .kiro/steering"), ".kiro/")
+        self.assertIsNone(self.find_path("under ~/.kiro/powers/installed/"))
+        self.assertIsNone(self.find_path('find "$HOME/.kiro/powers"'))
         self.assertEqual(self.find_path("tests/test_x.py"), "tests/")
         self.assertEqual(self.find_path("recipes/brlaser/recipe.json"), "recipes/brlaser")
         self.assertIsNone(self.find_path("write recipes/<id>/recipe.json"))

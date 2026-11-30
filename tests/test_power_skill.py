@@ -66,6 +66,24 @@ FIXED = {
         "When the settings files come from several .drv files, list them all in drv, "
         "in the order of the driver's own list.",
     ],
+    "window check": [
+        "If you find more than one SKILL.md, use the one under ~/.kiro/powers/installed/. "
+        "Never use a copy under ~/.kiro/sessions/: those are snapshots of earlier sessions.",
+        "Reading a public web page of the project needs no yes. Cloning or downloading "
+        "its source does.",
+        "If the User wants a package for every model the driver can serve, do not ask "
+        "for one model. Say which models the package serves and which it leaves out.",
+        "If a missing tool only gives the build a value you can set yourself, you may set "
+        "that make variable instead of asking the User to install the tool. Tell the User "
+        "which tool was missing, which variables you set, and why.",
+        "If the Makefile has no variable that turns off dependency files, you may set the "
+        "variable that lists them to empty. Tell the User.",
+        "If a build script uses an option of a GNU tool, such as sed -r, try that command "
+        "on this Mac with made-up input before the build, and tell the User the result.",
+        "When you are done, list what stays on the User's Mac: the clone in sources/<id>, "
+        "any log you wrote, the output folder, and the builder's clone in "
+        "~/Library/Caches/resurrect-builder/<id>. Remove none of them yourself.",
+    ],
     "5.9": ["Building runs the driver's own build scripts on your Mac, under your account.",
             "Build only after the User says yes."],
 }
@@ -145,6 +163,10 @@ class SkillTextTest(unittest.TestCase):
         self.assertIn("/usr/sbin", rows["pkgutil"])
         for tool in ("cupstestppd", "pkgbuild", "productbuild", "lsbom", "ppdc"):
             self.assertIn("/usr/bin", rows[tool], tool)
+
+    def test_search_starts_in_the_powers_folder(self) -> None:
+        self.assertIn('find "$HOME/.kiro/powers" -name SKILL.md', self.body)
+        self.assertNotIn('find "$HOME/.kiro" ', self.body)
 
     def test_no_wrapper_trick(self) -> None:
         for text in ("\\173", "\\175", "printf"):

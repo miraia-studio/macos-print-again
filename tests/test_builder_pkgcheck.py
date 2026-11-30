@@ -103,8 +103,9 @@ BOMS = {
              "./SOURCE.txt\t100644\t0\t0\n"),
 }
 
-DOT_LINE = ('Payload: {n} "._" entries in the Bom. They are reported, '
-            'not an error (see the installer lessons file).')
+DOT_LINE = ('Payload: {n} "._" entries in the Bom. pkgbuild adds them for '
+            'extended attributes of the staged files, each of size 0. They are '
+            'reported, not an error.')
 
 
 def package_result(path: Path) -> package.PackageResult:

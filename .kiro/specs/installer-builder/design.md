@@ -294,7 +294,7 @@ The "Maker names changed" block, with the blank line before it, is written only 
    - the attributes that may hold a script (`script`, `enabled`, `selected`, `visible`, `active`, `enable_anywhere`, `enable_currentUserHome`, `enable_localSystem`) are absent or exactly `true` or `false`.
 4. `lsbom -p fmug <component>/Bom`. Folders (mode `40…`) are skipped. Entries whose last part starts with `._` are counted and skipped. Every other entry must have uid 0, gid 0, and the mode from the staging table.
 5. The set of `<install location>/<path>` must equal the staged set.
-6. When the count from step 4 is not 0, print `Payload: <n> "._" entries in the Bom. They are reported, not an error (see the installer lessons file).`
+6. When the count from step 4 is not 0, print `Payload: <n> "._" entries in the Bom. pkgbuild adds them for extended attributes of the staged files, each of size 0. They are reported, not an error.`
 
 ## Data file
 

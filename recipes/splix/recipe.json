@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "splix",
+  "name": "SpliX",
+  "credit": "Aurélien Croc, Till Kamppeter, ValdikSS and the OpenPrinting contributors",
+  "source": "https://github.com/OpenPrinting/splix",
+  "commit": "9bde257882a1ebcf15a97ff4685d34053383e3f8",
+  "commit_url": "https://github.com/OpenPrinting/splix/commit/{commit}",
+  "package_version": "2.0.2",
+  "licence": {"spdx": "GPL-2.0-only", "file": "COPYING"},
+  "filter": {"built": "splix/optimized/rastertoqpdl", "install_base": "rastertoqpdl-resurrect"},
+  "build": [
+    ["cp", "-R", "{src}", "{work}/splix"],
+    ["make", "-C", "{work}/splix", "-j", "{jobs}",
+     "CC=clang", "CXX=clang++",
+     "DISABLE_JBIG=1",
+     "CXXFLAGS=-arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -O2 -Iinclude -Wall -DDISABLE_JBIG -DTHREADS=2 -DCACHESIZE=30",
+     "OPTIM_CXXFLAGS=-O2",
+     "rastertoqpdl_LDFLAGS=-arch arm64 -arch x86_64 -mmacosx-version-min=11.0",
+     "rastertoqpdl_LIBS=-lcups -lcupsimage -lpthread",
+     "DEPENDENCIES=",
+     "optimized/rastertoqpdl"],
+    ["make", "-C", "{work}/splix/ppd", "drv"]
+  ],
+  "ppds": {
+    "kind": "ppdc",
+    "drv": [
+      "splix/ppd/samsung.drv",
+      "splix/ppd/dell.drv",
+      "splix/ppd/xerox.drv",
+      "splix/ppd/lexmark.drv",
+      "splix/ppd/toshiba.drv",
+      "splix/ppd/hp.drv"
+    ]
+  },
+  "exclude_rules": [
+    {"kind": "filter_not", "program": "rastertoqpdl", "printer": true,
+     "reason": "Uses the driver's second filter, pstoqpdl, which this package does not install."},
+    {"kind": "cups_compression_in", "values": [19, 21], "printer": true,
+     "reason": "Needs the JBIG compression library, which this package does not include."}
+  ],
+  "maker_fixes": [],
+  "hand_written": []
+}

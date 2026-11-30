@@ -32,8 +32,11 @@ SCRIPT_ATTRIBUTES = (
 )
 LITERAL_VALUES = ("true", "false")
 
-DOT_UNDERSCORE_LINE = ('Payload: {n} "._" entries in the Bom. They are reported, '
-                       'not an error (see the installer lessons file).')
+# The facts behind this line are in the installer lessons file, which the
+# power does not ship, so the line itself names none of it.
+DOT_UNDERSCORE_LINE = ('Payload: {n} "._" entries in the Bom. pkgbuild adds them '
+                       'for extended attributes of the staged files, each of '
+                       'size 0. They are reported, not an error.')
 
 
 def expand(package: Path, work_folder: Path) -> Path:

@@ -68,7 +68,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="<skill>/scripts" python3 -m resurrect.buil
 
 `<skill>` is the absolute path of the folder that holds `SKILL.md`. `PYTHONDONTWRITEBYTECODE=1` keeps `__pycache__` out of the installed Power. `--out` defaults to `build/dist/<id>-<version>` in the workspace. `--yes` is passed only after the User's yes from Requirement 5.9, because the agent's shell gives the builder's own question no input, and no input counts as no.
 
-The official docs do not say how an agent learns the absolute path of a skill folder. The Skill tells the agent to use the path it read `SKILL.md` from. If the agent does not know it, it runs `find "$HOME/.kiro" -name SKILL.md -path '*build-printer-installer*'`. If that finds nothing, it asks the User. It then confirms with `--help`. The Early_Check and the Window_Check record which of these worked.
+The official docs do not say how an agent learns the absolute path of a skill folder. The Skill tells the agent to use the path it read `SKILL.md` from. If the agent does not know it, it runs `find "$HOME/.kiro/powers" -name SKILL.md -path '*build-printer-installer*'` and, with several copies, takes the one under `~/.kiro/powers/installed/`, never a session snapshot under `~/.kiro/sessions/` (seen in the Window_Check). If that finds nothing, it asks the User. It then confirms with `--help`. The Early_Check and the Window_Check record which of these worked.
 
 ## SKILL.md
 
@@ -114,6 +114,8 @@ Fixed sentences:
 | 5.9 | `Building runs the driver's own build scripts on your Mac, under your account.`, followed in the same message template by `Source: <URL>`, `Commit: <commit>` and `Shall I build it? (yes or no)`, and the rule `Build only after the User says yes.` |
 
 After the Early_Check, more fixed sentences were added for what it found: Python 3.9 or later, other programs the build calls, tag or later commits, the version, builds inside the source folder, make variables, stale and translated settings files, a second filter, `cupsCompression` in `.drv` files, what `check` cannot tell, and several `.drv` files. They are listed under `early check` in `tests/test_power_skill.py`.
+
+After the Window_Check, seven more fixed sentences were added for what it found: several copies of the skill, public web pages, a package for every model, a tool the build can do without, dependency files, GNU-style commands, and what stays on the User's Mac. They are listed under `window check` in `tests/test_power_skill.py`.
 
 ## Testing Strategy
 

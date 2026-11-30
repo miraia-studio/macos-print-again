@@ -50,6 +50,7 @@ A vendor's driver is any driver the printer maker ships, as a download, a
 download it, unpack it, copy files out of it or point a recipe at it.
 
 Show the source URL and ask before you fetch any source.
+Reading a public web page of the project needs no yes. Cloning or downloading its source does.
 
 Ask once for each fetch. A clone for reading (Step 4) and the builder's own
 fetch (Step 7) are two fetches.
@@ -148,7 +149,9 @@ Find the absolute path of this skill's folder:
 1. Use the path you read this `SKILL.md` from. The skill folder is the folder
    that holds it.
 2. If you do not know that path, search for it:
-   `find "$HOME/.kiro" -name SKILL.md -path '*build-printer-installer*'`
+   `find "$HOME/.kiro/powers" -name SKILL.md -path '*build-printer-installer*'`
+   If you find more than one SKILL.md, use the one under ~/.kiro/powers/installed/. Never use a copy under ~/.kiro/sessions/: those are snapshots of earlier sessions.
+   (This folder layout was seen on one Mac.)
 3. If that finds nothing, ask the User where the power is installed.
 
 Then confirm that the builder runs, from the User's workspace:
@@ -171,6 +174,7 @@ Tell the User which path you used and how you found it.
 
 Ask the User for the printer's exact model name, as written on the printer or
 in its menu. Then find an open-source CUPS driver that lists that model.
+If the User wants a package for every model the driver can serve, do not ask for one model. Say which models the package serves and which it leaves out.
 
 A driver is usable when all of this is true:
 
@@ -317,6 +321,7 @@ Read the code that handles each value to learn which ones need the part.
 
 When you know the build system, go back to Step 1 and check its tools.
 Also check every program that the driver's build files call, for example pkg-config, and show the User how to install a missing one.
+If a missing tool only gives the build a value you can set yourself, you may set that make variable instead of asking the User to install the tool. Tell the User which tool was missing, which variables you set, and why.
 
 ## Step 5: write the recipe
 
@@ -408,10 +413,13 @@ Also look for:
 - a separate variable for the link flags, which then needs the `-arch` and
   `-mmacosx-version-min` flags too;
 - dependency files made with `-MM`, which may fail with two `-arch` flags; turn
-  that rule off if the Makefile has a variable for it;
+  that rule off if the Makefile has a variable for it.
+  If the Makefile has no variable that turns off dependency files, you may set the variable that lists them to empty. Tell the User.
 - a hard-coded `-g`, and compiler names such as `gcc` or `g++`: pass
   `CC=clang` and `CXX=clang++`;
 - include or library paths under `/opt/local` or `/opt/homebrew`.
+
+If a build script uses an option of a GNU tool, such as sed -r, try that command on this Mac with made-up input before the build, and tell the User the result.
 
 Do not add a step that strips the filter after it is linked. That changes the
 file after the linker signed its `arm64` part, and the signature breaks.
@@ -781,3 +789,5 @@ Tell the User, in plain words:
 - whether it is a development build;
 - what is still unknown: that nobody has printed with it until the User has,
   and whether macOS picks the driver by itself.
+
+When you are done, list what stays on the User's Mac: the clone in sources/<id>, any log you wrote, the output folder, and the builder's clone in ~/Library/Caches/resurrect-builder/<id>. Remove none of them yourself.

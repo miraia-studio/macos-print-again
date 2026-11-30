@@ -97,6 +97,7 @@ This project was built with Kiro, which reads the folder `.kiro`:
 ## Credits
 
 - `brlaser` by Peter De Wachter, licence GPL-2.0-or-later, https://github.com/pdewacht/brlaser. The brlaser package is built from the maintained fork by the Owl-Maintain contributors, https://github.com/Owl-Maintain/brlaser.
+- `splix` by Aurélien Croc, Till Kamppeter, ValdikSS and the OpenPrinting contributors, licence GPL-2.0-only, https://github.com/OpenPrinting/splix.
 
 ## Licence
 

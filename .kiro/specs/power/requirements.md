@@ -43,7 +43,7 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 2. THE `SKILL.md` frontmatter SHALL have `name` equal to the folder name, and a `description` of at most 1024 characters that starts with a verb and contains "Use when".
 3. THE `SKILL.md` body SHALL have 400 to 800 lines.
 4. THE Skill folder SHALL be under 2 MB, and each file under its `scripts/` folder SHALL have fewer than 500 lines.
-5. No file in the Power SHALL name a file of this repository outside `power/`: no `..` path segment, no `.kiro/`, `tests/`, `fakeprinter/` or `resurrect/site/`, and no `recipes/<id>` with the id of a maintainers' recipe. The paths the builder uses in the User's own workspace (`recipes/<id>/`, `build/dist/`) and macOS system paths are allowed.
+5. No file in the Power SHALL name a file of this repository outside `power/`: no `..` path segment, no `.kiro/`, `tests/`, `fakeprinter/` or `resurrect/site/`, and no `recipes/<id>` with the id of a maintainers' recipe. The paths the builder uses in the User's own workspace (`recipes/<id>/`, `build/dist/`), the User's own Kiro folder (`~/.kiro/`, `$HOME/.kiro/`) and macOS system paths are allowed.
 
 ### Requirement 3: The Builder_Copy
 
