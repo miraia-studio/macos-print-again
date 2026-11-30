@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brother MFC-7860DW on macOS - printagain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
+</head>
+<body>
+<header class="top">
+<a class="site-name" href="index.html"><span class="mark" aria-hidden="true"></span>printagain</a>
+<span class="site-line">Open-source printer drivers for the Mac</span>
+</header>
+<div class="window">
+<div class="titlebar" aria-hidden="true"><span class="dots"></span><span class="window-title">Brother MFC-7860DW</span></div>
+<main>
+<nav>
+<a href="index.html">printagain</a>
+<span class="crumb">Brother</span>
+</nav>
+<h1>Brother MFC-7860DW on a Mac</h1>
+<section class="card for-you">
+<h2>Is this for you?</h2>
+<p>Yes, if you have a Brother MFC-7860DW and a Mac with macOS 13 or later, and your pages come out blank or nothing prints.</p>
+</section>
+<p class="tested"><span class="tested-label">How far this model is tested:</span> Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors.</p>
+<p class="macos-support">This package supports macOS 13 and later. Only macOS 26 was tested.</p>
+<div class="get">
+<a class="download" href="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/resurrect-brlaser-6.2.8.pkg" target="_blank" rel="noopener noreferrer">Download the installer</a>
+<p>resurrect-brlaser-6.2.8.pkg, 241 KB. Free. Not signed yet, so step 1 takes a few more clicks.</p>
+</div>
+<p class="bin-note">On a Mac set to British English, Trash is called Bin.</p>
+<ol class="steps">
+<li><span class="step">Open the installer.</span>
+<p>macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. Ours is not signed yet. These steps tell macOS that you want to open it anyway.</p>
+<ol>
+<li>In your Downloads folder, double-click resurrect-brlaser-6.2.8.pkg. macOS says &quot;resurrect-brlaser-6.2.8.pkg&quot; Not Opened. Click Done, not Move to Trash.
+<img src="screenshot-not-opened.png" alt="The window that says the installer was not opened, with the buttons Done and Move to Bin." width="258" height="264"></li>
+<li>Open the Apple menu, choose System Settings, click Privacy &amp; Security, and scroll down to Security.
+<img src="screenshot-open-anyway-line.png" alt="Privacy &amp; Security settings with the line that says the installer was blocked, and the button Open Anyway." width="461" height="179"></li>
+<li>Next to &quot;resurrect-brlaser-6.2.8.pkg&quot; was blocked to protect your Mac, click Open Anyway. macOS asks: Open &quot;resurrect-brlaser-6.2.8.pkg&quot;? Click Open Anyway. Do not click Move to Trash, even though it is the blue button. Then use Touch ID, or click Use Password… and enter your Mac password.
+<img src="screenshot-open-anyway-question.png" alt="The question whether to open the installer, with the buttons Move to Bin, Open Anyway and Done." width="258" height="365"></li>
+<li>In the installer, click Continue, then Install. Use Touch ID or your password again. When it says the installation was successful, click Close. If macOS asks whether to move the installer to the Trash, click Keep or Move to Trash; either is fine.</li>
+</ol></li>
+<li><span class="step">Add the printer.</span>
+<ol>
+<li>Turn the printer on. Connect it by USB cable, or to the same network as the Mac.</li>
+<li>Open the Apple menu, choose System Settings, click Printers &amp; Scanners, then Add Printer, Scanner or Fax…. Stay on the Default tab of the Add Printer window. If your printer is not in the list after a minute, turn the printer off and on, and wait about a minute.</li>
+<li>Click your printer. In the Use field, choose the driver <span class="use-name">Brother MFC-7860DW (Resurrect)</span>. macOS may fill it in by itself. Click Add.</li>
+</ol>
+<details>
+<summary>If the Use field says something else</summary>
+<ol>
+<li>Click the Use menu and choose Select Software.</li>
+<li>Type part of Brother MFC-7860DW (Resurrect) into the search field.</li>
+<li>Click Brother MFC-7860DW (Resurrect) in the list, then click OK.</li>
+<li>Click Add.</li>
+</ol>
+</details></li>
+<li><span class="step">Print a page from any app with File &gt; Print, and choose the printer you just added. If nothing prints, turn the printer off and on; the waiting page prints by itself about a minute later.</span></li>
+</ol>
+<section class="card">
+<h2>What this does not do</h2>
+<p>This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.</p>
+</section>
+<section class="removal">
+<h2>Remove the driver again</h2>
+<p>These removal steps were tried on macOS 26 on 30 November 2026.</p>
+<details>
+<summary>Show the 4 removal steps</summary>
+<ol>
+<li>Open the Apple menu, choose System Settings, then click Printers &amp; Scanners. Click the printer, then click Remove Printer…. Click Remove Printer to confirm.</li>
+<li>Open the folder /Library/Printers/PPDs/Contents/Resources/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/PPDs/Contents/Resources/ and press Return. Select the 101 files whose names start with Resurrect-brlaser-. To do this, choose View &gt; as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password. Finder&#x27;s question names the number of items. It must say 101.</li>
+<li>Open the folder /Library/Printers/Resurrect/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/Resurrect/ and press Return. Select the folder brlaser. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+<li>Open the folder /usr/libexec/cups/filter/ in Finder: choose Go &gt; Go to Folder, type /usr/libexec/cups/filter/ and press Return. Select the file rastertobrlaser-resurrect-6.2.8. In icon view, this file has a blank icon with a question mark; the other filters have a black icon that says exec. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+</ol>
+<p>An empty folder /Library/Printers/Resurrect/ and the installer&#x27;s records stay on the Mac. They do not affect printing.</p>
+</details>
+</section>
+<details class="tech">
+<summary>Technical details: driver, licence, checksums and installed files</summary>
+<p><a class="source-link" href="https://github.com/miraia-studio/macos-print-again/releases/download/brlaser-6.2.8/brlaser-edf2770c4573973d5b90ce57ec407e675348c196.tar.gz" target="_blank" rel="noopener noreferrer">Source code of this exact version, 31 KB</a></p>
+<p>Driver: brlaser.</p>
+<p>Credit: Peter De Wachter and the Owl-Maintain contributors.</p>
+<p>Licence: GPL-2.0-or-later.</p>
+<p>Built from the upstream commit <a href="https://github.com/Owl-Maintain/brlaser/commit/edf2770c4573973d5b90ce57ec407e675348c196" target="_blank" rel="noopener noreferrer">edf2770c4573973d5b90ce57ec407e675348c196</a>.</p>
+<p>Installer package: resurrect-brlaser-6.2.8.pkg</p>
+<ul>
+<li>Size: 241 KB.</li>
+<li>SHA-256: <code class="sha256">880ec2a5d57ebe9b8c25fc9d303ee1c61c746935eee6583d2a57d639b140d1b9</code></li>
+</ul>
+<p>Source code archive: brlaser-edf2770c4573973d5b90ce57ec407e675348c196.tar.gz</p>
+<ul>
+<li>Size: 31 KB.</li>
+<li>SHA-256: <code class="sha256">14ee4fd2d1eb1098ab7ff5b710460f6402358bb21a6a6f49bae5ffecd0a08a5d</code></li>
+</ul>
+<h3>Files the installer places (104)</h3>
+<ul class="paths">
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-1510-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-1600-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-1610W-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7010.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7020.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7030.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7040.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7055.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7055W.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7060D.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7065DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7070DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7080.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-7080D.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-8065DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-B7500D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2500D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2510D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2520D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2520DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2530DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2537DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2540DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2550DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DCP-L2560DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-DocuPrint-P265-dw.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-FAX-2820.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-FAX-2840.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-1110-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-1200-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-1210W-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-1430-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2030-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2130-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2140-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2150N.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2220-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2230-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2240-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2240D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2250DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2260.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2260D.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2270DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-2280DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5030-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5040-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5140-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5250DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5350DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5370DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-5450DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L1232W.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2300D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2305-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2310D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2320D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2325DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2335D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2340D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2350DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2360D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2370DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2375DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2380DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2390DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2400D.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2400DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2400DWE.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2402D.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2405W.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2440DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2460DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L2480DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-HL-L5000D-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-LJ2650DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-1810-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-1910W-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7240.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7320.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7340.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7360N.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7365DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7420.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7440N.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7460DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-7860DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-8440.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-8710DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-8860DN.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-9160.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2685DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2690DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2700DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2700DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2710DN-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2710DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2740DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2750DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L2800DW.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-brlaser-MFC-L5800DW-series.ppd.gz</li>
+<li class="path">/Library/Printers/Resurrect/brlaser/COPYING</li>
+<li class="path">/Library/Printers/Resurrect/brlaser/SOURCE.txt</li>
+<li class="path">/usr/libexec/cups/filter/rastertobrlaser-resurrect-6.2.8</li>
+</ul>
+<p>The file <code>/Library/Printers/Resurrect/brlaser/SOURCE.txt</code> lists the same paths.</p>
+<p class="build-model"><a class="build-link" href="build-it-yourself.html">Build this installer yourself on your own Mac</a></p>
+</details>
+</main>
+</div>
+</body>
+</html>

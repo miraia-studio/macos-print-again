@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<style>.k{fill:#14181C}@media (prefers-color-scheme: dark){.k{fill:#E8EDF1}}</style>
+<rect x="2" y="4" width="12" height="56" fill="#00A3D9"/>
+<rect x="18" y="4" width="12" height="56" fill="#D6247F"/>
+<rect x="34" y="4" width="12" height="56" fill="#F2C200"/>
+<rect class="k" x="50" y="4" width="12" height="56"/>
+</svg>
