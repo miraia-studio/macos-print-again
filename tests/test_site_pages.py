@@ -196,17 +196,45 @@ def parts_of(page: str) -> ModelParts:
 
 
 class CommonPageTests(unittest.TestCase):
-    """Requirements 3.10, 4.6: every page has lang="en" and no image."""
+    """Requirements 3.10, 4.6, 4.11: every page has lang="en"; only a
+    Model_Page has images, the screenshots of pages.SCREENSHOTS."""
 
-    def test_lang_and_no_img(self):
+    def test_lang_and_images(self):
         driver = make_driver()
-        for page in (pages.home_page([driver], LINKS),
-                     pages.model_page(driver, driver.data["models"][0], LINKS)):
+        home = pages.home_page([driver], LINKS)
+        model = pages.model_page(driver, driver.data["models"][0], LINKS)
+        for page in (home, model):
             tree = parse(page)
             html_node = tree.root.find("html")
             self.assertEqual(html_node.attrs.get("lang"), "en")
-            self.assertNotIn("img", tree.tags)
             self.assertTrue(page.startswith("<!DOCTYPE html>\n"))
+        self.assertNotIn("img", parse(home).tags)
+        images = parse(model).root.find_all("img")
+        self.assertEqual([(i.attrs["src"], i.attrs["alt"]) for i in images],
+                         [(name, alt) for _s, _n, name, alt in pages.SCREENSHOTS])
+
+    def test_screenshots_follow_their_sub_steps(self):
+        driver = make_driver()
+        tree = parse(pages.model_page(driver, driver.data["models"][0], LINKS))
+        steps = tree.root.find("ol", "steps").nodes()
+        for step, sub, name, _alt in pages.SCREENSHOTS:
+            item = steps[step - 1].find("ol").nodes()[sub - 1]
+            self.assertEqual([i.attrs["src"] for i in item.find_all("img")],
+                             [name])
+            # Half the pixel size, read from the PNG header.
+            data = pages.screenshot_bytes(name)
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
+            width = int.from_bytes(data[16:20], "big")
+            self.assertEqual(item.find("img").attrs["width"], str(width // 2))
+
+    def test_bin_note_before_the_steps(self):
+        driver = make_driver()
+        parts = parts_of(pages.model_page(driver, driver.data["models"][0], LINKS))
+        top = parts.main.nodes()
+        note = top.index(parts.install) - 1
+        self.assertEqual(top[note].attrs.get("class"), "bin-note")
+        self.assertEqual(top[note].text(),
+                         "On a Mac set to British English, Trash is called Bin.")
 
 
 class HomePageTests(unittest.TestCase):
@@ -414,8 +442,9 @@ class ModelPageTests(unittest.TestCase):
         self.assertEqual([(n.tag, n.attrs.get("class")) for n in top], [
             ("nav", None), ("h1", None), ("p", "development"),
             ("section", "card for-you"), ("p", "tested"),
-            ("p", "macos-support"), ("div", "get"), ("ol", "steps"),
-            ("section", "card"), ("section", "removal"), ("details", "tech")])
+            ("p", "macos-support"), ("div", "get"), ("p", "bin-note"),
+            ("ol", "steps"), ("section", "card"), ("section", "removal"),
+            ("details", "tech")])
         nav = top[0]
         self.assertEqual(nav.find("a").attrs["href"], "index.html")
         self.assertEqual(nav.find("a").text(), texts.SITE_NAME)
@@ -624,23 +653,38 @@ class RemovalSectionTests(unittest.TestCase):
         self.assertTrue(items[0].own_text().startswith(
             "Open the Apple menu, choose System Settings, then click "
             "Printers & Scanners."))
-        trash = "Choose File > Move to Trash, and confirm with an administrator password."
+        self.assertEqual(texts.REMOVE_PRINTER, (
+            "Open the Apple menu, choose System Settings, then click Printers "
+            "& Scanners. Click the printer, then click Remove Printer\u2026. "
+            "Click Remove Printer to confirm."))
+        trash = ("Choose File > Move to Trash. Finder asks for permission: use "
+                 "Touch ID, or click Use Password\u2026 and enter your password.")
         self.assertEqual(texts.TRASH, trash)
         settings = (f"Open the folder {SETTINGS} in Finder: choose Go > Go to "
                     f"Folder, type {SETTINGS} and press Return. Select the 3 files "
                     f"whose names start with Resurrect-{DRIVER_ID}-. To do this, "
                     "choose View > as List, click Name to sort by name, click the "
                     "first of these files, then hold Shift and click the last one. "
-                    + trash)
+                    + trash + " Finder's question names the number of items. "
+                    "It must say 3.")
         notes = ("Open the folder /Library/Printers/Resurrect/ in Finder: choose "
                  "Go > Go to Folder, type /Library/Printers/Resurrect/ and press "
                  f"Return. Select the folder {DRIVER_ID}. " + trash)
         filters = ("Open the folder /usr/libexec/cups/filter/ in Finder: choose "
                    "Go > Go to Folder, type /usr/libexec/cups/filter/ and press "
                    f"Return. Select the file rasterto{DRIVER_ID}-resurrect-1.0. "
+                   "In icon view, this file has a blank icon with a question "
+                   "mark; the other filters have a black icon that says exec. "
                    + trash)
         self.assertEqual([li.own_text() for li in items[1:]],
                          [settings, notes, filters])
+
+    def test_fold_ends_with_what_stays(self):
+        fold_nodes = self.removal.find("details").nodes()
+        self.assertEqual([n.tag for n in fold_nodes], ["summary", "ol", "p"])
+        self.assertEqual(fold_nodes[-1].text(), (
+            "An empty folder /Library/Printers/Resurrect/ and the installer's "
+            "records stay on the Mac. They do not affect printing."))
 
     def test_steps_list_no_path(self):
         installed = [e["path"] for e in self.data["installed"]]
@@ -757,8 +801,8 @@ class ModelPageOutlineTests(unittest.TestCase):
             ("nav", None), ("h1", None), ("p", "development"),
             ("section", "card for-you"), ("p", "tested"),
             ("p", "macos-support"), ("p", "note"), ("div", "get"),
-            ("ol", "steps"), ("section", "card"), ("section", "removal"),
-            ("details", "tech")])
+            ("p", "bin-note"), ("ol", "steps"), ("section", "card"),
+            ("section", "removal"), ("details", "tech")])
         tech = self.parts.tech.nodes()
         self.assertEqual([(n.tag, n.attrs.get("class")) for n in tech], [
             ("summary", None), ("p", None), ("p", None), ("p", None),
@@ -806,9 +850,10 @@ class ModelPageOutlineTests(unittest.TestCase):
         self.assertEqual(nodes[1].text(), collapse(texts.DOWNLOAD_LINE.format(
             file=PACKAGE_FILE, size="240 KB")))
         self.assertEqual(len(self.tree.root.find_all("a", "download")), 1)
-        # The next part after the download area is the install steps.
+        # After the download area: the Bin note, then the install steps.
         top = self.parts.main.nodes()
-        self.assertIs(top[top.index(get) + 1], self.parts.install)
+        self.assertEqual(top[top.index(get) + 1].attrs.get("class"), "bin-note")
+        self.assertIs(top[top.index(get) + 2], self.parts.install)
 
     def test_sizes_from_format_size_and_no_byte_count(self):
         items = [li.text() for li in self.parts.tech.find_all("li")]
@@ -1029,10 +1074,14 @@ class RemovalStepsPropertyTests(unittest.TestCase):
             shown = "/Library/Printers/Resurrect/" if folder == _NOTES else folder
             self.assertTrue(step.text.startswith(
                 texts.OPEN_FOLDER.format(folder=shown)), step.text)
-            self.assertTrue(step.text.endswith(texts.TRASH))
+            # The settings step ends with the count check after the Trash.
+            tail = texts.TRASH
+            if folder == SETTINGS:
+                tail += " " + texts.COUNT_CHECK.format(count=len(members[folder]))
+            self.assertTrue(step.text.endswith(tail), step.text)
             # What the step selects, between opening the folder and the Trash.
             middle = step.text[len(texts.OPEN_FOLDER.format(folder=shown)):
-                               len(step.text) - len(texts.TRASH)].strip()
+                               len(step.text) - len(tail)].strip()
             if folder == SETTINGS:
                 # Only the count and the prefix: no file name, no path list
                 # (Requirement 3.14).

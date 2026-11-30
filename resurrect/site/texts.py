@@ -134,27 +134,49 @@ TECH_ARCHIVE = "Source code archive: {file}"
 TECH_SIZE = "Size: {size}."
 SHA256_LINE = "SHA-256: {sha256}"
 
-# Not verified on macOS 26. Confirm in the real check.
+# Seen on macOS 26.5.2 in the real check, 29 and 30 November 2026, on a
+# Mac set to British English (Bin for Trash).
+BIN_NOTE = "On a Mac set to British English, Trash is called Bin."
 INSTALL_STEPS = (
     ("Open the installer.", (
-        "In your Downloads folder, double-click {file}. macOS says it was not "
-        "opened. Click Done, not Move to Trash.",
+        "In your Downloads folder, double-click {file}. macOS says \"{file}\" "
+        "Not Opened. Click Done, not Move to Trash.",
         "Open the Apple menu, choose System Settings, click Privacy & Security, "
         "and scroll down to Security.",
-        "Next to the line about \"{file}\", click Open Anyway. Click Open Anyway "
-        "again and enter your Mac password.",
-        "In the installer, click Continue, then Install. Click Close when it is "
-        "done.",
+        "Next to \"{file}\" was blocked to protect your Mac, click Open Anyway. "
+        "macOS asks: Open \"{file}\"? Click Open Anyway. Do not click Move to "
+        "Trash, even though it is the blue button. Then use Touch ID, or click "
+        "Use Password\u2026 and enter your Mac password.",
+        "In the installer, click Continue, then Install. Use Touch ID or your "
+        "password again. When it says the installation was successful, click "
+        "Close. If macOS asks whether to move the installer to the Trash, click "
+        "Keep or Move to Trash; either is fine.",
     )),
     ("Add the printer.", (
         "Turn the printer on. Connect it by USB cable, or to the same network as "
         "the Mac.",
         "Open the Apple menu, choose System Settings, click Printers & Scanners, "
-        "then Add Printer, Scanner or Fax.",
+        "then Add Printer, Scanner or Fax\u2026. Stay on the Default tab of the "
+        "Add Printer window. If your printer is not in the list after a minute, "
+        "turn the printer off and on, and wait about a minute.",
         "Click your printer. The Use field should say {use_name}. Click Add.",
     )),
-    ("Print a page from any app with File > Print.", ()),
+    ("Print a page from any app with File > Print, and choose the printer you "
+     "just added. If nothing prints, turn the printer off and on; the waiting "
+     "page prints by itself about a minute later.", ()),
 )
+
+# The alt texts of the screenshots that pages.SCREENSHOTS places after
+# install sub-steps. The screenshots were taken on a Mac set to British
+# English and show the Brother DCP-1610W series.
+ALT_NOT_OPENED = ("The window that says the installer was not opened, with the "
+                  "buttons Done and Move to Bin.")
+ALT_OPEN_ANYWAY_LINE = ("Privacy & Security settings with the line that says the "
+                        "installer was blocked, and the button Open Anyway.")
+ALT_OPEN_ANYWAY_QUESTION = ("The question whether to open the installer, with the "
+                            "buttons Move to Bin, Open Anyway and Done.")
+ALT_ADD_PRINTER = ("The Add Printer window with a Brother DCP-1610W series "
+                   "selected and the Use field filled in by macOS.")
 
 # Not verified on macOS 26. Confirm in the real check.
 CHOOSE_BY_HAND_STEPS = (
@@ -164,13 +186,20 @@ CHOOSE_BY_HAND_STEPS = (
     "Click Add.",
 )
 
-# Not verified on macOS 26. Confirm in the real check.
+# Seen on macOS 26.5.2 in the real check, 30 November 2026.
 REMOVE_PRINTER = (
     "Open the Apple menu, choose System Settings, then click Printers & Scanners. "
-    "Control-click the printer and choose Delete Printer, then confirm.")
+    "Click the printer, then click Remove Printer\u2026. Click Remove Printer to "
+    "confirm.")
 OPEN_FOLDER = ("Open the folder {folder} in Finder: choose Go > Go to Folder, "
                "type {folder} and press Return.")
-TRASH = "Choose File > Move to Trash, and confirm with an administrator password."
+TRASH = ("Choose File > Move to Trash. Finder asks for permission: use Touch ID, "
+         "or click Use Password\u2026 and enter your password.")
+COUNT_CHECK = "Finder's question names the number of items. It must say {count}."
+FILTER_ICON = ("In icon view, this file has a blank icon with a question mark; "
+               "the other filters have a black icon that says exec.")
+REMOVAL_LEFT = ("An empty folder /Library/Printers/Resurrect/ and the installer's "
+                "records stay on the Mac. They do not affect printing.")
 SELECT_PREFIX = (
     "Select the {count} files whose names start with Resurrect-{id}-. To do this, "
     "choose View > as List, click Name to sort by name, click the first of these "

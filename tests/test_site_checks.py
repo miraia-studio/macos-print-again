@@ -8,7 +8,7 @@ from pathlib import Path
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from resurrect.site import checks, privacy
+from resurrect.site import checks, pages, privacy
 
 # The Banned_Phrase list of the requirements glossary, kept here as well as
 # in the Generator, so a change to one of them fails this test.
@@ -563,8 +563,13 @@ class _ScriptWalk(HTMLParser):
             self.problems.append(("script element", tag))
             self.script_attrs.append(list(attrs))
         if tag.lower() == "img":
-            # No page has an image yet, so any <img> came from a value.
-            self.problems.append(("img element", tag))
+            # The only images are the fixed screenshots; any other <img>
+            # came from a value.
+            from resurrect.site.pages import SCREENSHOTS
+            values = dict(attrs)
+            fixed = {(name, alt) for _s, _n, name, alt in SCREENSHOTS}
+            if (values.get("src"), values.get("alt")) not in fixed:
+                self.problems.append(("img element", tag))
         if tag.lower() == "a":
             self.anchors.append(dict(attrs))
         for name, value in attrs:
@@ -682,7 +687,8 @@ class NoScriptPropertyTest(unittest.TestCase):
             else:
                 self.assertEqual(walk.problems, [], name)
                 self.assertNotIn("<script", lower, name)
-            checks.check_page(name, html_text)
+            checks.check_page(name, html_text,
+                              [n for _s, _u, n, _a in pages.SCREENSHOTS])
 
 
 # Every character for which str.isspace() is true, so the property uses

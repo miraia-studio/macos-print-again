@@ -10,6 +10,7 @@ resurrect/
 │   ├── system.py        the only module that runs external commands
 │   ├── builder/         the installer builder (python3 -m resurrect.builder)
 │   └── site/            the website generator (python3 -m resurrect.site)
+│       └── screenshots/ PNG screenshots from the real check, written into the site under the same names
 ├── recipes/
 │   └── <id>/            one folder per driver, e.g. brlaser, splix
 │       ├── recipe.json  source, pinned commit, licence, build, settings files, exclusions

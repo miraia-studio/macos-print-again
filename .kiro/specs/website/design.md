@@ -65,7 +65,7 @@ All under `resurrect/site/`. Each file stays under 500 lines, like the builder m
 | `privacy.py` | `PATTERNS`; `find_private(text) -> Optional[str]`; `check_entries(path, print_reports, vendor_notes)`; `check_reports(driver)` |
 | `texts.py` | every fixed sentence and step text as constants; `format_date(date) -> str`; `major(macos) -> str`; `format_size(size) -> str` |
 | `checks.py` | `slug(name) -> str`; `find_banned(text) -> Optional[str]`; `page_text(html) -> str`; `check_page(name, html, files)` (also the image rule of Requirement 4.11 and the icon links of 4.12); `check_assets(stylesheet, script, icon_svg)`; `is_https(value) -> bool`; `is_repository(value) -> bool` |
-| `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `build_page(repository) -> str`; `removal_steps(driver) -> list`; `STYLESHEET` |
+| `pages.py` | `home_page(drivers, links) -> str`; `model_page(driver, model, links) -> str`; `build_page(repository) -> str`; `removal_steps(driver) -> list`; `STYLESHEET`; `SCREENSHOTS` and `screenshot_bytes(name)` (see "Images") |
 | `script.py` | `SEARCH_SCRIPT`, the fixed text of `search.js`. A module of its own because `pages.py` is at 375 lines and the new page outline and stylesheet would take it past 500. |
 | `icon.py` | `ICON_SVG`, the fixed text of `icon.svg`; `icon_png() -> bytes`, the bytes of `icon.png` (see "Site icon") |
 | `output.py` | `check_out(out)`; `write_site(out, files, copies) -> None`; `MARK_NAME`, `MARK_TEXT`. `files` includes `build-it-yourself.html`, `search.js` with the bytes of `SEARCH_SCRIPT`, `icon.svg` with `ICON_SVG` and `icon.png` with `icon_png()`. |
@@ -288,24 +288,28 @@ The quote "The printer software is not compatible with this device" is left out 
 
 `format_date` writes `f"{d.day} {MONTHS[d.month - 1]} {d.year}"` with a fixed English `MONTHS` tuple, not the locale. `major("26.5.2")` is `"26"`.
 
-### Step texts (not verified)
+### Step texts
 
-Nobody has seen these windows for a downloaded unsigned package of ours (installer lessons file, "Not yet seen"). The texts below are current best knowledge for macOS 26. They come from third-party guides for macOS 15 and later, for example [a GitHub README](https://github.com/MatrixRex/Artex-Release) and [a support article](https://primeforlife.freshdesk.com/support/solutions/articles/153000258190-macos-won-t-let-me-install-the-prime-for-life-app-because-it-can-t-verify-the-developer-how-do-i-ins). Those guides disagree on whether the password comes before or after the second "Open Anyway". Every button and menu name here is unverified until the human compares it during the real check (Requirement 7.6, 7.10). The agent then changes the constants. `texts.py` carries the comment `# Not verified on macOS 26. Confirm in the real check.` above each list.
+The human compared these texts with macOS 26.5.2 in the real check on 29 and 30 November 2026, on a Mac set to British English (Requirement 7.6, 7.10). The windows she saw are in the installer lessons file ("Installer windows"). `CHOOSE_BY_HAND_STEPS` were not needed in that check and keep the comment `# Not verified on macOS 26. Confirm in the real check.`
+
+`BIN_NOTE`, a `<p class="bin-note">` right before the steps: "On a Mac set to British English, Trash is called Bin." The steps say Trash everywhere.
 
 `{file}`, `{use_name}`, `{folder}` and `{id}` are filled from the Data_File and escaped.
 
 `INSTALL_STEPS` is a tuple of three `(step, sub-steps)` pairs. Each step and each sub-step is its own `<li>` (Requirement 3.10):
 
 1. Open the installer.
-   1. In your Downloads folder, double-click {file}. macOS says it was not opened. Click Done, not Move to Trash.
+   1. In your Downloads folder, double-click {file}. macOS says "{file}" Not Opened. Click Done, not Move to Trash.
    2. Open the Apple menu, choose System Settings, click Privacy & Security, and scroll down to Security.
-   3. Next to the line about "{file}", click Open Anyway. Click Open Anyway again and enter your Mac password.
-   4. In the installer, click Continue, then Install. Click Close when it is done.
+   3. Next to "{file}" was blocked to protect your Mac, click Open Anyway. macOS asks: Open "{file}"? Click Open Anyway. Do not click Move to Trash, even though it is the blue button. Then use Touch ID, or click Use Password… and enter your Mac password.
+   4. In the installer, click Continue, then Install. Use Touch ID or your password again. When it says the installation was successful, click Close. If macOS asks whether to move the installer to the Trash, click Keep or Move to Trash; either is fine.
 2. Add the printer.
    1. Turn the printer on. Connect it by USB cable, or to the same network as the Mac.
-   2. Open the Apple menu, choose System Settings, click Printers & Scanners, then Add Printer, Scanner or Fax.
+   2. Open the Apple menu, choose System Settings, click Printers & Scanners, then Add Printer, Scanner or Fax…. Stay on the Default tab of the Add Printer window. If your printer is not in the list after a minute, turn the printer off and on, and wait about a minute.
    3. Click your printer. The Use field should say {use_name}. Click Add.
-3. Print a page from any app with File > Print.
+3. Print a page from any app with File > Print, and choose the printer you just added. If nothing prints, turn the printer off and on; the waiting page prints by itself about a minute later.
+
+Screenshots follow sub-steps 1.1, 1.2, 1.3 and 2.3 (see "Images").
 
 Sub-steps are shown as a, b, c, d by the stylesheet (`list-style-type: lower-alpha`), not by an attribute.
 
@@ -317,17 +321,19 @@ Sub-steps are shown as a, b, c, d by the stylesheet (`list-style-type: lower-alp
 
 One fact is observed, with an earlier package: for the DCP-1610W, with no other settings file for it in the PPD folder, the dialog filled "Use" with a hand-written file by itself (installer lessons file). The current brlaser recipe has no hand-written file; whether the dialog picks the fork's generated file by itself is shown only by the real check. Nothing is known for other models.
 
-### Removal steps (not verified)
+### Removal steps
 
-Nobody has deleted these files in Finder yet. It is not known whether Finder lets a user move a file out of `/usr/libexec/cups/filter/` to the Trash; the package could write there as root (installer lessons file), which says nothing about Finder. Until a Removal_Report is shown, the page carries `REMOVAL_UNTRIED`. If a step turns out to need Terminal, Requirement 7.14 applies.
+The human followed these steps in Finder on macOS 26.5.2 on 30 November 2026, and every installed path was gone afterwards (Removal_Report in `recipes/brlaser/reports.json`). Finder let her move the filter out of `/usr/libexec/cups/filter/`. Until a Removal_Report is shown for a Package, its pages carry `REMOVAL_UNTRIED`. If a step turns out to need Terminal, Requirement 7.14 applies.
 
 `pages.removal_steps(driver)` returns the steps as a list:
 
-1. `REMOVE_PRINTER`: "Open the Apple menu, choose System Settings, then click Printers & Scanners. Control-click the printer and choose Delete Printer, then confirm."
-2. One step per folder, in the order in which each folder first appears in `installed`. The folder of a path is `posixpath.dirname(path) + "/"`. Each folder step starts with `OPEN_FOLDER`: "Open the folder {folder} in Finder: choose Go > Go to Folder, type {folder} and press Return." and ends with `TRASH`: "Choose File > Move to Trash, and confirm with an administrator password." Between them:
-   - folder `/Library/Printers/PPDs/Contents/Resources/`: `SELECT_PREFIX`: "Select the {count} files whose names start with Resurrect-{id}-. To do this, choose View > as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one." `{count}` is the number of `installed` paths in this folder. The step lists no path (Requirement 3.14). A path in this folder whose file name does not start with `Resurrect-<id>-` is a stop at `pages`.
+1. `REMOVE_PRINTER`: "Open the Apple menu, choose System Settings, then click Printers & Scanners. Click the printer, then click Remove Printer…. Click Remove Printer to confirm."
+2. One step per folder, in the order in which each folder first appears in `installed`. The folder of a path is `posixpath.dirname(path) + "/"`. Each folder step starts with `OPEN_FOLDER`: "Open the folder {folder} in Finder: choose Go > Go to Folder, type {folder} and press Return." and ends with `TRASH`: "Choose File > Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password." Between them:
+   - folder `/Library/Printers/PPDs/Contents/Resources/`: `SELECT_PREFIX`: "Select the {count} files whose names start with Resurrect-{id}-. To do this, choose View > as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one." `{count}` is the number of `installed` paths in this folder. After `TRASH`, this step adds `COUNT_CHECK`: "Finder's question names the number of items. It must say {count}." The step lists no path (Requirement 3.14). A path in this folder whose file name does not start with `Resurrect-<id>-` is a stop at `pages`.
    - folder `/Library/Printers/Resurrect/<id>/`: the step opens the parent instead. `OPEN_FOLDER` names `/Library/Printers/Resurrect/`, and `SELECT_FOLDER` says "Select the folder {id}." (Requirement 3.15).
-   - any other folder: `SELECT_FILES`: "Select {names}." where `{names}` is "the file a", "the files a and b", or "the files a, b and c", with the file names in `installed` order.
+   - any other folder: `SELECT_FILES`: "Select {names}." where `{names}` is "the file a", "the files a and b", or "the files a, b and c", with the file names in `installed` order. For `/usr/libexec/cups/filter/` only, `FILTER_ICON` follows: "In icon view, this file has a blank icon with a question mark; the other filters have a black icon that says exec."
+
+After the steps, inside the same Fold, `REMOVAL_LEFT`: "An empty folder /Library/Printers/Resurrect/ and the installer's records stay on the Mac. They do not affect printing."
 
 The path list and `SOURCE_NOTE` are not in the removal section; they are in the technical Fold (Requirement 3.16, 3.22). No step text holds a full installed path: folder steps name the folder and the file names apart.
 
@@ -335,7 +341,7 @@ For brlaser, `installed` is sorted by path, so the order is the settings folder,
 
 ### Pages
 
-Every page starts with `<!DOCTYPE html>`, `<html lang="en">`, then in `<head>`: `<meta charset="utf-8">`, the Content-Security-Policy `<meta>` of Requirement 4.8 as the next element, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`, then the icon links `<link rel="icon" href="icon.svg" type="image/svg+xml">` and `<link rel="icon" href="icon.png" type="image/png">` (Requirement 4.12). The Home_Page then has `<script src="search.js" defer></script>`; Model_Pages and the Build_Page have no script. No `<img>` today (an `<img>` is allowed only under Requirement 4.11), no other `<link>`, no event attribute, no inline `style` (the policy allows only `style.css`). UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
+Every page starts with `<!DOCTYPE html>`, `<html lang="en">`, then in `<head>`: `<meta charset="utf-8">`, the Content-Security-Policy `<meta>` of Requirement 4.8 as the next element, a viewport `<meta>`, `<title>`, `<link rel="stylesheet" href="style.css">`, then the icon links `<link rel="icon" href="icon.svg" type="image/svg+xml">` and `<link rel="icon" href="icon.png" type="image/png">` (Requirement 4.12). The Home_Page then has `<script src="search.js" defer></script>`; Model_Pages and the Build_Page have no script. No `<img>` other than the screenshots of "Images" on a Model_Page (an `<img>` is allowed only under Requirement 4.11), no other `<link>`, no event attribute, no inline `style` (the policy allows only `style.css`). UTF-8, `\n` line ends. Every value from a Data_File or Reports_File goes through `html.escape(value, quote=True)`, which replaces `&`, `<`, `>`, `"` and `'` (Requirement 4.1). Text the Generator adds comes only from `texts.py`.
 
 Links (Requirement 4.13). Every `<a>` whose `href` starts with `https://` opens in a new tab: it carries `target="_blank"` and `rel="noopener noreferrer"`. These are the familiar-section sources, the commit link, the driver source links in the sources block, the repository link on the Build_Page, and the download button and source link when a Release_Base is given. Every link to a file of the site itself has a relative `href` and carries neither attribute: the model links, the build links, the links to `index.html`, and the download button and source link when they point to local copies. One helper in `pages.py` writes every `<a>`, so the rule sits in one place. `rel="noopener"` stops the new tab from reaching this page through `window.opener`; `noreferrer` sends no referrer to the other site.
 
@@ -362,9 +368,9 @@ Inside `<main>`, in this order (Requirement 3.19):
 2. Card "Is this for you?": `<h2>` `FOR_YOU_HEADING`, then `FOR_YOU` (3.2 order). The card holds nothing else: the tested line and the Vendor_Notes are outside it.
 3. The tested line `<p class="tested">`: `TESTED_LABEL` in its own element (`<span class="tested-label">`), then `PRINTED` or `NOT_REPORTED` (3.23, 3.4, 3.5). Then `<p class="macos-support">` `MACOS_SUPPORT` (3.3), the second quiet line. Then each Vendor_Note as `VENDOR_NOTE` (3.6), also outside the card. The tested line and the macOS support line use the small size and the quiet colour.
 4. `<a class="download" href="<Package link>">` `DOWNLOAD_BUTTON`, then one line `DOWNLOAD_LINE` with `{size}` = `format_size(package.size)` (3.20). This file line is the only line under the button. Only the Package gets a button; its href follows Requirement 5.
-5. Install: `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`.
+5. Install: `<p class="bin-note">` `BIN_NOTE`, then `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`. Each screenshot is an `<img>` at the end of its sub-step's `<li>` (3.10).
 6. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).
-7. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15).
+7. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15), then `<p>` `REMOVAL_LEFT`.
 8. The Fold `TECH_SUMMARY`, in this order: first `<p><a class="source-link" href="<Source_Archive link>">` with `SOURCE_LINK` and the Source_Archive size from `format_size` (3.24), with the href of Requirement 5; driver name, credit, licence identifier (3.11); when `maker_fix_reason` is not `null`, `<p class="maker-fix-line"><span class="maker-fix-label">` `MAKER_FIX_LABEL` `</span> <span class="maker-fix">` the escaped reason `</span></p>` (3.26); the link to `driver.commit_url` (3.9); for the Package and the Source_Archive the file name as plain text, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16); last the plain text link `<p class="build-model"><a class="build-link" href="build-it-yourself.html">` `MODEL_BUILD_LINK` (3.25, 9.5), no button. This is the only link to the Build_Page on a Model_Page. The path list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
 
 When a placeholder is filled in a Fixed_Text or step text, the value is escaped first; `{use_name}` is wrapped in `<span class="use-name">`. `{model_name}` in a heading is plain escaped text, not a `model-name` element, so the read-back of Property 1 has one element per value.
@@ -434,7 +440,7 @@ Test idea: the set of hex colour values in `STYLESHEET`, compared without regard
 - Visible focus outlines on links, summaries and the input.
 - `[hidden] { display: none !important; }`, so no rule shows a hidden element.
 - Narrow screens: the card goes edge to edge with smaller padding.
-- No images loaded from outside and no external resources. An `<img>` is allowed only under Requirement 4.11; none is added now (see "Images").
+- No images loaded from outside and no external resources. An `<img>` is allowed only under Requirement 4.11; the only ones are the screenshots of "Images".
 
 Font sizes. This rule belongs to the look and has no requirement of its own. The stylesheet uses exactly four font sizes, all in `px`:
 
@@ -453,9 +459,18 @@ Whether the site looks finished is judged by the human in the local view (tasks 
 
 #### Images
 
-No page holds an `<img>` now. The image rule (Requirement 4.11) is written so screenshots can be added later without weakening the policy: an `<img>` is allowed only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, no `..` segment) that names a file the site contains, and only with a non-empty `alt`. The CSP gains `img-src 'self'` (Requirement 4.8) so a site image loads and nothing else does.
+The image rule (Requirement 4.11) keeps the policy while screenshots are shown: an `<img>` is allowed only when its `src` is a relative file name of the site (no scheme, no leading `//`, no leading `/`, no `..` segment) that names a file the site contains, and only with a non-empty `alt`. The CSP gains `img-src 'self'` (Requirement 4.8) so a site image loads and nothing else does.
 
-Planned room: the human takes screenshots of the "Open Anyway" and "Add Printer" windows during the real check (task 13). Where the image files live in the site, and how an install step names its image, is decided in task 13, together with a change to `structure.md` that the human approves. No image file and no naming scheme is fixed here.
+Screenshots (task 13.10). The human took them in the real check on macOS 26.5.2, cropped them and checked that nothing private is in them. They are PNG files in `resurrect/site/screenshots/`, named `screenshot-<what it shows>.png`, and the Generator writes them into the top of the site under the same names, so each `src` is a plain file name. `pages.SCREENSHOTS` lists `(step, sub-step, file name, alt text)`; the alt texts are `texts.ALT_*`. Every Model_Page shows the same four:
+
+| After sub-step | File | Alt text |
+|---|---|---|
+| 1.1 | `screenshot-not-opened.png` | `ALT_NOT_OPENED` |
+| 1.2 | `screenshot-open-anyway-line.png` | `ALT_OPEN_ANYWAY_LINE` |
+| 1.3 | `screenshot-open-anyway-question.png` | `ALT_OPEN_ANYWAY_QUESTION` |
+| 2.3 | `screenshot-add-printer.png` | `ALT_ADD_PRINTER` |
+
+The screenshots show a Mac set to British English (Bin) and, in the last one, the Brother DCP-1610W series; the alt text of that one says so. Each `<img>` has `width` and `height` set to half the pixel size in the PNG header, because the screenshots were taken at two pixels per point; `style.css` limits images in the steps to the width of the column. The names join the `files` set of `check_page` and the reserved file names.
 
 #### Site icon
 

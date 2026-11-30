@@ -209,6 +209,7 @@ nav { color: var(--quiet); margin-bottom: 6px; }
 .steps > li > .step { font-weight: 600; }
 .steps > li > ol { list-style-type: lower-alpha; }
 .steps li { margin: 8px 0; }
+.steps img { display: block; max-width: 100%; height: auto; margin: 10px 0; border-radius: 8px; }
 details ol { list-style-type: decimal; }
 details { margin: 14px 0; }
 summary {

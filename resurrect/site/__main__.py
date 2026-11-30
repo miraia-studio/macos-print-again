@@ -154,6 +154,7 @@ def _render(drivers: List[datafile.Driver], base: Optional[str],
     names = [HOME, BUILD] + sorted(n for n in rendered if n not in (HOME, BUILD))
     site_files = set(names) | {STYLESHEET_NAME, SCRIPT_NAME, ICON_SVG_NAME,
                                ICON_PNG_NAME}
+    site_files.update(name for _s, _n, name, _a in pages.SCREENSHOTS)
     if base is None:
         site_files.update(name for _source, name in _copies(drivers))
     checks.check_assets(pages.STYLESHEET, script.SEARCH_SCRIPT, icon.ICON_SVG)
@@ -189,6 +190,8 @@ def _run(options: argparse.Namespace, state: _State) -> int:
     files[SCRIPT_NAME] = script.SEARCH_SCRIPT
     files[ICON_SVG_NAME] = icon.ICON_SVG
     files[ICON_PNG_NAME] = icon.icon_png()
+    for _step, _sub, name, _alt in pages.SCREENSHOTS:
+        files[name] = pages.screenshot_bytes(name)
 
     state.step = OUTPUT
     output.write_site(out, files, [] if base is not None else _copies(drivers))

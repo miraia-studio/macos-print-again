@@ -28,6 +28,9 @@ from hypothesis import strategies as st
 from resurrect.builder.data import dumps
 from resurrect.builder.errors import Stop
 from resurrect.site import __main__ as site_main
+from resurrect.site.pages import SCREENSHOTS
+
+SCREENSHOT_FILES = [name for _step, _sub, name, _alt in SCREENSHOTS]
 from resurrect.site import checks, datafile, pages, privacy, texts
 from resurrect.site import reports as reports_module
 from resurrect.site.__main__ import main
@@ -755,7 +758,7 @@ class SuccessTest(MainTestCase):
         ]))
         self.assertEqual(sorted(os.listdir(self.out)), sorted([
             MARK_NAME, "index.html", BUILD_PAGE, "style.css", "search.js",
-            "icon.svg", "icon.png", PACKAGE_FILE, ARCHIVE_FILE,
+            "icon.svg", "icon.png", PACKAGE_FILE, ARCHIVE_FILE, *SCREENSHOT_FILES,
         ] + MODEL_PAGES))
         self.assertEqual((self.out / MARK_NAME).read_bytes(),
                          MARK_TEXT.encode("utf-8"))
@@ -866,7 +869,7 @@ class ReleaseBaseTest(MainTestCase):
             f"Download links point to {BASE_SHOWN}/.\n"))
         self.assertEqual(sorted(os.listdir(self.out)), sorted(
             [MARK_NAME, "index.html", BUILD_PAGE, "style.css", "search.js",
-             "icon.svg", "icon.png"]
+             "icon.svg", "icon.png", *SCREENSHOT_FILES]
             + MODEL_PAGES))
         for name in MODEL_PAGES:
             links = hrefs(self.page(name))

@@ -17,8 +17,11 @@ the caller in step ``reports``; the pages never print.
 from __future__ import annotations
 
 import datetime
+import functools
 import posixpath
+import struct
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional
 
 from resurrect.builder.errors import Stop
@@ -31,10 +34,36 @@ from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
 from resurrect.site.style import STYLESHEET
 
 __all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page",
-           "STYLESHEET"]
+           "STYLESHEET", "SCREENSHOTS", "screenshot_bytes"]
 
 SETTINGS_FOLDER = "/Library/Printers/PPDs/Contents/Resources/"
 NOTES_PARENT = "/Library/Printers/Resurrect/"
+FILTER_FOLDER = "/usr/libexec/cups/filter/"
+
+# Screenshots from the real check, kept in resurrect/site/screenshots/ and
+# written into the site under the same names. Each is placed after one
+# install sub-step: (step number, sub-step number, file name, alt text).
+SCREENSHOT_FOLDER = Path(__file__).resolve().parent / "screenshots"
+SCREENSHOTS = (
+    (1, 1, "screenshot-not-opened.png", texts.ALT_NOT_OPENED),
+    (1, 2, "screenshot-open-anyway-line.png", texts.ALT_OPEN_ANYWAY_LINE),
+    (1, 3, "screenshot-open-anyway-question.png", texts.ALT_OPEN_ANYWAY_QUESTION),
+    (2, 3, "screenshot-add-printer.png", texts.ALT_ADD_PRINTER),
+)
+
+
+@functools.lru_cache(maxsize=None)
+def screenshot_bytes(name: str) -> bytes:
+    """The bytes of one screenshot file."""
+    return (SCREENSHOT_FOLDER / name).read_bytes()
+
+
+def _image(name: str, alt: str) -> str:
+    """An <img> for a screenshot, shown at half its pixel size, because the
+    screenshots are taken on a screen with two pixels per point."""
+    width, height = struct.unpack(">II", screenshot_bytes(name)[16:24])
+    return (f'<img src="{e(name)}" alt="{e(alt)}" '
+            f'width="{width // 2}" height="{height // 2}">')
 
 
 @dataclass(frozen=True)
@@ -52,9 +81,11 @@ def _names(names: List[str]) -> str:
     return "the files " + ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def _folder_step(folder: str, middle: str) -> Step:
-    return Step(" ".join((texts.OPEN_FOLDER.format(folder=folder), middle,
-                          texts.TRASH)))
+def _folder_step(folder: str, middle: str, after: str = "") -> Step:
+    parts = [texts.OPEN_FOLDER.format(folder=folder), middle, texts.TRASH]
+    if after:
+        parts.append(after)
+    return Step(" ".join(parts))
 
 
 def removal_steps(driver: Driver) -> List[Step]:
@@ -79,13 +110,16 @@ def removal_steps(driver: Driver) -> List[Step]:
                                         f"settings folder but does not start "
                                         f"with {prefix}")
             middle = texts.SELECT_PREFIX.format(count=len(paths), id=driver_id)
-            steps.append(_folder_step(folder, middle))
+            steps.append(_folder_step(
+                folder, middle, texts.COUNT_CHECK.format(count=len(paths))))
         elif folder == notes_folder:
             middle = texts.SELECT_FOLDER.format(id=driver_id)
             steps.append(_folder_step(NOTES_PARENT, middle))
         else:
             names = [posixpath.basename(path) for path in paths]
             middle = texts.SELECT_FILES.format(names=_names(names))
+            if folder == FILTER_FOLDER:
+                middle = f"{middle} {texts.FILTER_ICON}"
             steps.append(_folder_step(folder, middle))
     return steps
 
@@ -279,18 +313,25 @@ def _install(driver: Driver, model: dict) -> List[str]:
     by_hand = fold(fill(texts.BY_HAND_SUMMARY),
                    ol(fill(s, use_name=use_html)
                       for s in texts.CHOOSE_BY_HAND_STEPS))
+    images = {(step, sub): _image(name, alt)
+              for step, sub, name, alt in SCREENSHOTS}
     items: List[str] = []
     for number, (step, subs) in enumerate(texts.INSTALL_STEPS, start=1):
         parts = [f'<span class="step">{fill(step)}</span>']
         if number == 1:
             parts.append(p(fill(texts.WHY_BLOCKED)))
         if subs:
-            parts.extend(ol(fill(s, file=file_html, use_name=use_span)
-                            for s in subs))
+            sub_items = []
+            for sub_number, s in enumerate(subs, start=1):
+                item = fill(s, file=file_html, use_name=use_span)
+                if (number, sub_number) in images:
+                    item += "\n" + images[(number, sub_number)]
+                sub_items.append(item)
+            parts.extend(ol(sub_items))
         if number == 2:
             parts.extend(by_hand)
         items.append("\n".join(parts))
-    return ol(items, "steps")
+    return [p(fill(texts.BIN_NOTE), "bin-note")] + ol(items, "steps")
 
 
 def _not_done() -> List[str]:
@@ -310,7 +351,8 @@ def _removal(driver: Driver, shown: reports_module.Shown) -> List[str]:
     summary = fill(texts.REMOVAL_SUMMARY, count=e(len(steps)))
     return (['<section class="removal">',
              f"<h2>{fill(texts.REMOVAL_HEADING)}</h2>", p(sentence)]
-            + fold(summary, ol(e(step.text) for step in steps))
+            + fold(summary, ol(e(step.text) for step in steps)
+                   + [p(fill(texts.REMOVAL_LEFT))])
             + ["</section>"])
 
 

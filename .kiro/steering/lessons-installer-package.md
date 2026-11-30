@@ -48,6 +48,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - Then a Privacy & Security window: an administrator's Touch ID or password is required. Buttons: Use Password…, Cancel.
   - Installer: Introduction, then Installation Type: Standard Install on "Macintosh HD", 433 KB, no disk choice. After Install: "Installer is trying to install new software. Touch ID or enter your password to allow this." Last page: "The installation was successful. The software was installed." Button: Close.
   - After Close: a question whether to move the installer to the Bin. Buttons: Keep, Move to Bin.
+- **Observed.** In Add Printer the printer appeared once, "Brother DCP-1610W series", Kind Bonjour. macOS filled Use with "Brother DCP-1610W series (Resurrect)" by itself; the human chose nothing. So the fork's generated file, with only `*Product: "(DCP-1610W series)"`, was enough for the pick on this Mac.
 - **Known flaw, fix in the next package version.** The installer has no name. The first page says "Welcome to the  Installer" with a gap, and the last question says: Do you want to move the "" Installer to the Bin? The distribution file has no `<title>`. This package is kept as it is, because the file checked on paper is the file that is published.
 
 ## Folder permissions
@@ -87,7 +88,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
   - `*cupsFilter: "application/vnd.cups-raster 0 <our filter>"`;
   - identity lines copied from how the vendor's file names the model: `*ModelName "Brother DCP-1610W series"`, two `*Product` lines in this order, `*Product "(Brother DCP-1610W series)"` then `*Product "(DCP-1610W series)"`, and `*1284DeviceID "MFG:Brother;MDL:DCP-1610W series"`. The first `*Product` line equals the `product` value the printer announces over Bonjour.
 - **Not known.** brlaser's generated file for "DCP-1600 series" has more paper sizes and other resolutions. It was not compared line by line with the hand-written file and was never printed with.
-- **Decided after the switch to the fork.** The brlaser recipe has no hand-written file any more. The fork's filter needs the fork's own settings files (see the fork section below), and two files naming the same model would make the pick unclear. If macOS does not fill "Use" by itself in the real check, the missing `*Product` line is decided then.
+- **Decided after the switch to the fork.** The brlaser recipe has no hand-written file any more. The fork's filter needs the fork's own settings files (see the fork section below), and two files naming the same model would make the pick unclear. In the real check macOS filled "Use" by itself (section "Installer windows"), so no `*Product` line is added.
 - **Observed.** `cupstestppd -W filters` accepted the files on the building Mac, where the filter is not installed.
 - **Observed.** The NickName was written in two forms that day: " (Resurrect)" appended for generated files, and "Brother DCP-1610W series, ready installer (brlaser v6, Resurrect)" for the hand-written one. The builder uses one form for all; see `tech.md`.
 

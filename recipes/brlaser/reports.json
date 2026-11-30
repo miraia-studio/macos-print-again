@@ -23,5 +23,11 @@
     }
   ],
   "vendor_notes": [],
-  "removal_reports": []
+  "removal_reports": [
+    {
+      "date": "2026-11-30",
+      "macos": "26.5.2",
+      "package_sha256": "880ec2a5d57ebe9b8c25fc9d303ee1c61c746935eee6583d2a57d639b140d1b9"
+    }
+  ]
 }
