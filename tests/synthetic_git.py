@@ -83,7 +83,7 @@ def synthetic_recipe(url: str, commit: str, **overrides: Any) -> Recipe:
         licence=Licence(spdx="synthetic-licence", file="COPYING-synthetic"),
         filter=FilterNames(built="synthetic-filter", install_base="synthetic-filter-resurrect"),
         build=synthetic_build_steps(),
-        ppds=PpdSource(kind="ppdc", drv="synthetic.drv"),
+        ppds=PpdSource(kind="ppdc", drv=["synthetic.drv"]),
         exclude_rules=[],
         hand_written=[],
         folder=None,

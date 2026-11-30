@@ -123,7 +123,7 @@ Fields, all required except `maker_fixes`:
 | `filter.built` | relative path in `{work}`; its file name is the upstream program name |
 | `filter.install_base` | a file name containing `resurrect`, different from the upstream program name |
 | `build` | list of lists of strings; placeholders `{src}`, `{work}`, `{jobs}` only |
-| `ppds` | `{"kind": "ppdc", "drv": <path in {work}>}` or `{"kind": "files", "glob": <pattern in {src}>, "exclude_names": [<file names>]}` |
+| `ppds` | `{"kind": "ppdc", "drv": <path in {work}, or a non-empty list of such paths>}` or `{"kind": "files", "glob": <pattern in {src}>, "exclude_names": [<file names>]}` |
 | `exclude_rules` | list; each is `{"kind": "filter_not", "program": <name>, ...}`, `{"kind": "cups_compression_in", "values": [<int>...], ...}` or `{"kind": "model_name_in", "names": [<text>...], ...}`, where `...` is `"printer": <true or false>, "reason": <text>`, both required |
 | `maker_fixes` | optional list, may be empty; each is exactly `{"source_file": <file name>, "manufacturer": <text>, "model_name": <text>, "reason": <text>}` |
 | `hand_written` | list of relative paths in the Recipe_Folder; may be empty |
@@ -192,7 +192,9 @@ The naming rule is unchanged; applied to the new model name it removes the new m
 
 Why `*ShortNickName` changes and `*Product` does not. In the current brlaser package, the expanded file `Resurrect-brlaser-DCP-1510-series.ppd.gz` holds `*Product: "(DCP-1510 series)"`, `*ModelName: "Brother DCP-1510 series"` and `*ShortNickName: "Brother DCP-1510 series"`. So `ppdc` writes `*ShortNickName` equal to the `*ModelName`, with the "Brother" prefix, and `*Product` as `(<model name without the maker>)`. Without the rewrite, the two fixed files would still say "Brother" in `*ShortNickName`. Their `*Product` holds no maker, so it is already right. The two `*Product` values in the table follow that pattern; they are worked out, not seen in a file.
 
-Stop when no file is kept. The `ppdc` kind runs `ppdc -d <work>/ppdc-out <work>/<drv>` without `-I` (it found its include files that way on 28 November) and takes every `*.ppd` in `ppdc-out`. The "Use" name in the Data_File is the rewritten `*NickName` value. The brlaser Recipe has no Hand_Written_File (see the installer lessons file).
+Stop when no file is kept. The `ppdc` kind runs `ppdc -d <work>/ppdc-out <work>/<drv>` without `-I` (it found its include files that way on 28 November) and takes every `*.ppd` in `ppdc-out`.
+
+`drv` may also be a list of paths (Requirement 4.14), for a driver whose settings files come from several `.drv` files. One path, written as text or as a list of one, works exactly as above, with the folder `ppdc-out`. With two or more, entry `<n>` (from 1) runs `ppdc -d <work>/ppdc-out-<n> <work>/<drv n>`, in list order, and the files of all entries are taken in that order, each entry's files sorted by name. Rules, checked in `recipe.load`: the list is not empty, each entry follows the path rules, and no entry appears twice. Stop texts: `<recipe>: field "ppds.drv" must be a path or a non-empty list of paths`, `<recipe>: field "ppds.drv[<i>]" names <path>, like ppds.drv[<j>]`, and, in `ppdfiles.py`, `<file> is made by both <drv j> and <drv i>`. A Maker_Fix `source_file` and an excluded entry's `source_file` stay plain file names, which the stop on a shared name keeps unique. The `brlaser` Recipe keeps its text form, so the file that built the published package stays as it is. The "Use" name in the Data_File is the rewritten `*NickName` value. The brlaser Recipe has no Hand_Written_File (see the installer lessons file).
 
 ## Fetch and Source_Archive
 
@@ -367,7 +369,7 @@ Recipe brlaser is valid.
   Hand-written settings files: none
 ```
 
-For the `files` kind: `Settings files: <glob> in the source, without <names>`. Each rule: `    - <kind> <program, values or names> (printer): <reason>` or `... (not a printer): <reason>`. Each Maker_Fix: `    - <source_file>: <manufacturer>, <model_name>: <reason>`. Without Maker_Fixes the line is `  Maker fixes: none`. Steps are shown with `shlex.join`, placeholders unreplaced.
+For a `drv` list of two or more: `Settings files: made by ppdc from <drv 1>, <drv 2>, ...`. For the `files` kind: `Settings files: <glob> in the source, without <names>`. Each rule: `    - <kind> <program, values or names> (printer): <reason>` or `... (not a printer): <reason>`. Each Maker_Fix: `    - <source_file>: <manufacturer>, <model_name>: <reason>`. Without Maker_Fixes the line is `  Maker fixes: none`. Steps are shown with `shlex.join`, placeholders unreplaced.
 
 The success summary, on stdout:
 

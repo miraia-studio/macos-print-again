@@ -66,7 +66,7 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(recipe.filter.built, "synthetic-filter")
         self.assertIn("resurrect", recipe.filter.install_base)
         self.assertEqual(recipe.ppds.kind, "ppdc")
-        self.assertEqual(recipe.ppds.drv, "synthetic.drv")
+        self.assertEqual(recipe.ppds.drv, ["synthetic.drv"])
         self.assertEqual(recipe.build, synthetic_git.synthetic_build_steps())
 
     def test_synthetic_recipe_override_and_unknown_field(self):

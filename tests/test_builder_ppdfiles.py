@@ -133,6 +133,58 @@ class PpdcStopTest(TempMixin, unittest.TestCase):
                                   ("synthtwo.ppd", b"two\n")])
 
 
+class PpdcListTest(TempMixin, unittest.TestCase):
+    """Requirement 4.14: several .drv files, each into a folder of its own."""
+    def write_drvs(self, *names):
+        for name in names:
+            path = self.work / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"// synthetic\n")
+
+    def ppdc_writes(self, files_by_drv):
+        """An action that makes ppdc's -d folder with the files for its .drv."""
+        def action(args):
+            out, drv = Path(args[2]), Path(args[3])
+            out.mkdir()
+            for name in files_by_drv[drv.name]:
+                (out / name).write_bytes(f"{drv.name} {name}\n".encode())
+        return action
+
+    def test_one_entry_uses_ppdc_out(self):
+        self.write_drvs("synthetic.drv")
+        fake = FakeRun(action=self.ppdc_writes({"synthetic.drv": ["a.ppd"]}))
+        result = quiet(ppdfiles.from_ppdc_list, ["synthetic.drv"], self.work, fake=fake)
+        self.assertEqual(fake.calls, [
+            ["ppdc", "-d", str(self.work / "ppdc-out"), str(self.work / "synthetic.drv")]])
+        self.assertEqual([name for name, _ in result], ["a.ppd"])
+
+    def test_several_entries_in_list_order(self):
+        self.write_drvs("x/two.drv", "y/one.drv")
+        fake = FakeRun(action=self.ppdc_writes(
+            {"two.drv": ["z.ppd", "m.ppd"], "one.drv": ["a.ppd"]}))
+        result = quiet(ppdfiles.from_ppdc_list, ["x/two.drv", "y/one.drv"], self.work,
+                       fake=fake)
+        self.assertEqual(fake.calls, [
+            ["ppdc", "-d", str(self.work / "ppdc-out-1"), str(self.work / "x/two.drv")],
+            ["ppdc", "-d", str(self.work / "ppdc-out-2"), str(self.work / "y/one.drv")]])
+        self.assertEqual(result, [("m.ppd", b"two.drv m.ppd\n"), ("z.ppd", b"two.drv z.ppd\n"),
+                                  ("a.ppd", b"one.drv a.ppd\n")])
+
+    def test_same_file_name_from_two_entries_stops(self):
+        self.write_drvs("one.drv", "two.drv")
+        fake = FakeRun(action=self.ppdc_writes(
+            {"one.drv": ["a.ppd", "same.ppd"], "two.drv": ["same.ppd"]}))
+        self.assertStop("same.ppd is made by both one.drv and two.drv",
+                        ppdfiles.from_ppdc_list, ["one.drv", "two.drv"], self.work, fake=fake)
+
+    def test_second_entry_not_built_stops_after_the_first(self):
+        self.write_drvs("one.drv")
+        fake = FakeRun(action=self.ppdc_writes({"one.drv": ["a.ppd"]}))
+        self.assertStop(f"the ppdc source {self.work / 'two.drv'} was not built",
+                        ppdfiles.from_ppdc_list, ["one.drv", "two.drv"], self.work, fake=fake)
+        self.assertEqual(len(fake.calls), 1)
+
+
 class FilesKindTest(TempMixin, unittest.TestCase):
     def setUp(self):
         super().setUp()
@@ -267,6 +319,29 @@ class RealSettingsTest(TempMixin, unittest.TestCase):
             self.assertIn("$ cupstestppd -W filters "
                           f"{self.work / 'settings-check' / p.file_name}\n", printed)
 
+
+    def test_two_drv_files_with_real_tools(self):
+        text = (DRIVER_DIR / "synthetic.drv").read_text(encoding="utf-8")
+        second = (text.replace("SyntheticModel One", "SyntheticModel Three")
+                      .replace("synthone.ppd", "synththree.ppd")
+                      .replace("SyntheticModel Two", "SyntheticModel Four")
+                      .replace("synthtwo.ppd", "synthfour.ppd"))
+        (self.work / "a").mkdir()
+        (self.work / "b").mkdir()
+        (self.work / "a" / "first.drv").write_text(text, encoding="utf-8")
+        (self.work / "b" / "second.drv").write_text(second, encoding="utf-8")
+        listed = recipe(ppds=PpdSource(kind="ppdc", drv=["a/first.drv", "b/second.drv"]))
+        with contextlib.redirect_stdout(io.StringIO()):
+            prepared, excluded = ppdfiles.prepare_settings(listed, self.src, self.work)
+        self.assertEqual(excluded, [])
+        self.assertEqual(sorted(p.source for p in prepared),
+                         ["synthfour.ppd", "synthone.ppd", "synththree.ppd", "synthtwo.ppd"])
+        self.assertEqual(sorted(p.use_name for p in prepared), [
+            "Synthetic SyntheticModel Four (Resurrect)",
+            "Synthetic SyntheticModel One (Resurrect)",
+            "Synthetic SyntheticModel Three (Resurrect)",
+            "Synthetic SyntheticModel Two (Resurrect)",
+        ])
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, List, Optional
 
+from resurrect.builder import checktext
 from resurrect.builder import compile as compile_module
 from resurrect.builder import data as data_module
 from resurrect.builder import package as package_module
@@ -168,7 +169,7 @@ def identifier_prefix(value: str) -> str:
 def _check(options: argparse.Namespace, state: _State) -> int:
     state.step = recipe_module.STEP
     loaded = recipe_module.load(options.recipe_dir)
-    sys.stdout.write(recipe_module.check_text(loaded))
+    sys.stdout.write(checktext.check_text(loaded))
     sys.stdout.flush()
     return 0
 

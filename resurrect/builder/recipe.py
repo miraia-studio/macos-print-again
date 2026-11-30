@@ -7,7 +7,6 @@ from __future__ import annotations
 # use a file:// source; the https:// rule is checked only in load().
 import json
 import re
-import shlex
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, List, Optional, Sequence
@@ -62,7 +61,7 @@ class FilterNames:
 @dataclass
 class PpdSource:
     kind: str  # "ppdc" or "files"
-    drv: Optional[str] = None
+    drv: List[str] = field(default_factory=list)  # ppdc: one or more paths
     glob: Optional[str] = None
     exclude_names: List[str] = field(default_factory=list)
 
@@ -325,7 +324,7 @@ class _Checker:
             raise self.fail("ppds.kind", "must be ppdc or files")
         self.fields(value, "ppds", PPDS_FIELDS[kind])
         if kind == "ppdc":
-            return PpdSource(kind=kind, drv=self.rel_path(value["drv"], "ppds.drv"))
+            return PpdSource(kind=kind, drv=self.drv_list(value["drv"]))
         names = [
             self.file_name(item, f"ppds.exclude_names[{i}]")
             for i, item in enumerate(self.items(value["exclude_names"], "ppds.exclude_names"), start=1)
@@ -333,6 +332,20 @@ class _Checker:
         return PpdSource(
             kind=kind, glob=self.rel_path(value["glob"], "ppds.glob"), exclude_names=names
         )
+
+    def drv_list(self, value: Any) -> List[str]:
+        # One path as text, or a non-empty list of paths (Requirement 4.14).
+        if isinstance(value, str):
+            return [self.rel_path(value, "ppds.drv")]
+        if not isinstance(value, list) or not value:
+            raise self.fail("ppds.drv", "must be a path or a non-empty list of paths")
+        paths: List[str] = []
+        for i, item in enumerate(value, start=1):
+            path = self.rel_path(item, f"ppds.drv[{i}]")
+            if path in paths:
+                raise self.fail(f"ppds.drv[{i}]", f"names {path}, like ppds.drv[{paths.index(path) + 1}]")
+            paths.append(path)
+        return paths
 
     def rules(self, value: Any) -> List[ExcludeRule]:
         result = []
@@ -439,59 +452,3 @@ class _Checker:
                 raise self.fail(name, f"cannot be read: {path}: {_one_line(exc)}") from None
             result.append(HandWritten(path=rel, data=data))
         return result
-
-
-def check_text(recipe: Recipe) -> str:
-    """The text the ``check`` command prints for a valid Recipe.
-
-    Build steps are shown with shlex.join and their placeholders unreplaced.
-    """
-    lines = [
-        f"Recipe {recipe.id} is valid.",
-        f"  Source: {recipe.source}",
-        f"  Commit: {recipe.commit}",
-        f"  Licence: {recipe.licence.spdx} ({recipe.licence.file})",
-        f"  Package version: {recipe.package_version}",
-        f"  Filter: {recipe.upstream_program}, installed as {recipe.installed_filter}",
-        "  Build steps:",
-    ]
-    for i, step in enumerate(recipe.build, start=1):
-        lines.append(f"    {i}. {shlex.join(step)}")
-    lines.append("  Settings files: " + _ppds_text(recipe.ppds))
-    if recipe.exclude_rules:
-        lines.append("  Exclude rules:")
-        for rule in recipe.exclude_rules:
-            flag = "printer" if rule.printer else "not a printer"
-            lines.append(f"    - {rule.kind} {_rule_subject(rule)} ({flag}): {rule.reason}")
-    else:
-        lines.append("  Exclude rules: none")
-    if recipe.maker_fixes:
-        lines.append("  Maker fixes:")
-        for fix in recipe.maker_fixes:
-            lines.append(f"    - {fix.source_file}: {fix.manufacturer}, "
-                         f"{fix.model_name}: {fix.reason}")
-    else:
-        lines.append("  Maker fixes: none")
-    if recipe.hand_written:
-        names = ", ".join(item.path for item in recipe.hand_written)
-    else:
-        names = "none"
-    lines.append(f"  Hand-written settings files: {names}")
-    return "\n".join(lines) + "\n"
-
-
-def _ppds_text(ppds: PpdSource) -> str:
-    if ppds.kind == "ppdc":
-        return f"made by ppdc from {ppds.drv}"
-    text = f"{ppds.glob} in the source"
-    if ppds.exclude_names:
-        text += ", without " + ", ".join(ppds.exclude_names)
-    return text
-
-
-def _rule_subject(rule: ExcludeRule) -> str:
-    if rule.kind == "filter_not":
-        return str(rule.program)
-    if rule.kind == "model_name_in":
-        return ", ".join(rule.names)
-    return ", ".join(str(v) for v in rule.values)

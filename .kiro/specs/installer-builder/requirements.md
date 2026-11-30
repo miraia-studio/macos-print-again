@@ -93,6 +93,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 11. IF no Settings_File is kept, THEN THE Builder SHALL stop.
 12. WHEN a kept Generated_File has the source file name of a Maker_Fix, THE Builder SHALL replace its `*Manufacturer` value with the Maker_Fix `manufacturer` and its `*ModelName` and `*ShortNickName` values with the Maker_Fix `model_name`, before the `*NickName` and the file name of criteria 5 and 7 are made, so that the "Use" name is `<model_name> (Resurrect)`.
 13. IF a Maker_Fix names a source file that is not among the Generated_Files, or a Generated_File that an Exclude_Rule leaves out, THEN THE Builder SHALL stop and name the source file.
+14. WHEN the Recipe names more than one `.drv` file for `ppdc`, THE Builder SHALL run `ppdc` on each in the order given, each into a folder of its own, and SHALL take the `.ppd` files of all of them. IF two `.drv` files make a `.ppd` file with the same file name, THEN THE Builder SHALL stop and name the file and both `.drv` files.
 
 ### Requirement 5: Make and inspect the Package
 

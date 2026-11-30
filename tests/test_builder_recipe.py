@@ -16,7 +16,7 @@ from typing import Any, Callable, Optional
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from resurrect.builder import recipe
+from resurrect.builder import checktext, recipe
 from resurrect.builder.__main__ import main
 from resurrect.builder.errors import Stop
 
@@ -381,7 +381,7 @@ class ExcludeRulesFieldTest(_TempCase):
             "  Exclude rules:\n"
             "    - model_name_in Synthetic One, Synthetic Two (not a printer): "
             "synthetic: not a printer\n",
-            recipe.check_text(loaded))
+            checktext.check_text(loaded))
 
 
     def test_printer_flag(self):
@@ -592,7 +592,7 @@ class CheckTextTest(_TempCase):
             "  Maker fixes: none\n"
             "  Hand-written settings files: ppd/Synthetic-One.ppd, ppd/Synthetic-Two.ppd\n"
         )
-        self.assertEqual(recipe.check_text(recipe.load(folder)), expected)
+        self.assertEqual(checktext.check_text(recipe.load(folder)), expected)
 
     def test_ppdc_kind_with_maker_fixes_and_both_printer_values(self):
         raw = synthetic_raw()
@@ -608,7 +608,7 @@ class CheckTextTest(_TempCase):
                       model_name="Other Two", reason="synthetic: listed under Synthetic"),
         ]
         raw["hand_written"] = []
-        text = recipe.check_text(recipe.load(write_folder(self.root, raw)))
+        text = checktext.check_text(recipe.load(write_folder(self.root, raw)))
         self.assertTrue(text.endswith(
             "  Settings files: made by ppdc from synthetic.drv\n"
             "  Exclude rules:\n"
@@ -625,13 +625,13 @@ class CheckTextTest(_TempCase):
     def test_files_kind_without_exclude_names(self):
         raw = synthetic_raw()
         raw["ppds"] = {"kind": "files", "glob": "*.ppd", "exclude_names": []}
-        text = recipe.check_text(recipe.load(write_folder(self.root, raw)))
+        text = checktext.check_text(recipe.load(write_folder(self.root, raw)))
         self.assertIn("\n  Settings files: *.ppd in the source\n", text)
 
     def test_ppdc_kind_no_rules_no_hand_written(self):
         raw = synthetic_raw()
         raw["hand_written"] = []
-        text = recipe.check_text(recipe.load(write_folder(self.root, raw)))
+        text = checktext.check_text(recipe.load(write_folder(self.root, raw)))
         self.assertTrue(text.endswith(
             "  Settings files: made by ppdc from synthetic.drv\n"
             "  Exclude rules: none\n"
@@ -645,7 +645,7 @@ class ExitStatusTest(_TempCase):
         folder = write_folder(self.root)
         status, out, err = run_main(["check", str(folder)])
         self.assertEqual(status, 0)
-        self.assertEqual(out, recipe.check_text(recipe.load(folder)))
+        self.assertEqual(out, checktext.check_text(recipe.load(folder)))
         self.assertEqual(err, "")
 
     def test_invalid_recipe_exits_1_with_one_line(self):
@@ -751,7 +751,68 @@ class LoadPropertyTest(unittest.TestCase):
                 self.assertNotIn("\n", stop.message)
                 return
             self.assertIsInstance(loaded, recipe.Recipe)
-            recipe.check_text(loaded)
+            checktext.check_text(loaded)
+
+
+class DrvListTest(_TempCase):
+    """Requirement 4.14: ppds.drv as one path or a list of paths."""
+    def test_text_and_list_of_one_load_the_same(self):
+        text = recipe.load(write_folder(self.root))
+        raw = synthetic_raw()
+        raw["ppds"] = {"kind": "ppdc", "drv": ["synthetic.drv"]}
+        listed = recipe.load(write_folder(self.root, raw))
+        self.assertEqual(text.ppds.drv, ["synthetic.drv"])
+        self.assertEqual(listed.ppds.drv, ["synthetic.drv"])
+        self.assertIn("  Settings files: made by ppdc from synthetic.drv\n", checktext.check_text(listed))
+
+    def test_several_paths_in_order_and_check_line(self):
+        raw = synthetic_raw()
+        raw["ppds"] = {"kind": "ppdc", "drv": ["b/two.drv", "a/one.drv"]}
+        loaded = recipe.load(write_folder(self.root, raw))
+        self.assertEqual(loaded.ppds.drv, ["b/two.drv", "a/one.drv"])
+        self.assertIn("  Settings files: made by ppdc from b/two.drv, a/one.drv\n",
+                      checktext.check_text(loaded))
+
+    def test_bad_drv_values(self):
+        self.check_cases([
+            ("empty list", setter("ppds", "drv", []), "ppds.drv",
+             "must be a path or a non-empty list of paths"),
+            ("number", setter("ppds", "drv", 3), "ppds.drv",
+             "must be a path or a non-empty list of paths"),
+            ("entry not text", setter("ppds", "drv", ["a.drv", 3]), "ppds.drv[2]", "must be text"),
+            ("entry dot dot", setter("ppds", "drv", ["a.drv", "../b.drv"]), "ppds.drv[2]",
+             "must not contain a .. part: ../b.drv"),
+            ("entry absolute", setter("ppds", "drv", ["/a.drv"]), "ppds.drv[1]",
+             "must be a relative path, not /a.drv"),
+            ("twice", setter("ppds", "drv", ["a.drv", "b.drv", "a.drv"]), "ppds.drv[3]",
+             "names a.drv, like ppds.drv[1]"),
+        ])
+
+
+_DRV_PATH = st.from_regex(r"[a-z]{1,4}(/[a-z]{1,4}){0,2}\.drv", fullmatch=True)
+
+
+class DrvListPropertyTest(unittest.TestCase):
+    """**Validates: Requirement 4.14**"""
+    @settings(max_examples=100, deadline=None,
+              suppress_health_check=[HealthCheck.too_slow])
+    @given(st.lists(_DRV_PATH, min_size=1, max_size=6))
+    def test_list_loads_in_order_or_stops_at_the_first_repeat(self, paths):
+        raw = synthetic_raw()
+        raw["ppds"] = {"kind": "ppdc", "drv": paths}
+        with tempfile.TemporaryDirectory(prefix="synthetic-recipe-") as tmp:
+            folder = write_folder(Path(tmp), raw)
+            repeats = [i for i, p in enumerate(paths) if p in paths[:i]]
+            if not repeats:
+                self.assertEqual(recipe.load(folder).ppds.drv, paths)
+                return
+            i = repeats[0]
+            with self.assertRaises(Stop) as caught:
+                recipe.load(folder)
+            self.assertEqual(
+                caught.exception.message,
+                f'{folder / "recipe.json"}: field "ppds.drv[{i + 1}]" names {paths[i]}, '
+                f'like ppds.drv[{paths.index(paths[i]) + 1}]')
 
 
 if __name__ == "__main__":

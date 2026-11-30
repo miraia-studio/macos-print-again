@@ -158,6 +158,12 @@ Rules for every task:
     - _Requirements: 3.7_
   - [x] 14.2 In `compile.py`, add the work folder check as the last Filter check, with the tests listed for Requirement 3.7 in design.md. Run the whole suite.
     - _Requirements: 3.7_
+- [x] 15. Several `.drv` files for `ppdc`
+  - [x] 15.1 In `recipe.py`, accept `ppds.drv` as a path or a non-empty list of paths with no entry twice, kept as a list in `PpdSource.drv`, with the stop texts of design.md. Move `check_text` and its helpers into `resurrect/builder/checktext.py`, so that `recipe.py` stays under 500 lines, and give the list form its `check` line. Tests in `tests/test_builder_recipe.py`, including a property test over lists of paths. Run the tests.
+    - _Requirements: 1.2, 1.4, 4.14_
+  - [x] 15.2 In `ppdfiles.py`, run `ppdc` once per entry as in design.md, and stop on a file name made by two entries. Tests with the fake `ppdc` and, when `ppdc` is installed, the real one on two synthetic `.drv` files. Run the whole suite, then `python3 -m resurrect.power_copy`.
+    - _Requirements: 4.1, 4.14_
+
 ## Notes
 
 - The build that goes to the real check is not part of this spec. Its identifier prefix and the licence are decided in `product.md`.

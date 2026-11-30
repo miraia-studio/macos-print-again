@@ -40,11 +40,11 @@ def _regular(path: Path) -> bool:
     return not path.is_symlink() and path.is_file()
 
 
-def from_ppdc(drv: str, work) -> List[Tuple[str, bytes]]:
-    """Run ``ppdc -d {work}/ppdc-out {work}/<drv>`` (without -I) and return
+def from_ppdc(drv: str, work, out_name: str = PPDC_OUT) -> List[Tuple[str, bytes]]:
+    """Run ``ppdc -d {work}/<out_name> {work}/<drv>`` (without -I) and return
     every *.ppd it wrote, sorted by file name, as (file name, bytes)."""
     work = Path(work)
-    out = work / PPDC_OUT
+    out = work / out_name
     if out.exists() or out.is_symlink():
         raise Stop(STEP, f"{out} already exists before ppdc runs")
     drv_path = work / drv
@@ -58,6 +58,22 @@ def from_ppdc(drv: str, work) -> List[Tuple[str, bytes]]:
     if not names:
         raise Stop(STEP, f"ppdc wrote no .ppd file into {out}")
     return [(name, _read_bytes(out / name)) for name in names]
+
+
+def from_ppdc_list(drvs: List[str], work) -> List[Tuple[str, bytes]]:
+    """One entry: from_ppdc into ppdc-out. Several: entry n into ppdc-out-<n>,
+    in list order. A file name made by two entries is a stop."""
+    if len(drvs) == 1:
+        return from_ppdc(drvs[0], work)
+    result: List[Tuple[str, bytes]] = []
+    made_by = {}
+    for n, drv in enumerate(drvs, start=1):
+        for name, data in from_ppdc(drv, work, f"{PPDC_OUT}-{n}"):
+            if name in made_by:
+                raise Stop(STEP, f"{name} is made by both {made_by[name]} and {drv}")
+            made_by[name] = drv
+            result.append((name, data))
+    return result
 
 
 def from_files(glob: str, exclude_names: List[str], src) -> List[Tuple[str, bytes]]:
@@ -87,7 +103,7 @@ def from_files(glob: str, exclude_names: List[str], src) -> List[Tuple[str, byte
 def generated(recipe, src, work) -> List[Tuple[str, bytes]]:
     """The Generated_Files of the Recipe, as (name for messages, bytes)."""
     if recipe.ppds.kind == "ppdc":
-        return from_ppdc(recipe.ppds.drv, work)
+        return from_ppdc_list(recipe.ppds.drv, work)
     if recipe.ppds.kind == "files":
         return from_files(recipe.ppds.glob, recipe.ppds.exclude_names, src)
     raise ValueError(f"unknown ppds kind: {recipe.ppds.kind}")
