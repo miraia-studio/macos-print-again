@@ -1079,7 +1079,7 @@ class BuildPageTests(unittest.TestCase):
             with self.subTest(repository=repository):
                 top = self.parts(repository)
                 self.assertEqual([n.tag for n in top],
-                                 ["h1", "p", "h2", "ul", "h2", "ol", "p"])
+                                 ["h1", "p", "h2", "ul", "h2", "ol", "p", "p"])
                 self.assertEqual(top[0].text(), texts.BUILD_HEADING)
                 self.assertEqual(top[1].text(), texts.BUILD_INTRO)
                 self.assertEqual(top[2].text(), texts.BUILD_FOR_HEADING)
@@ -1092,6 +1092,29 @@ class BuildPageTests(unittest.TestCase):
                 self.assertEqual([li.tag for li in steps], ["li", "li"])
                 self.assertEqual(steps[1].text(), texts.BUILD_STEP_README)
                 self.assertEqual(top[6].text(), texts.BUILD_POWER)
+                self.assertEqual(top[7].attrs.get("class"), "power-link")
+                self.assertIs(top[7], top[-1])
+
+    def test_power_link_with_repository(self):
+        # Requirement 9.8: the power folder, a trailing / removed first.
+        power = "https://example.invalid/synthetic/repo/tree/main/power"
+        for repository in ("https://example.invalid/synthetic/repo",
+                           "https://example.invalid/synthetic/repo/"):
+            with self.subTest(repository=repository):
+                line = self.parts(repository)[7]
+                self.assertEqual(line.text(),
+                                 "The power is in the repository: " + power)
+                links = line.find_all("a")
+                self.assertEqual(len(links), 1)
+                self.assertEqual(links[0].attrs.get("href"), power)
+                self.assertEqual(links[0].raw_text(), power)
+                self.assertEqual(links[0].attrs.get("target"), "_blank")
+                self.assertEqual(links[0].attrs.get("rel"), "noopener noreferrer")
+
+    def test_power_link_without_repository(self):
+        line = self.parts(None)[7]
+        self.assertEqual(line.text(), texts.BUILD_NO_REPO)
+        self.assertEqual(line.find_all("a"), [])
 
     def test_repository_step_links_the_url(self):
         steps = self.parts(SYNTHETIC_REPOSITORY)[5].nodes()

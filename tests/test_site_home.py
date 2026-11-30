@@ -298,8 +298,10 @@ class FirstPersonTest(unittest.TestCase):
     def test_kiro_texts_say_i(self):
         self.assertEqual(texts.HOME_BUILD_TEXT,
                          "You can build the installer yourself on your own Mac: by "
-                         "hand, or with a Kiro power that I am preparing.")
-        self.assertTrue(texts.BUILD_POWER.startswith("For Kiro, I am preparing "))
+                         "hand, or with my Kiro power.")
+        self.assertEqual(texts.BUILD_POWER,
+                         "My Kiro power helps you write a recipe for another "
+                         "open-source driver and build its installer on your own Mac.")
 
 
 class ScriptStringsTest(unittest.TestCase):

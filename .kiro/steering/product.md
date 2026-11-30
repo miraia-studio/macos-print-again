@@ -96,7 +96,7 @@ Decided:
 - The final package identifier prefix is `io.github.miraia-studio.resurrect`, matching the GitHub organisation `miraia-studio` where the package is published.
 - The GitHub repository is `miraia-studio/macos-print-again`, owned by the organisation `miraia-studio`. The website is called printagain; the name inside the package stays resurrect.
 - The power is `printagain-builder`, with one skill `build-printer-installer`. `plugin.json`: author `marie0901`, homepage https://miraia-studio.github.io/macos-print-again/, repository https://github.com/miraia-studio/macos-print-again, licence MIT. The builder copy inside it is made by a copy command, and a test fails when it differs.
-- The site names Kiro in two places: the home page build block and `BUILD_POWER` on the Build_Page. Both say the power is being prepared; they say "my Kiro power" only when the human says the power is ready.
+- The site names Kiro in two places: the home page build block and `BUILD_POWER` on the Build_Page. The human said the power is ready: both say "my Kiro power", and the Build_Page links to the power folder in the repository.
 
 ## Honest description of the origin
 

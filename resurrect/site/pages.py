@@ -340,12 +340,15 @@ def build_page(repository: Optional[str]) -> str:
     checked here again with is_https."""
     if repository is None:
         first = fill(texts.BUILD_NO_REPO)
+        power = fill(texts.BUILD_NO_REPO)
     else:
         if not is_https(repository):
             raise Stop("pages", f"the repository {repository} is not an "
                                 "https:// URL with a host name")
         first = fill(texts.BUILD_STEP_REPO,
                      link=link(repository, e(repository)))
+        power_url = repository.rstrip("/") + texts.POWER_PATH
+        power = fill(texts.POWER_LINK, link=link(power_url, e(power_url)))
     main = ([f"<h1>{fill(texts.BUILD_HEADING)}</h1>",
              p(fill(texts.BUILD_INTRO)),
              f"<h2>{fill(texts.BUILD_FOR_HEADING)}</h2>",
@@ -355,6 +358,6 @@ def build_page(repository: Optional[str]) -> str:
              "</ul>",
              f"<h2>{fill(texts.BUILD_HOW_HEADING)}</h2>"]
             + ol([first, fill(texts.BUILD_STEP_README)])
-            + [p(fill(texts.BUILD_POWER))])
+            + [p(fill(texts.BUILD_POWER)), p(power, "power-link")])
     return page(fill(texts.BUILD_TITLE), fill(texts.BUILD_HEADING), main,
                 script=False)

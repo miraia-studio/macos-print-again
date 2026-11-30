@@ -228,13 +228,14 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 #### Acceptance Criteria
 
-1. THE Generator SHALL write the Build_Page `build-it-yourself.html` with, in this order: BUILD_HEADING as its heading; BUILD_INTRO; the subheading BUILD_FOR_HEADING; a bullet list of BUILD_CASE_OWN and BUILD_CASE_NEW; the subheading BUILD_HOW_HEADING; a numbered list of the repository step of criterion 2 and BUILD_STEP_README; and the power sentence BUILD_POWER.
+1. THE Generator SHALL write the Build_Page `build-it-yourself.html` with, in this order: BUILD_HEADING as its heading; BUILD_INTRO; the subheading BUILD_FOR_HEADING; a bullet list of BUILD_CASE_OWN and BUILD_CASE_NEW; the subheading BUILD_HOW_HEADING; a numbered list of the repository step of criterion 2 and BUILD_STEP_README; the power sentence BUILD_POWER; and the power link line of criterion 8.
 2. WHERE `--repository` is given, THE Build_Page SHALL show as the first numbered step BUILD_STEP_REPO, with `{link}` a link to the Repository_URL that has the Repository_URL as its text. WHERE `--repository` is not given, THE Build_Page SHALL show BUILD_NO_REPO as the first numbered step.
 3. IF the value of `--repository` is not an `https://` URL with a host name, or has a query or a fragment, THEN THE Generator SHALL exit with status 2 and a message that names the given value, before reading any Data_File or writing any file.
 4. IF a Release_Base is given and `--repository` is not given, THEN THE Generator SHALL exit with status 2 and a message that says `--repository` is required with `--release-base`, before reading any Data_File or writing any file.
 5. THE Generator SHALL link to the Build_Page from the Build_Block of the Home_Page with the text HOME_BUILD_LINK (Requirement 2 criterion 13) and from each Model_Page with the text MODEL_BUILD_LINK (Requirement 3 criterion 25), and from no other place.
-6. THE Generator SHALL name Kiro in page text in two places only: HOME_BUILD_TEXT in the Build_Block of the Home_Page, and BUILD_POWER on the Build_Page. Both say the power is being prepared until the human says it is ready; then both say "my Kiro power". No page title, heading, button, link text, other Fixed_Text or label SHALL contain "Kiro" in any letter case, and no class name or file name of the site SHALL contain "kiro" in any letter case.
+6. THE Generator SHALL name Kiro in page text in two places only: HOME_BUILD_TEXT in the Build_Block of the Home_Page, and BUILD_POWER on the Build_Page. The human said the power is ready, so both say "my Kiro power". No page title, heading, button, link text, other Fixed_Text or label SHALL contain "Kiro" in any letter case, and no class name or file name of the site SHALL contain "kiro" in any letter case.
 7. THE repository SHALL contain an automated test that generates the site from test inputs whose values do not contain "Kiro" and checks that the text a standard HTML parser reads from all generated pages together contains "Kiro", in any letter case, exactly twice: once on `index.html`, in HOME_BUILD_TEXT, and once on `build-it-yourself.html`, in BUILD_POWER.
+8. WHERE `--repository` is given, THE Build_Page SHALL show after BUILD_POWER one line POWER_LINK, with `{link}` a link to `<Repository_URL>/tree/main/power` that has that URL as its text, where a trailing `/` of the Repository_URL is removed first. WHERE `--repository` is not given, that line SHALL be BUILD_NO_REPO.
 
 ## Fixed texts
 
@@ -291,7 +292,7 @@ Each line below is one Fixed_Text, word for word.
 - SOURCE_LINK: "Source code of this exact version"
 - MAKER_FIX_LABEL: "Maker and model name changed by me:"
 - HOME_BUILD_HEADING: "Build the installer yourself"
-- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that I am preparing."
+- HOME_BUILD_TEXT: "You can build the installer yourself on your own Mac: by hand, or with my Kiro power."
 - HOME_BUILD_LINK: "How to build it yourself"
 - MODEL_BUILD_LINK: "Build this installer yourself on your own Mac"
 - FAMILIAR_HEADING: "What other people report"
@@ -305,4 +306,5 @@ Each line below is one Fixed_Text, word for word.
 - BUILD_STEP_REPO: "Open the repository: {link}"
 - BUILD_STEP_README: "Follow the README. The build shows every command before it runs and never asks for your password."
 - BUILD_NO_REPO: "The link to the source repository is added when the site is published."
-- BUILD_POWER: "For Kiro, I am preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet."
+- BUILD_POWER: "My Kiro power helps you write a recipe for another open-source driver and build its installer on your own Mac."
+- POWER_LINK: "The power is in the repository: {link}"

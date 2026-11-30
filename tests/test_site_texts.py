@@ -127,7 +127,7 @@ _REQUIRED_FIXED_TEXTS = {
     "SOURCE_LINK": "Source code of this exact version",
     "MAKER_FIX_LABEL": "Maker and model name changed by me:",
     "HOME_BUILD_HEADING": "Build the installer yourself",
-    "HOME_BUILD_TEXT": "You can build the installer yourself on your own Mac: by hand, or with a Kiro power that I am preparing.",
+    "HOME_BUILD_TEXT": "You can build the installer yourself on your own Mac: by hand, or with my Kiro power.",
     "HOME_BUILD_LINK": "How to build it yourself",
     "MODEL_BUILD_LINK": "Build this installer yourself on your own Mac",
     "FAMILIAR_HEADING": "What other people report",
@@ -141,7 +141,8 @@ _REQUIRED_FIXED_TEXTS = {
     "BUILD_STEP_REPO": "Open the repository: {link}",
     "BUILD_STEP_README": "Follow the README. The build shows every command before it runs and never asks for your password.",
     "BUILD_NO_REPO": "The link to the source repository is added when the site is published.",
-    "BUILD_POWER": "For Kiro, I am preparing a ready power that helps you write a recipe for another open-source driver. It is not published yet.",
+    "BUILD_POWER": "My Kiro power helps you write a recipe for another open-source driver and build its installer on your own Mac.",
+    "POWER_LINK": "The power is in the repository: {link}",
 }
 
 
