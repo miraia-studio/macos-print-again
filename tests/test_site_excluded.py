@@ -188,7 +188,7 @@ class MixedExcludedTest(unittest.TestCase):
                          texts.EXCLUDED_SUMMARY.format(count=3))
         self.assertEqual(
             folds[0]["summary"],
-            "Models the driver lists but this installer does not serve (3)")
+            "Models the drivers list but these installers do not serve (3)")
 
     def test_no_page_for_any_excluded_entry(self) -> None:
         names = sorted(p.name for p in self.out.glob("*.html"))
@@ -222,7 +222,7 @@ class NoPrinterExcludedTest(unittest.TestCase):
         self.assertEqual(_folds(out), [])
         home = (out / "index.html").read_text(encoding="utf-8")
         self.assertNotIn('class="excluded"', home)
-        self.assertNotIn("this installer does not serve", page_text(home))
+        self.assertNotIn("these installers do not serve", page_text(home))
         return out
 
     def test_only_printer_false_entries(self) -> None:

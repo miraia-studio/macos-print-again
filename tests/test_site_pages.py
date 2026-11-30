@@ -309,7 +309,7 @@ class HomePageLayoutTests(unittest.TestCase):
                          texts.EXCLUDED_SUMMARY.format(count=1))
         self.assertEqual(
             texts.EXCLUDED_SUMMARY.format(count=1),
-            "Models the driver lists but this installer does not serve (1)")
+            "Models the drivers list but these installers do not serve (1)")
         items = folds[0].find("ul").nodes()
         self.assertEqual([li.find("span", "model-name").raw_text()
                           for li in items], ["Synthetic Excluded"])
@@ -441,8 +441,10 @@ class ModelPageTests(unittest.TestCase):
         size = texts.format_size(package["size"])
         support = "This package supports macOS 13 and later. Only macOS 26 was tested."
         self.assertEqual(texts.MACOS_SUPPORT.format(macos=texts.MIN_MACOS), support)
+        # This driver has no shown Print_Report (Requirement 3.3).
         self.assertEqual(self.parts.main.find("p", "macos-support").text(),
-                         support)
+                         "This package supports macOS 13 and later. It was built "
+                         "and checked on macOS 26, but nobody has installed it yet.")
         # DOWNLOAD_LINE is the only line under the button.
         self.assertEqual([p.text() for p in self.parts.get.find_all("p")], [
             f"{package['file']}, {size}. Free. Not signed yet, so step 1 takes "

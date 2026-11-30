@@ -242,6 +242,8 @@ NOT_DONE = ("This installer adds printing only. It does not make the printer "
             "that can scan.")
 MIN_MACOS = "13"
 MACOS_SUPPORT = "This package supports macOS {macos} and later. Only macOS 26 was tested."
+MACOS_SUPPORT_UNINSTALLED = ("This package supports macOS {macos} and later. It was built "
+                             "and checked on macOS 26, but nobody has installed it yet.")
 REMOVAL_UNTRIED = ("Nobody has tried these removal steps yet. They will be checked "
                    "on a real Mac before I call them tested.")
 REMOVAL_TRIED = "These removal steps were tried on macOS {major} on {date}."
@@ -367,7 +369,7 @@ Inside `<main>`, in this order (Requirement 3.19):
 
 1. `<nav>` with a link to `index.html` (text `SITE_NAME`) and the manufacturer as plain text; `<h1>` `MODEL_HEADING`; `DEVELOPMENT` for a development build.
 2. Card "Is this for you?": `<h2>` `FOR_YOU_HEADING`, then `FOR_YOU` (3.2 order). The card holds nothing else: the tested line and the Vendor_Notes are outside it.
-3. The tested line `<p class="tested">`: `TESTED_LABEL` in its own element (`<span class="tested-label">`), then `PRINTED` or `NOT_REPORTED` (3.23, 3.4, 3.5). Then `<p class="macos-support">` `MACOS_SUPPORT` (3.3), the second quiet line. Then each Vendor_Note as `VENDOR_NOTE` (3.6), also outside the card. The tested line and the macOS support line use the small size and the quiet colour.
+3. The tested line `<p class="tested">`: `TESTED_LABEL` in its own element (`<span class="tested-label">`), then `PRINTED` or `NOT_REPORTED` (3.23, 3.4, 3.5). Then `<p class="macos-support">` `MACOS_SUPPORT` when the driver has a shown Print_Report, else `MACOS_SUPPORT_UNINSTALLED` (3.3), the second quiet line. Then each Vendor_Note as `VENDOR_NOTE` (3.6), also outside the card. The tested line and the macOS support line use the small size and the quiet colour.
 4. `<a class="download" href="<Package link>">` `DOWNLOAD_BUTTON`, then one line `DOWNLOAD_LINE` with `{size}` = `format_size(package.size)` (3.20). This file line is the only line under the button. Only the Package gets a button; its href follows Requirement 5.
 5. Install: `<p class="bin-note" id="install">` `BIN_NOTE` (the anchor the Result_Card's download button leads to, 2.18), then `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`. Each screenshot is an `<img>` at the end of its sub-step's `<li>` (3.10).
 6. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).

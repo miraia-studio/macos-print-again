@@ -50,16 +50,16 @@ GOOD_HEADING = "Good to know"
 GOOD_PRINTED_NONE = ("Nobody has reported a print with these installers yet. Every "
                      "model here is on the list of its driver's authors.")
 GOOD_PRINTED_ONE = (
-    "So far one model has printed with this installer: the {model}, on macOS "
-    "{major}. The other models are on the driver authors' list, but nobody has "
-    "reported a print with this installer for them yet.")
+    "So far one model has printed with these installers: the {model}, on macOS "
+    "{major}. The other models are on their driver authors' lists, but nobody has "
+    "reported a print for them yet.")
 GOOD_PRINTED_MANY = (
     "So far {count} models have printed with these installers: {models}. The other "
     "models are on the driver authors' lists, but nobody has reported a print with "
     "these installers for them yet.")
 GOOD_PRINTED_ITEM = "the {model}, on macOS {major}"
-GOOD_MACS = ("The installer is built for Macs with Apple chips and for Intel Macs. "
-             "So far it has been run on only one Mac.")
+GOOD_MACS = ("The installers are built for Macs with Apple chips and for Intel Macs. "
+             "So far only one of them has been installed, on one Mac.")
 GOOD_ONLY_PRINTING = ("It adds printing only. It does not set up scanning, or "
                       "printing from an iPhone.")
 MAKER_HEADING = "Who makes this"
@@ -70,7 +70,7 @@ MAKER_TEXT = (
 DRIVER_CREDIT = "Driver: {name}, by {credit}."
 CREDIT_FOLD = "Licence and source code"
 BRAND_SUMMARY = "{manufacturer} ({count})"
-EXCLUDED_SUMMARY = ("Models the driver lists but this installer does not serve "
+EXCLUDED_SUMMARY = ("Models the drivers list but these installers do not serve "
                     "({count})")
 MODEL_HEADING = "{model_name} on a Mac"
 FOR_YOU_HEADING = "Is this for you?"
@@ -148,6 +148,9 @@ NOT_REPORTED = ("Nobody has reported a print with this model yet. "
 # the 13.0 that the builder writes into the distribution file (tech.md).
 MIN_MACOS = "13"
 MACOS_SUPPORT = "This package supports macOS {macos} and later. Only macOS 26 was tested."
+# For a driver with no shown Print_Report (Requirement 3.3).
+MACOS_SUPPORT_UNINSTALLED = ("This package supports macOS {macos} and later. It was built "
+                             "and checked on macOS 26, but nobody has installed it yet.")
 REMOVAL_UNTRIED = ("Nobody has tried these removal steps yet. They will be checked "
                    "on a real Mac before I call them tested.")
 REMOVAL_TRIED = "These removal steps were tried on macOS {major} on {date}."

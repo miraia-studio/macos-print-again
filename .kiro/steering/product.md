@@ -31,7 +31,7 @@ Their path:
   - the exact name to expect in the "Use" field, and how to choose it by hand if macOS picked something else;
   - the "Open Anyway" steps for an unsigned package, with the exact button names;
   - the source archive of the pinned commit, hosted next to the installer, and a link to the upstream commit;
-  - that the package supports macOS 13 and later and that only macOS 26 was tested;
+  - that the package supports macOS 13 and later and, for a driver with a print report, that only macOS 26 was tested; a driver with no print report says instead: "This package supports macOS 13 and later. It was built and checked on macOS 26, but nobody has installed it yet.";
   - what the installer does not do: it adds printing only, it does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.
 - macOS support: 13 and later. Only macOS 26 is tested.
 

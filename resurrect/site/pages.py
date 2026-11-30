@@ -180,7 +180,9 @@ def _tested(driver: Driver, model_name: str,
     sentence = e(tested_sentence(shown, model_name))
     label = f'<span class="tested-label">{fill(texts.TESTED_LABEL)}</span>'
     lines = [p(f"{label} {sentence}", "tested"),
-             p(fill(texts.MACOS_SUPPORT, macos=e(texts.MIN_MACOS)), "macos-support")]
+             p(fill(texts.MACOS_SUPPORT if shown.print_reports
+                    else texts.MACOS_SUPPORT_UNINSTALLED, macos=e(texts.MIN_MACOS)),
+               "macos-support")]
     for note in _vendor_notes(driver, model_name):
         lines.append(p(fill(texts.VENDOR_NOTE,
                             sentence=span("vendor-note", note["sentence"]),

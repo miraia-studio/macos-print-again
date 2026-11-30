@@ -93,7 +93,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 
 1. THE Model_Page SHALL show the model's `use_name` from the Data_File in the add-printer step as the exact name to expect in the "Use" field, and SHALL give numbered steps for choosing that name by hand in Printers & Scanners, in a Fold with the summary BY_HAND_SUMMARY.
 2. THE Model_Page SHALL give the install steps `INSTALL_STEPS` of the design as three numbered steps (open the installer, add the printer, print), with the "Open Anyway" sub-steps naming each button and setting exactly as macOS shows it, with the names confirmed under Requirement 7 criterion 6.
-3. THE Model_Page SHALL say, in one line with the class `macos-support`, that the Package supports macOS 13 and later and that only macOS 26 was tested.
+3. THE Model_Page SHALL say, in one line with the class `macos-support`, MACOS_SUPPORT WHEN its driver has at least one shown Print_Report, and MACOS_SUPPORT_UNINSTALLED otherwise.
 4. WHEN a shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Printed on paper with macOS <major version> on <date>." It SHALL use the shown Print_Report with the latest date. The major version SHALL be the part of that report's macOS version before the first dot. The date SHALL be written as the day without a leading zero, the English month name and the four-digit year, for example "22 November 2026".
 5. WHEN no shown Print_Report exists for the model, THE Model_Page SHALL carry the sentence "Nobody has reported a print with this model yet. It is on the list of the driver's authors."
 6. WHEN one or more Vendor_Notes exist for the model, THE Model_Page SHALL show each Vendor_Note sentence unchanged, with its check date in the format given in criterion 4, after the tested line of criterion 23 and the macOS support line of criterion 3, and outside the FOR_YOU_HEADING box.
@@ -262,17 +262,18 @@ Each line below is one Fixed_Text, word for word.
 - MODELS_HEADING: "Every printer on the list"
 - GOOD_HEADING: "Good to know"
 - GOOD_PRINTED_NONE: "Nobody has reported a print with these installers yet. Every model here is on the list of its driver's authors."
-- GOOD_PRINTED_ONE: "So far one model has printed with this installer: the {model}, on macOS {major}. The other models are on the driver authors' list, but nobody has reported a print with this installer for them yet."
+- GOOD_PRINTED_ONE: "So far one model has printed with these installers: the {model}, on macOS {major}. The other models are on their driver authors' lists, but nobody has reported a print for them yet."
 - GOOD_PRINTED_MANY: "So far {count} models have printed with these installers: {models}. The other models are on the driver authors' lists, but nobody has reported a print with these installers for them yet."
 - GOOD_PRINTED_ITEM: "the {model}, on macOS {major}"
-- GOOD_MACS: "The installer is built for Macs with Apple chips and for Intel Macs. So far it has been run on only one Mac."
+- GOOD_MACS: "The installers are built for Macs with Apple chips and for Intel Macs. So far only one of them has been installed, on one Mac."
 - GOOD_ONLY_PRINTING: "It adds printing only. It does not set up scanning, or printing from an iPhone."
 - MAKER_HEADING: "Who makes this"
 - MAKER_TEXT: "I made this site after my own Brother printer printed blank pages on a new Mac. It is not a business. The drivers are written by their open-source authors; I only put them into an installer. All the code is public."
 - DRIVER_CREDIT: "Driver: {name}, by {credit}."
 - CREDIT_FOLD: "Licence and source code"
 - BRAND_SUMMARY: "{manufacturer} ({count})"
-- EXCLUDED_SUMMARY: "Models the driver lists but this installer does not serve ({count})"
+- EXCLUDED_SUMMARY: "Models the drivers list but these installers do not serve ({count})"
+- MACOS_SUPPORT_UNINSTALLED: "This package supports macOS {macos} and later. It was built and checked on macOS 26, but nobody has installed it yet."
 - MODEL_HEADING: "{model_name} on a Mac"
 - FOR_YOU_HEADING: "Is this for you?"
 - FOR_YOU: "Yes, if you have a {model_name} and a Mac with macOS {macos} or later, and your pages come out blank or nothing prints." `{macos}` is `MIN_MACOS` of the design, 13.

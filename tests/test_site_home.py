@@ -181,18 +181,18 @@ class GoodToKnowTest(unittest.TestCase):
         self.assertEqual(points, [
             "Nobody has reported a print with these installers yet. Every model "
             "here is on the list of its driver's authors.",
-            "The installer is built for Macs with Apple chips and for Intel Macs. "
-            "So far it has been run on only one Mac.",
+            "The installers are built for Macs with Apple chips and for Intel Macs. "
+            "So far only one of them has been installed, on one Mac.",
             "It adds printing only. It does not set up scanning, or printing from "
             "an iPhone."])
 
     def test_one_model_printed(self):
         points = self.points([make_driver(reports=released_reports())])
         self.assertEqual(points[0],
-                         "So far one model has printed with this installer: the "
-                         "Synthetic One, on macOS 26. The other models are on the "
-                         "driver authors' list, but nobody has reported a print "
-                         "with this installer for them yet.")
+                         "So far one model has printed with these installers: the "
+                         "Synthetic One, on macOS 26. The other models are on their "
+                         "driver authors' lists, but nobody has reported a print "
+                         "for them yet.")
 
     def test_two_models_printed(self):
         reports = released_reports()
@@ -281,6 +281,19 @@ class FirstPersonTest(unittest.TestCase):
                          "signed with a certificate from Apple and checked by Apple. "
                          "This installer is not signed yet. These steps tell macOS "
                          "that you want to open it anyway.")
+
+    def test_macos_support_by_print_report(self):
+        # Requirement 3.3: with a shown Print_Report, MACOS_SUPPORT; without,
+        # MACOS_SUPPORT_UNINSTALLED, on every Model_Page of that driver.
+        cases = ((released_reports(),
+                  "This package supports macOS 13 and later. Only macOS 26 was tested."),
+                 (None, "This package supports macOS 13 and later. It was built and "
+                        "checked on macOS 26, but nobody has installed it yet."))
+        for reports, expected in cases:
+            driver = make_driver(reports=reports)
+            for model in driver.data["models"]:
+                page = parse(pages.model_page(driver, model, LINKS))
+                self.assertEqual(page.root.find("p", "macos-support").text(), expected)
 
     def test_kiro_texts_say_i(self):
         self.assertEqual(texts.HOME_BUILD_TEXT,
