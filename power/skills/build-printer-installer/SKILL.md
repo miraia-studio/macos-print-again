@@ -93,6 +93,8 @@ command -v python3
 command -v git
 ```
 
+Then run `python3 --version`. Any `python3` of version 3.9 or later works, because the builder uses only the standard library.
+
 The builder always needs these tools:
 
 | Tool | Used for | Where it comes from |
@@ -105,7 +107,7 @@ The builder always needs these tools:
 | `cupstestppd` | checks each settings file | macOS, in `/usr/bin` |
 | `pkgbuild` | makes the package parts | macOS, in `/usr/bin` |
 | `productbuild` | joins the parts into one package | macOS, in `/usr/bin` |
-| `pkgutil` | expands the package to check it | macOS, in `/usr/bin` |
+| `pkgutil` | expands the package to check it | macOS, in `/usr/sbin` |
 | `lsbom` | checks owners and modes in the package | macOS, in `/usr/bin` |
 
 Depending on the driver, the builder also needs some of these. Check them again
@@ -129,7 +131,7 @@ How the User installs a missing tool. Show the command; the User runs it.
   `brew install autoconf automake libtool`.
 
 `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil`, `lsbom` and `ppdc` come
-with macOS. If one of them is missing, say so and stop: this skill knows no way
+with macOS, in `/usr/bin` or `/usr/sbin`. If one of them is missing, say so and stop: this skill knows no way
 to install it.
 
 A tool found in `/opt/homebrew/bin` or `/usr/local/bin` is fine for building.
@@ -208,8 +210,10 @@ Find these facts and write down where each one comes from.
 
 Pin a full 40-character commit.
 
-Use the newest commit of the main branch, or the commit of the newest release
-tag:
+Prefer the newest release tag. If the main branch has commits after it, list them to the User and let the User choose.
+Show each later commit with its subject line (`git -C sources/<id> log --oneline <tag>..HEAD`),
+and say in plain words which ones change models or printing. Then find the
+full commit:
 
 ```
 git -C sources/<id> rev-parse HEAD
@@ -235,6 +239,7 @@ Use the version the project gives itself, for example in `CMakeLists.txt`,
 `configure.ac`, a `VERSION` file or the newest release tag. It must be whole
 numbers separated by dots, such as `1.4` or `2.0.3`. If the project has no
 version, ask the User.
+When the source files disagree about the version, use the version of the pinned tag and tell the User.
 
 ### The build system
 
@@ -245,6 +250,10 @@ Look at the top folder:
 - `configure` or `configure.ac`: autotools. Read `configure.ac` for options
   such as `--disable-<part>` or `--without-<library>`.
 - A plain `Makefile`: read its variables and targets.
+
+If the build writes into its own source folder, copy the source into {work} first and build in that copy.
+Make the first step `["cp", "-R", "{src}", "{work}/<id>"]` and point every later
+step at `{work}/<id>`. `{src}` then stays as it was unpacked.
 
 Find the target that builds the filter and the name of the program file.
 
@@ -265,13 +274,19 @@ If the driver has more than one filter, find out which settings files use
 which. One recipe installs one filter. Leave out settings files that name
 another filter with a `filter_not` rule.
 
+A second filter that calls the first by its upstream name at a fixed path cannot work after the rename. Leave its models out with a filter_not rule.
+
 ### Where the settings files come from
 
-- A `.drv` file: the settings files are made by `ppdc`. Find out whether the
-  build writes the `.drv` file into the build folder (CMake often does, from a
-  `.drv.in` file) or whether it is only in the source.
+- `.drv` files: the settings files are made by `ppdc`. Find out whether the
+  build writes the `.drv` files into the build folder (CMake often does, from a
+  `.drv.in` file, and some projects use a script of their own) or whether they
+  are only in the source. A driver may have several.
 - `.ppd` files in one folder of the source: they are used as they are, except
   for the lines the builder rewrites (see "Settings files" below).
+  Settings files committed to a repository can be older than the driver's own list of models. Translated copies with the same *ModelName make the builder stop on clashing names.
+  Compare the files with the model list in the build files, and prefer the
+  files the build makes.
 - `.ppd` files made by the build, for example by a script: find the step that
   makes them and the folder they go to.
 
@@ -297,8 +312,11 @@ with an exclude rule. The reason names the missing part in plain words, for
 example "Needs the <library> compression library, which this package does not
 include." Find out how such models are marked: often by a value in their
 settings files, such as a `cupsCompression` value, or only by their names.
+In a .drv file, the cupsCompression value is the last field of the ColorModel line.
+Read the code that handles each value to learn which ones need the part.
 
 When you know the build system, go back to Step 1 and check its tools.
+Also check every program that the driver's build files call, for example pkg-config, and show the User how to install a missing one.
 
 ## Step 5: write the recipe
 
@@ -384,6 +402,17 @@ their own, so such a step needs `["/bin/sh", "-c", "cd '{work}' && '{src}/config
 The maintainers have not tried this form with the builder. Tell the User so,
 and read the build log with care.
 
+A variable given on the make command line replaces the Makefile's own value, including every +=. Read the Makefile and carry over the flags it needs.
+Also look for:
+
+- a separate variable for the link flags, which then needs the `-arch` and
+  `-mmacosx-version-min` flags too;
+- dependency files made with `-MM`, which may fail with two `-arch` flags; turn
+  that rule off if the Makefile has a variable for it;
+- a hard-coded `-g`, and compiler names such as `gcc` or `g++`: pass
+  `CC=clang` and `CXX=clang++`;
+- include or library paths under `/opt/local` or `/opt/homebrew`.
+
 Do not add a step that strips the filter after it is linked. That changes the
 file after the linker signed its `arm64` part, and the signature breaks.
 
@@ -393,7 +422,13 @@ The `ppds` field has a `kind`, either `ppdc` or `files`.
 
 ```json
 "ppds": {"kind": "ppdc", "drv": "<path of the .drv file in {work}>"}
+"ppds": {"kind": "ppdc", "drv": ["<first .drv in {work}>", "<second .drv in {work}>"]}
 ```
+
+When the settings files come from several .drv files, list them all in drv, in the order of the driver's own list.
+The builder runs `ppdc` on each one and takes the files of all of them. Two
+`.drv` files that make a file with the same name are a stop.
+Never write a wrapper `.drv` file that includes the others.
 
 The builder runs `ppdc` on `{work}/<drv>`, where `drv` is the path of the `.drv` file in the build folder, and takes every `.ppd` file it
 writes. The `.drv` file must be in `{work}`. If it is only in the source, add a
@@ -548,6 +583,8 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="<skill>/scripts" python3 -m resurrect.buil
 the filter and its installed name, each build step with the placeholders, where
 the settings files come from, each exclude rule, each maker fix, and the
 hand-written files. Read it back to the User in plain words.
+
+check cannot tell whether the build steps will work. Only build shows that.
 
 On a mistake it prints one line, `Stopped at recipe: <file>: field "<name>" <problem>.`,
 and exits 1. The line names the field, for example `exclude_rules[2].printer`.

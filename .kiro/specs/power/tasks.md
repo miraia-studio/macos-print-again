@@ -55,12 +55,12 @@ Rules for every task:
 - [x] 6. Checkpoint
   - [x] 6.1 Run the whole suite and show the output. Show `git status --short` and the list of files under `power/`. Commit with the message `Power: manifest, skill, builder copy and tests`. Do not push. Report, and ask the human to read `SKILL.md` before task 7.
 
-- [ ] 7. Early_Check
-  - [ ] 7.1 Ask the fetch question from design.md and wait for the answer. Make the temporary folder, copy the Skill, and invoke the sub-agent with the prompt from design.md.
+- [x] 7. Early_Check
+  - [x] 7.1 Ask the fetch question from design.md and wait for the answer. Make the temporary folder, copy the Skill, and invoke the sub-agent with the prompt from design.md.
     - _Requirements: 6.1_
-  - [ ] 7.2 Run `check` on the sub-agent's recipe with this repository's builder and show the output. Report the result, how the scripts path was found, and where the Skill left the sub-agent without an answer. Say that the isolation was by instruction only.
+  - [x] 7.2 Run `check` on the sub-agent's recipe with this repository's builder and show the output. Report the result, how the scripts path was found, and where the Skill left the sub-agent without an answer. Say that the isolation was by instruction only.
     - _Requirements: 6.1_
-  - [ ] 7.3 Propose each Skill change with its diff. Make a change only after the human's yes. Then run the tests and commit.
+  - [x] 7.3 Propose each Skill change with its diff. Make a change only after the human's yes. Then run the tests and commit.
     - _Requirements: 5, 6.1_
 
 - [ ] 8. Window_Check

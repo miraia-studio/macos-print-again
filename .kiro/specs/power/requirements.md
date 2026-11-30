@@ -5,6 +5,7 @@
 The power `printagain-builder` packages the installer builder for Kiro users, so that a user can write a recipe for an open-source printer driver and build a macOS installer package on their own Mac. It has one skill, `build-printer-installer`, and a copy of the builder. It ships no recipes, and nothing a user builds with it goes onto the website.
 
 The power is checked by using it: first a sub-agent, then the human in a new Kiro window on an empty folder, asks it for a splix recipe. After the maintainers' review that recipe becomes `recipes/splix`, from which the builder makes the site's Samsung and Xerox installer.
+After the Early_Check, the Skill was changed with what that check learned from splix, and the recipe format gained a list of `.drv` files (installer-builder Requirement 4.14) for the same reason. The Window_Check is therefore not a blind test of the Skill on a new driver. It shows whether an agent that has only the Power, with the Skill as improved after the Early_Check, makes a splix recipe that passes `check`, builds and passes the review.
 
 Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.kiro/steering/tech.md` ("The power", "Recipes") and `.kiro/steering/structure.md`. The recipe format and the builder's behaviour are fixed in `.kiro/specs/installer-builder/`. This document does not repeat them.
 

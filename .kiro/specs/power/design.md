@@ -113,6 +113,8 @@ Fixed sentences:
 | 5.6 | `A build step never fetches anything from the network and never writes outside {work}.` and `Show the User the build steps before the first build.` |
 | 5.9 | `Building runs the driver's own build scripts on your Mac, under your account.`, followed in the same message template by `Source: <URL>`, `Commit: <commit>` and `Shall I build it? (yes or no)`, and the rule `Build only after the User says yes.` |
 
+After the Early_Check, more fixed sentences were added for what it found: Python 3.9 or later, other programs the build calls, tag or later commits, the version, builds inside the source folder, make variables, stale and translated settings files, a second filter, `cupsCompression` in `.drv` files, what `check` cannot tell, and several `.drv` files. They are listed under `early check` in `tests/test_power_skill.py`.
+
 ## Testing Strategy
 
 The test modules are new, under `tests/`, and use `unittest`. None of them fetches anything or needs a printer.
@@ -157,6 +159,8 @@ This is an agent procedure, not code. The isolation is by instruction only, beca
 5. The agent reports the following to the human. Did the recipe pass `check`? How did the sub-agent find the scripts path? Where did the Skill leave it without an answer? Then it proposes each Skill change with its diff, and makes it only after her yes. The temporary folder stays until the human says to remove it.
 
 ## Window_Check
+
+After the Early_Check, the Skill was changed with what that check learned from splix, and the recipe format gained a list of `.drv` files (installer-builder Requirement 4.14) for the same reason. The Window_Check is therefore not a blind test of the Skill on a new driver. It shows whether an agent that has only the Power, with the Skill as improved after the Early_Check, makes a splix recipe that passes `check`, builds and passes the review.
 
 Steps given to the human:
 

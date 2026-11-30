@@ -43,6 +43,29 @@ FIXED = {
     "5.6 build steps": ["A build step never fetches anything from the network and never "
                         "writes outside {work}.",
                         "Show the User the build steps before the first build."],
+    "early check": [
+        "Any `python3` of version 3.9 or later works, because the builder uses only "
+        "the standard library.",
+        "Also check every program that the driver's build files call, for example "
+        "pkg-config, and show the User how to install a missing one.",
+        "Prefer the newest release tag. If the main branch has commits after it, list "
+        "them to the User and let the User choose.",
+        "When the source files disagree about the version, use the version of the "
+        "pinned tag and tell the User.",
+        "If the build writes into its own source folder, copy the source into {work} "
+        "first and build in that copy.",
+        "A variable given on the make command line replaces the Makefile's own value, "
+        "including every +=. Read the Makefile and carry over the flags it needs.",
+        "Settings files committed to a repository can be older than the driver's own "
+        "list of models. Translated copies with the same *ModelName make the builder "
+        "stop on clashing names.",
+        "A second filter that calls the first by its upstream name at a fixed path "
+        "cannot work after the rename. Leave its models out with a filter_not rule.",
+        "In a .drv file, the cupsCompression value is the last field of the ColorModel line.",
+        "check cannot tell whether the build steps will work. Only build shows that.",
+        "When the settings files come from several .drv files, list them all in drv, "
+        "in the order of the driver's own list.",
+    ],
     "5.9": ["Building runs the driver's own build scripts on your Mac, under your account.",
             "Build only after the User says yes."],
 }
@@ -115,6 +138,17 @@ class SkillTextTest(unittest.TestCase):
         for criterion, sentences in FIXED.items():
             for sentence in sentences:
                 self.assertTrue(sentence in self.flat, f"{criterion}: {sentence}")
+
+    def test_tool_folders(self) -> None:
+        rows = {m.group(1): m.group(2) for m in
+                re.finditer(r"(?m)^\| `([a-z+]+)` \|.*\| ([^|]*) \|$", self.body)}
+        self.assertIn("/usr/sbin", rows["pkgutil"])
+        for tool in ("cupstestppd", "pkgbuild", "productbuild", "lsbom", "ppdc"):
+            self.assertIn("/usr/bin", rows[tool], tool)
+
+    def test_no_wrapper_trick(self) -> None:
+        for text in ("\\173", "\\175", "printf"):
+            self.assertNotIn(text, self.body)
 
     def test_consent_message_is_one_block(self) -> None:
         blocks = re.findall(r"```\n(.*?)```", self.body, re.S)
