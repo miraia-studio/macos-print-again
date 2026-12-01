@@ -117,6 +117,8 @@ After the Early_Check, more fixed sentences were added for what it found: Python
 
 After the Window_Check, seven more fixed sentences were added for what it found: several copies of the skill, public web pages, a package for every model, a tool the build can do without, dependency files, GNU-style commands, and what stays on the User's Mac. They are listed under `window check` in `tests/test_power_skill.py`.
 
+After the blind check with carps-cups, three more fixed sentences were added: a part the build cannot leave out, a licence with no stated version, and the files the project's own install step places. They are listed under `carps-cups check` in `tests/test_power_skill.py`.
+
 ## Testing Strategy
 
 The test modules are new, under `tests/`, and use `unittest`. None of them fetches anything or needs a printer.

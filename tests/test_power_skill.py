@@ -84,6 +84,11 @@ FIXED = {
         "any log you wrote, the output folder, and the builder's clone in "
         "~/Library/Caches/resurrect-builder/<id>. Remove none of them yourself.",
     ],
+    "carps-cups check": [
+        'If the build system has no option to leave out a part that only left-out models need, stop and tell the User. Write a stand-in header or library for that part only after the User says yes, and tell the User that the package is built with it.',
+        'If no source file states which version of the licence applies, tell the User and use the -only SPDX name.',
+        "List every file the project's own install step places, and tell the User which ones the package leaves out and why.",
+    ],
     "5.9": ["Building runs the driver's own build scripts on your Mac, under your account.",
             "Build only after the User says yes."],
 }

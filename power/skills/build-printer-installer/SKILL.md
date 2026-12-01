@@ -236,6 +236,7 @@ one commit on the hosting site, for example
   "version 2 of the License" alone means `GPL-2.0-only`. Use the SPDX name.
 - If the licence file and the headers disagree, tell the User and use what the
   headers say.
+- If no source file states which version of the licence applies, tell the User and use the -only SPDX name.
 
 ### The package version
 
@@ -260,6 +261,7 @@ Make the first step `["cp", "-R", "{src}", "{work}/<id>"]` and point every later
 step at `{work}/<id>`. `{src}` then stays as it was unpacked.
 
 Find the target that builds the filter and the name of the program file.
+List every file the project's own install step places, and tell the User which ones the package leaves out and why.
 
 ### The filter
 
@@ -310,6 +312,7 @@ The filter may link only against libraries in `/usr/lib/` and `/System/`. A
 library from Homebrew or elsewhere would be missing on another Mac, so the
 builder stops when the filter links against one. Build without the optional
 part, using the build system's own option to turn it off.
+If the build system has no option to leave out a part that only left-out models need, stop and tell the User. Write a stand-in header or library for that part only after the User says yes, and tell the User that the package is built with it.
 
 Models that need the part then cannot print with this package. Leave them out
 with an exclude rule. The reason names the missing part in plain words, for
