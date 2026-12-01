@@ -165,6 +165,13 @@ def _check_package(data: dict) -> None:
     _check(package, "size", p, _size)
     _check(package, "version", p, _text)
     _check(package, "identifier_prefix", p, _text)
+    # Optional (installer-builder --same-files-as): earlier packages whose
+    # installed files are byte for byte the same; their reports count.
+    if "same_files_as" in package:
+        same = _list(package, "same_files_as", p)
+        for i, value in enumerate(same):
+            if not _sha256(value):
+                raise _Invalid(f"package.same_files_as[{i}]")
     identifiers = _list(package, "identifiers", p)
     for i, value in enumerate(identifiers):
         if not isinstance(value, str):

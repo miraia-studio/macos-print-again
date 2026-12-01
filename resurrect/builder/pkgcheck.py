@@ -239,9 +239,12 @@ def check_payload_set(actual: Set[str], expected: Set[str]) -> None:
 # builder's account (user, group, uid, gid) for each component's Bom and
 # Payload there; it is compressed, so no check of the expanded package sees
 # it. The package is joined again with xar --distribution, which keeps only
-# name, type, mode and data.
+# name, type, mode and data. --no-compress 'Payload$' stores each Payload
+# as it is (application/octet-stream), as productbuild does; without it xar
+# gzips it a second time and pkgutil --payload-files cannot read it.
 TOC_OWNER_TAGS = ("user", "group", "uid", "gid")
 REPACKED = "repacked.pkg"
+PAYLOAD_ENCODING = "application/octet-stream"
 
 
 def repack(package: Path, expanded: Path, work_folder: Path) -> None:
@@ -252,7 +255,8 @@ def repack(package: Path, expanded: Path, work_folder: Path) -> None:
     out = Path(work_folder) / REPACKED
     if os.path.lexists(out):
         raise Stop(STEP, f"{out} already exists")
-    errors.run(["xar", "--distribution", "-cf", str(out)] + names, STEP, cwd=expanded)
+    errors.run(["xar", "--distribution", "--no-compress", "Payload$", "-cf", str(out)]
+               + names, STEP, cwd=expanded)
     if not out.is_file():
         raise Stop(STEP, f"xar did not write {out}")
     try:
@@ -281,6 +285,13 @@ def check_toc(package: Path, names: Optional[List[str]] = None) -> None:
         root = ET.fromstring(toc)
     except ET.ParseError as exc:
         raise Stop(STEP, f"the table of contents of {package} is not XML: {exc}") from exc
+    for entry in root.iter("file"):
+        if entry.findtext("name") == "Payload":
+            encoding = entry.find("data/encoding")
+            style = encoding.get("style") if encoding is not None else None
+            if style != PAYLOAD_ENCODING:
+                raise Stop(STEP, f"a Payload in {package} is stored as {style}, "
+                                 f"not {PAYLOAD_ENCODING}")
     for element in root.iter():
         if element.tag in TOC_OWNER_TAGS:
             raise Stop(STEP, f"the table of contents of {package} has a <{element.tag}> "
@@ -301,6 +312,38 @@ def check_same_tree(first: Path, second: Path) -> None:
                          "again changed its contents")
 
 
+def _payload_files(root: Path) -> Dict[str, Tuple[int, bytes]]:
+    """Every file under each component's Payload folder of a
+    pkgutil --expand-full tree, as path -> (mode, bytes)."""
+    found = {}
+    for payload in sorted(root.glob("*/Payload")):
+        for path in sorted(payload.rglob("*")):
+            if path.is_file() and not path.is_symlink():
+                rel = f"{payload.parent.name}/{path.relative_to(payload).as_posix()}"
+                found[rel] = (stat.S_IMODE(path.stat().st_mode), path.read_bytes())
+    return found
+
+
+def same_files(earlier: Path, package: Path, work_folder: Path) -> None:
+    """Stop unless every installed file of ``package`` has the same bytes
+    and mode as in the ``earlier`` package, and no file is missing or extra
+    (installer-builder Requirement 6.14)."""
+    trees = []
+    for pkg, name in ((earlier, "earlier-full"), (package, "final-full")):
+        tree = Path(work_folder) / name
+        if os.path.lexists(tree):
+            raise Stop(STEP, f"{tree} already exists")
+        errors.run(["pkgutil", "--expand-full", str(pkg), str(tree)], STEP)
+        trees.append(_payload_files(tree))
+    old, new = trees
+    if not new:
+        raise Stop(STEP, f"pkgutil --expand-full of {package} gave no installed files")
+    differ = sorted(set(old) ^ set(new)) or sorted(k for k in new if new[k] != old[k])
+    if differ:
+        raise Stop(STEP, f"the installed files differ from {earlier}, "
+                         f"first {differ[0]}")
+
+
 def check_package(result, work_folder) -> int:
     """Run every check on result.path (a package.PackageResult). Prints the
     "._" line when there are such entries and returns their count. Raises
@@ -308,6 +351,7 @@ def check_package(result, work_folder) -> int:
     expanded = expand(result.path, Path(work_folder))
     repack(result.path, expanded, Path(work_folder))
     check_toc(result.path)
+    errors.run(["pkgutil", "--payload-files", str(result.path)], STEP)
     check_same_tree(expanded, expand(result.path, Path(work_folder), "expanded-final"))
     check_no_scripts_entry(expanded)
     folders = check_components(expanded, result)

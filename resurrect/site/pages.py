@@ -145,7 +145,8 @@ def _shown(driver: Driver) -> reports_module.Shown:
     if found is None:
         return reports_module.Shown(print_reports=[], removal_reports=[])
     return reports_module.shown(found, driver.data["package"]["sha256"],
-                                driver.id, say=_quiet)
+                                driver.id, say=_quiet,
+                                same_files_as=driver.data["package"].get("same_files_as", ()))
 
 
 def _vendor_notes(driver: Driver, model_name: str) -> List[dict]:

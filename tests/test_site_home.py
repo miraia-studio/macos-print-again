@@ -213,6 +213,31 @@ class GoodToKnowTest(unittest.TestCase):
         self.assertTrue(points[0].startswith("Nobody has reported a print"))
 
 
+class SameFilesTest(unittest.TestCase):
+    """Website Requirement 1.16: a report on an earlier package whose
+    installed files are the same counts; any other SHA-256 does not."""
+
+    def test_report_on_an_earlier_package_with_the_same_files(self):
+        old = "1" * 64
+        for same, printed in (([old], True), (["2" * 64], False), (None, False)):
+            data = synthetic_data()
+            if same is not None:
+                data["package"]["same_files_as"] = same
+            driver = make_driver(data, reports=synthetic_reports(old))
+            page = parse(pages.model_page(driver, driver.data["models"][0], LINKS))
+            with self.subTest(same=same):
+                self.assertEqual(page.root.find("p", "tested").text().endswith(
+                    "Printed on paper with macOS 26 on 2 January 2026."), printed)
+
+    def test_bad_same_files_as_stops(self):
+        from resurrect.builder.errors import Stop
+        data = synthetic_data()
+        data["package"]["same_files_as"] = ["not a checksum"]
+        with self.assertRaises(Stop) as caught:
+            make_driver(data)
+        self.assertIn("package.same_files_as[0]", caught.exception.message)
+
+
 class MakerAndFamiliarTest(unittest.TestCase):
     """Requirements 2.8, 2.12."""
 

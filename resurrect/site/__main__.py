@@ -180,7 +180,8 @@ def _run(options: argparse.Namespace, state: _State) -> int:
         driver.reports = reports_module.load_reports(
             driver, Path(options.recipes), say=_say)
         reports_module.shown(driver.reports, driver.data["package"]["sha256"],
-                             driver.id, say=_say)
+                                driver.id, say=_say,
+                                same_files_as=driver.data["package"].get("same_files_as", ()))
 
     state.step = PAGES
     rendered, names = _render(drivers, base, options.repository)

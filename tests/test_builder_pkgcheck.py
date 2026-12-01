@@ -8,6 +8,7 @@ from __future__ import annotations
 # real tools and checks it. Nothing is installed, no sudo, no network.
 import contextlib
 import io
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -122,7 +123,9 @@ def package_result(path: Path) -> package.PackageResult:
 CLEAN_TOC = """<?xml version="1.0" encoding="UTF-8"?>
 <xar><toc><creation-time>2026-01-01T00:00:00</creation-time>
 <file id="1"><name>Distribution</name><type>file</type><mode>0644</mode></file>
-<file id="2"><name>filter.pkg</name><type>directory</type><mode>0755</mode></file>
+<file id="2"><name>filter.pkg</name><type>directory</type><mode>0755</mode>
+<file id="3"><name>Payload</name><type>file</type><mode>0644</mode>
+<data><encoding style="application/octet-stream"/></data></file></file>
 </toc></xar>"""
 
 
@@ -150,8 +153,10 @@ class FakeTools:
         args = list(args)
         self.calls.append(args)
         stdout = b""
-        if args[:3] == ["xar", "--distribution", "-cf"]:
-            Path(args[3]).write_bytes(b"synthetic repacked package")
+        if args[:5] == ["xar", "--distribution", "--no-compress", "Payload$", "-cf"]:
+            Path(args[5]).write_bytes(b"synthetic repacked package")
+        elif args[:2] == ["pkgutil", "--payload-files"]:
+            stdout = b"./synthetic-file\n"
         elif args[:2] == ["xar", "--dump-toc=-"]:
             stdout = self.toc.encode("utf-8")
         elif args[:2] == ["pkgutil", "--expand"]:
@@ -215,7 +220,7 @@ class TocTest(CheckTest):
         outcome, printed = self.check(fake)
         self.assertEqual(outcome, 0)
         xar = [c for c in fake.calls if c[0] == "xar"]
-        self.assertEqual(xar[0], ["xar", "--distribution", "-cf", str(self.work / "repacked.pkg"),
+        self.assertEqual(xar[0], ["xar", "--distribution", "--no-compress", "Payload$", "-cf", str(self.work / "repacked.pkg"),
                                   "Distribution", "docs.pkg", "filter.pkg", "ppds.pkg"])
         self.assertEqual(xar[1], ["xar", "--dump-toc=-", "-f", str(self.pkg)])
         self.assertEqual(self.pkg.read_bytes(), b"synthetic repacked package")
@@ -226,8 +231,8 @@ class TocTest(CheckTest):
         for tag in ("user", "group", "uid", "gid"):
             with self.subTest(tag=tag):
                 fake = FakeTools()
-                fake.toc = CLEAN_TOC.replace("<mode>0644</mode>",
-                                             f"<mode>0644</mode><{tag}>x</{tag}>")
+                fake.toc = CLEAN_TOC.replace("<mode>0755</mode>",
+                                             f"<mode>0755</mode><{tag}>x</{tag}>")
                 outcome, _ = self.check(fake)
                 self.assertIsInstance(outcome, Stop)
                 self.assertEqual(outcome.message,
@@ -246,6 +251,53 @@ class TocTest(CheckTest):
                               caught.exception.message)
             pkgcheck.check_toc(self.pkg, ["someoneelse"])
 
+    def test_payload_stored_with_gzip_stops(self):
+        fake = FakeTools()
+        fake.toc = CLEAN_TOC.replace("application/octet-stream", "application/x-gzip")
+        outcome, _ = self.check(fake)
+        self.assertIsInstance(outcome, Stop)
+        self.assertEqual(outcome.message, f"a Payload in {self.pkg} is stored as "
+                                          "application/x-gzip, not application/octet-stream")
+
+    def test_payload_files_must_succeed(self):
+        class Failing(FakeTools):
+            def __call__(self, args, timeout, cwd=None):
+                if list(args[:2]) == ["pkgutil", "--payload-files"]:
+                    return system.CommandResult(tuple(args), 1, b"",
+                                                b"cpio read error: bad file format\n")
+                return super().__call__(args, timeout, cwd)
+        outcome, _ = self.check(Failing())
+        self.assertIsInstance(outcome, Stop)
+        self.assertIn("pkgutil --payload-files", outcome.message)
+        self.assertIn("cpio read error", outcome.message)
+
+    def test_same_files_compares_every_installed_file(self):
+        def tree(root, files):
+            for rel, data in files.items():
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+        def fake_for(old_files, new_files):
+            def run(args, timeout):
+                tree(Path(args[3]), old_files if args[3].endswith("earlier-full") else new_files)
+                return system.CommandResult(tuple(args), 0, b"", b"")
+            return run
+        same = {"filter.pkg/Payload/f": b"filter", "filter.pkg/Bom": b"a"}
+        cases = [({"filter.pkg/Bom": b"b", **{k: v for k, v in same.items() if k != "filter.pkg/Bom"}}, None),
+                 ({"filter.pkg/Payload/f": b"other"}, "first filter.pkg/f"),
+                 ({"filter.pkg/Payload/f": b"filter", "filter.pkg/Payload/g": b"x"}, "first filter.pkg/g")]
+        for i, (new, stop) in enumerate(cases):
+            work = self.tmp / f"same{i}"
+            work.mkdir()
+            with self.subTest(i=i), mock.patch("resurrect.system.run", fake_for(same, new)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                if stop is None:
+                    pkgcheck.same_files(self.pkg, self.pkg, work)
+                else:
+                    with self.assertRaises(Stop) as caught:
+                        pkgcheck.same_files(self.pkg, self.pkg, work)
+                    self.assertTrue(caught.exception.message.endswith(stop))
+
     def test_changed_contents_stop(self):
         a, b = self.tmp / "a", self.tmp / "b"
         for folder, data in ((a, b"one"), (b, b"two")):
@@ -263,16 +315,17 @@ class GoodPackageTest(CheckTest):
         e = self.expanded
         self.assertEqual(fake.calls, [
             ["pkgutil", "--expand", str(self.pkg), str(e)],
-            ["xar", "--distribution", "-cf", str(self.work / "repacked.pkg"),
+            ["xar", "--distribution", "--no-compress", "Payload$", "-cf", str(self.work / "repacked.pkg"),
              "Distribution", "docs.pkg", "filter.pkg", "ppds.pkg"],
             ["xar", "--dump-toc=-", "-f", str(self.pkg)],
+            ["pkgutil", "--payload-files", str(self.pkg)],
             ["pkgutil", "--expand", str(self.pkg), str(self.work / "expanded-final")],
             ["lsbom", "-p", "fmug", str(e / "filter.pkg" / "Bom")],
             ["lsbom", "-p", "fmug", str(e / "ppds.pkg" / "Bom")],
             ["lsbom", "-p", "fmug", str(e / "docs.pkg" / "Bom")],
         ])
         shown = ["$ " + " ".join(c) for c in fake.calls]
-        shown[1] = f"$ (cd {e} && {' '.join(fake.calls[1])})"
+        shown[1] = f"$ (cd {e} && {shlex.join(fake.calls[1])})"
         self.assertEqual(printed.splitlines(), shown)
         self.assertNotIn("Payload:", printed)
 
@@ -504,6 +557,11 @@ class RealPackageCheckTest(pkgtests.Folders):
         toc = system.run(["xar", "--dump-toc=-", "-f", str(result.path)], timeout=60).stdout
         for tag in (b"<user>", b"<group>", b"<uid>", b"<gid>"):
             self.assertNotIn(tag, toc)
+        listed = system.run(["pkgutil", "--payload-files", str(result.path)], timeout=60)
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertTrue(listed.stdout.strip())
+        with contextlib.redirect_stdout(io.StringIO()):
+            pkgcheck.same_files(result.path, result.path, self.work)
         lines = out.getvalue().splitlines()
         if count:
             self.assertEqual(lines[-1], DOT_LINE.format(n=count))

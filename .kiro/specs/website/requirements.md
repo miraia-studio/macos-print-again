@@ -60,6 +60,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 14. IF a Data_File has a `format` other than 2, a model whose `maker_fix_reason` is neither non-empty text nor `null`, or an excluded entry whose `printer` is not `true` or `false`, THEN THE Generator SHALL stop and name the file and the field.
 
 15. THE Reports_File MAY hold the list `driver_notes`; each entry SHALL be exactly {"sentence": <non-empty text>}. THE Generator SHALL apply the checks of criteria 5, 9 and 11 to each Driver_Note as to a Vendor_Note sentence: a missing or bad field or an unknown key stops naming the entry, a Banned_Phrase stops, and Private_Text stops naming the kind. The agent SHALL write a Driver_Note only from the human's own words.
+16. WHEN the Data_File `package` holds `same_files_as`, a list of SHA-256 values, THE Generator SHALL treat a Print_Report or Removal_Report whose `package_sha256` is in that list as shown, like one on the Package itself. The builder writes the list only after it checked that the installed files are byte for byte the same (installer-builder `--same-files-as`). The wording of the tested line does not change: it names no package.
 ### Requirement 2: Pages and file names
 
 **User Story:** As a printer owner who lands from a search, I want one page for my model at a stable address, so that the link I found keeps working.

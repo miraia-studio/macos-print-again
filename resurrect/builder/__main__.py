@@ -63,6 +63,7 @@ class BuildOptions:
     work_folder: Path
     temp_out: Path
     shown_out: str
+    same_files_as: Optional[Path] = None  # --same-files-as
 
 
 @dataclass
@@ -113,10 +114,15 @@ def build_recipe(recipe, options: BuildOptions,
 
     state.step = pkgcheck.STEP
     dot_underscore = pkgcheck.check_package(result, work_folder)
+    earlier = options.same_files_as
+    if earlier is not None:
+        pkgcheck.same_files(earlier, result.path, work_folder)
 
     state.step = data_module.STEP
     data = data_module.build_data(recipe, result, options.prefix, archive,
                                   prepared, excluded)
+    if earlier is not None:
+        data["package"]["same_files_as"] = [data_module.file_facts(earlier)["sha256"]]
     data_path = data_module.write_data(data, temp_out)
     return BuildResult(
         data=data,
@@ -152,6 +158,9 @@ def _parser() -> argparse.ArgumentParser:
                        help=f"the package identifier prefix (default: {data_module.PLACEHOLDER_PREFIX})")
     build.add_argument("--yes", action="store_true", help="fetch the source without asking")
     build.add_argument("--keep-work", action="store_true", help="keep the work folder after a successful build")
+    build.add_argument("--same-files-as", metavar="PKG", type=Path, default=None,
+                       help="an earlier package whose installed files must be byte for "
+                            "byte the same; its SHA-256 goes into data.json")
     build.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
     build.set_defaults(handler=_build)
     return parser
@@ -188,6 +197,8 @@ def _build(options: argparse.Namespace, state: _State) -> int:
     state.step = START
     if os.geteuid() == 0:
         raise Stop(START, ROOT_MESSAGE)
+    if options.same_files_as is not None and not options.same_files_as.is_file():
+        raise Stop(START, f"--same-files-as {options.same_files_as} is not a file")
     if options.out is not None:
         state.step = OUTPUT
         _out_must_not_exist(options.out)
@@ -213,7 +224,7 @@ def _build(options: argparse.Namespace, state: _State) -> int:
         result = build_recipe(loaded, BuildOptions(
             cache=options.cache, yes=options.yes, prefix=options.prefix,
             work_folder=state.work_folder, temp_out=temp_out,
-            shown_out=shown_out), state)
+            shown_out=shown_out, same_files_as=options.same_files_as), state)
         state.step = OUTPUT
         _out_must_not_exist(shown_out)
         os.rename(temp_out, out)

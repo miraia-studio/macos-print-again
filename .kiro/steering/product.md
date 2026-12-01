@@ -86,7 +86,7 @@ Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishin
 - A print counts when both are true: the human says what is on the paper, and `lpstat` shows the job completed on the queue that uses the package's driver, with no other job for that printer waiting or completed in between.
 - Optional: two status queries before the page is sent, both saying ready, and the page counter read before the job is sent and again only after the job has left the queue, waiting up to about three minutes for the rise. When either is not done, the report says so plainly and says why.
 - Record whether macOS filled "Use" with our driver by itself or the human chose it by hand.
-- The package checked on paper is the very file that is published: same SHA-256, no rebuild in between.
+- The package checked on paper is the very file that is published: same SHA-256, no rebuild in between. Decided by the human: a print also counts for a later package whose installed files the builder found byte for byte the same (`--same-files-as`); the data file then names the checked package's SHA-256.
 - The developer's Mac is not a clean Mac: vendor files and years of printer history remain. The report lists what was removed before the check and never calls the state clean.
 
 ## Open points, decided by the human

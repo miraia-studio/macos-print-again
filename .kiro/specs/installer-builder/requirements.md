@@ -113,7 +113,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 10. IF the files in the Package payload, not counting `._` entries and folders, differ from the expected installed paths, THEN THE Builder SHALL stop and print the paths that are missing and the paths that are extra.
 11. IF a payload file is not owned by user 0 and group 0, or its mode differs from the one in `tech.md`, THEN THE Builder SHALL stop and name the file.
 12. WHEN the payload contains `._` entries, THE Builder SHALL print how many there are and SHALL continue.
-13. THE Builder SHALL join the finished Package again so that its table of contents (`xar --dump-toc`) records no owner of any entry, SHALL check that it expands to exactly the same files as before, and SHALL stop IF the table of contents holds a `user`, `group`, `uid` or `gid` entry, the account name of the person who builds, the host name, or a home path. The installed files SHALL stay byte for byte the same.
+13. THE Builder SHALL join the finished Package again so that its table of contents (`xar --dump-toc`) records no owner of any entry, SHALL check that it expands to exactly the same files as before, and SHALL stop IF the table of contents holds a `user`, `group`, `uid` or `gid` entry, the account name of the person who builds, the host name, or a home path. The installed files SHALL stay byte for byte the same. The Payload of each component SHALL stay stored as `application/octet-stream`, as `productbuild` writes it, and `pkgutil --payload-files` on the finished Package SHALL succeed; otherwise THE Builder SHALL stop.
 
 ### Requirement 6: The build command and the Data_File
 
@@ -134,6 +134,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 11. WHILE the identifier prefix is the Placeholder_Identifier, THE Builder SHALL print that this is a development build that must not be published.
 12. THE Data_File SHALL have `format` 2, SHALL give each model entry the field `maker_fix_reason` (the reason of its Maker_Fix, or `null` when it has none), and SHALL give each excluded entry the field `printer` (the `printer` flag of the Exclude_Rule that left it out).
 
+13. WHEN `build` is given `--same-files-as <pkg>`, THE Builder SHALL expand both packages fully and SHALL stop unless every installed file of the new Package has the same bytes and mode as in `<pkg>`, with no file missing or extra; THEN it SHALL write the SHA-256 of `<pkg>` as `package.same_files_as` (a list) into the Data_File. A `<pkg>` that is not a file stops at `start`.
 ### Requirement 7: Messages and exit status
 
 **User Story:** As a maintainer, I want short, plain messages, so that I know what failed without reading a traceback.

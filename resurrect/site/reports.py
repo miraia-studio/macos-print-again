@@ -309,16 +309,19 @@ def load_reports(driver, recipes_dir,
 # Shown reports.
 
 def shown(reports: Reports, sha256: str, driver_id: Optional[str] = None,
-          say: Callable[[str], None] = print) -> Shown:
+          say: Callable[[str], None] = print, same_files_as=()) -> Shown:
     """The Print_Reports and Removal_Reports whose package_sha256 equals
     sha256. Say one line for each one left out: print reports first, then
     removal reports, each in file order. driver_id names the driver in the
     removal line; without it, the name of the Reports_File's folder."""
     if driver_id is None:
         driver_id = reports.path.parent.name
+    # A report on an earlier package with the same installed files counts
+    # (website Requirement 1.16).
+    accepted = {sha256, *same_files_as}
     prints: List[dict] = []
     for entry in reports.print_reports:
-        if entry["package_sha256"] == sha256:
+        if entry["package_sha256"] in accepted:
             prints.append(entry)
         else:
             say(LEFT_OUT_PRINT.format(model=entry["model_name"],
@@ -326,7 +329,7 @@ def shown(reports: Reports, sha256: str, driver_id: Optional[str] = None,
                                       sha=entry["package_sha256"]))
     removals: List[dict] = []
     for entry in reports.removal_reports:
-        if entry["package_sha256"] == sha256:
+        if entry["package_sha256"] in accepted:
             removals.append(entry)
         else:
             say(LEFT_OUT_REMOVAL.format(id=driver_id, date=entry["date"],
