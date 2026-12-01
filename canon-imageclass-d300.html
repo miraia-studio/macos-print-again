@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canon imageCLASS D300 on macOS - printagain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
+</head>
+<body>
+<header class="top">
+<a class="site-name" href="index.html"><span class="mark" aria-hidden="true"></span>printagain</a>
+<span class="site-line">Open-source printer drivers for the Mac</span>
+</header>
+<div class="window">
+<div class="titlebar" aria-hidden="true"><span class="dots"></span><span class="window-title">Canon imageCLASS D300</span></div>
+<main>
+<nav>
+<a href="index.html">printagain</a>
+<span class="crumb">Canon</span>
+</nav>
+<h1>Canon imageCLASS D300 on a Mac</h1>
+<section class="card for-you">
+<h2>Is this for you?</h2>
+<p>Yes, if you have a Canon imageCLASS D300 and a Mac with macOS 13 or later, and your pages come out blank or nothing prints.</p>
+</section>
+<p class="tested"><span class="tested-label">How far this model is tested:</span> Nobody has reported a print with this model yet. It is on the list of the driver&#x27;s authors.</p>
+<p class="macos-support">This package supports macOS 13 and later. It was built and checked on macOS 26, but nobody has installed it yet.</p>
+<div class="get">
+<a class="download" href="https://github.com/miraia-studio/macos-print-again/releases/download/carps-cups-1.0/resurrect-carps-cups-1.0.pkg" target="_blank" rel="noopener noreferrer">Download the installer</a>
+<p>resurrect-carps-cups-1.0.pkg, 54 KB. Free. Not signed yet, so step 1 takes a few more clicks.</p>
+</div>
+<p class="bin-note" id="install">On a Mac set to British English, Trash is called Bin.</p>
+<ol class="steps">
+<li><span class="step">Open the installer.</span>
+<p>macOS opens an installer without asking only when it is signed with a certificate from Apple and checked by Apple. This installer is not signed yet. These steps tell macOS that you want to open it anyway.</p>
+<ol>
+<li>In your Downloads folder, double-click resurrect-carps-cups-1.0.pkg. macOS says &quot;resurrect-carps-cups-1.0.pkg&quot; Not Opened. Click Done, not Move to Trash.
+<img src="screenshot-not-opened.png" alt="The window that says the installer was not opened, with the buttons Done and Move to Bin." width="258" height="264"></li>
+<li>Open the Apple menu, choose System Settings, click Privacy &amp; Security, and scroll down to Security.
+<img src="screenshot-open-anyway-line.png" alt="Privacy &amp; Security settings with the line that says the installer was blocked, and the button Open Anyway." width="461" height="179"></li>
+<li>Next to &quot;resurrect-carps-cups-1.0.pkg&quot; was blocked to protect your Mac, click Open Anyway. macOS asks: Open &quot;resurrect-carps-cups-1.0.pkg&quot;? Click Open Anyway. Do not click Move to Trash, even though it is the blue button. Then use Touch ID, or click Use Password… and enter your Mac password.
+<img src="screenshot-open-anyway-question.png" alt="The question whether to open the installer, with the buttons Move to Bin, Open Anyway and Done." width="258" height="365"></li>
+<li>In the installer, click Continue, then Install. Use Touch ID or your password again. When it says the installation was successful, click Close. If macOS asks whether to move the installer to the Trash, click Keep or Move to Trash; either is fine.</li>
+</ol></li>
+<li><span class="step">Add the printer.</span>
+<ol>
+<li>Turn the printer on. Connect it by USB cable, or to the same network as the Mac.</li>
+<li>Open the Apple menu, choose System Settings, click Printers &amp; Scanners, then Add Printer, Scanner or Fax…. Stay on the Default tab of the Add Printer window. If your printer is not in the list after a minute, turn the printer off and on, and wait about a minute.</li>
+<li>Click your printer. In the Use field, choose the driver <span class="use-name">Canon imageCLASS D300 (Resurrect)</span>. macOS may fill it in by itself. Click Add.</li>
+</ol>
+<details>
+<summary>If the Use field says something else</summary>
+<ol>
+<li>Click the Use menu and choose Select Software.</li>
+<li>Type part of Canon imageCLASS D300 (Resurrect) into the search field.</li>
+<li>Click Canon imageCLASS D300 (Resurrect) in the list, then click OK.</li>
+<li>Click Add.</li>
+</ol>
+</details></li>
+<li><span class="step">Print a page from any app with File &gt; Print, and choose the printer you just added. If nothing prints, turn the printer off and on; the waiting page prints by itself about a minute later.</span></li>
+</ol>
+<section class="card">
+<h2>What this does not do</h2>
+<p>This installer adds printing only. It does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.</p>
+</section>
+<section class="removal">
+<h2>Remove the driver again</h2>
+<p>Nobody has tried these removal steps yet. They will be checked on a real Mac before I call them tested.</p>
+<details>
+<summary>Show the 4 removal steps</summary>
+<ol>
+<li>Open the Apple menu, choose System Settings, then click Printers &amp; Scanners. Click the printer, then click Remove Printer…. Click Remove Printer to confirm.</li>
+<li>Open the folder /Library/Printers/PPDs/Contents/Resources/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/PPDs/Contents/Resources/ and press Return. Select the 12 files whose names start with Resurrect-carps-cups-. To do this, choose View &gt; as List, click Name to sort by name, click the first of these files, then hold Shift and click the last one. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password. Finder&#x27;s question names the number of items. It must say 12.</li>
+<li>Open the folder /Library/Printers/Resurrect/ in Finder: choose Go &gt; Go to Folder, type /Library/Printers/Resurrect/ and press Return. Select the folder carps-cups. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+<li>Open the folder /usr/libexec/cups/filter/ in Finder: choose Go &gt; Go to Folder, type /usr/libexec/cups/filter/ and press Return. Select the file rastertocarps-resurrect-1.0. In icon view, this file has a blank icon with a question mark; the other filters have a black icon that says exec. Choose File &gt; Move to Trash. Finder asks for permission: use Touch ID, or click Use Password… and enter your password.</li>
+</ol>
+<p>An empty folder /Library/Printers/Resurrect/ and the installer&#x27;s records stay on the Mac. They do not affect printing.</p>
+</details>
+</section>
+<details class="tech">
+<summary>Technical details: driver, licence, checksums and installed files</summary>
+<p class="driver-note">Built with a stand-in header for libtiff; the two G4 models are left out.</p>
+<p class="driver-note">The project gives itself no version numbers; 1.0 is this package&#x27;s version.</p>
+<p class="driver-note">The driver&#x27;s USB workaround file for Linux is left out: the Mac this was checked on has no folder for such files, and its USB backend does not read them. Whether the problem it works around can happen on a Mac is not known.</p>
+<p><a class="source-link" href="https://github.com/miraia-studio/macos-print-again/releases/download/carps-cups-1.0/carps-cups-b9af5a7588d0bb92164a0a651d9adbc38d3cca47.tar.gz" target="_blank" rel="noopener noreferrer">Source code of this exact version, 33 KB</a></p>
+<p>Driver: carps-cups.</p>
+<p>Credit: Ondrej Zary (author), with contributions from Andrej Zachar, Kenny Sanders, emarginato and redjoe.</p>
+<p>Licence: GPL-3.0-only.</p>
+<p>Built from the upstream commit <a href="https://github.com/ondrej-zary/carps-cups/commit/b9af5a7588d0bb92164a0a651d9adbc38d3cca47" target="_blank" rel="noopener noreferrer">b9af5a7588d0bb92164a0a651d9adbc38d3cca47</a>.</p>
+<p>Installer package: resurrect-carps-cups-1.0.pkg</p>
+<ul>
+<li>Size: 54 KB.</li>
+<li>SHA-256: <code class="sha256">c326638ee937fc3f7f18496a70e865777e9a91df1ecf8ac703d2e2939c21bff7</code></li>
+</ul>
+<p>Source code archive: carps-cups-b9af5a7588d0bb92164a0a651d9adbc38d3cca47.tar.gz</p>
+<ul>
+<li>Size: 33 KB.</li>
+<li>SHA-256: <code class="sha256">83e557a9d6e7ba42fc10e2ac77243c4e9061dc9df5ecd669d060676691735808</code></li>
+</ul>
+<h3>Files the installer places (15)</h3>
+<ul class="paths">
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-FP-L170-MF350-L380-L398.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-L180-L380S-L398S.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-LASERCLASS-500.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-LC310-L390-L408S.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF3110.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF5630.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF5650.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF5730.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF5750.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-MF5770.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-PC-D300-FAX-L400-ICD300.ppd.gz</li>
+<li class="path">/Library/Printers/PPDs/Contents/Resources/Resurrect-carps-cups-imageCLASS-D300.ppd.gz</li>
+<li class="path">/Library/Printers/Resurrect/carps-cups/LICENSE</li>
+<li class="path">/Library/Printers/Resurrect/carps-cups/SOURCE.txt</li>
+<li class="path">/usr/libexec/cups/filter/rastertocarps-resurrect-1.0</li>
+</ul>
+<p>The file <code>/Library/Printers/Resurrect/carps-cups/SOURCE.txt</code> lists the same paths.</p>
+<p class="build-model"><a class="build-link" href="build-it-yourself.html">Build this installer yourself on your own Mac</a></p>
+</details>
+</main>
+</div>
+</body>
+</html>
