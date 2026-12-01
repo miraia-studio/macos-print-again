@@ -174,6 +174,10 @@ Steps given to the human:
 
 Then the agent in this repository runs `check` on her `recipes/splix` and reads her `build/dist/splix-*/data.json`. It reports the result against Requirement 6.3.
 
+## A blind check with carps-cups
+
+A third check, with the driver carps-cups, was blind: the Skill was the one at commit 5afa5d0, unchanged before the run, and the answers given in the window accepted the agent's own suggestions, including the version 1.0 for a project that gives itself none and a stand-in header for libtiff, written only after the agent asked. Its recipe passed `check`, built, and passed the review; it is `recipes/carps-cups/recipe.json`, unchanged.
+
 ## Review and `recipes/splix`
 
 The agent compares her recipe with the splix source at the pinned commit and with the lessons file. It looks at the licence, the build steps and flags, the filter, the settings-file source, the exclude rules and their reasons (JBIG models left out, Requirement 6.6), and the Maker_Fixes. It lists each finding. The human decides each change, and every change is shown before it is made. The recipe is then copied to `recipes/splix/recipe.json` with any `ppd/` files. `tests/test_recipe_splix.py` is added in the style of `tests/test_recipe_brlaser.py`: `check` exits 0, the source and commit, and the JBIG exclude rules. The site package from it, with the final prefix, is built and published only on the human's word by name.

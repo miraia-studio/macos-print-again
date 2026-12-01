@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "carps-cups",
+  "name": "carps-cups",
+  "credit": "Ondrej Zary (author), with contributions from Andrej Zachar, Kenny Sanders, emarginato and redjoe",
+  "source": "https://github.com/ondrej-zary/carps-cups",
+  "commit": "b9af5a7588d0bb92164a0a651d9adbc38d3cca47",
+  "commit_url": "https://github.com/ondrej-zary/carps-cups/commit/{commit}",
+  "package_version": "1.0",
+  "licence": {
+    "spdx": "GPL-3.0-only",
+    "file": "LICENSE"
+  },
+  "filter": {
+    "built": "rastertocarps",
+    "install_base": "rastertocarps-resurrect"
+  },
+  "build": [
+    [
+      "/bin/sh",
+      "-c",
+      "mkdir -p '{work}/stub' && cat > '{work}/stub/tiffio.h' <<'EOF'\n/* Stand-in for libtiff, written by the recipe. Not libtiff. Only the G4 path uses it, and the G4 models are left out. */\n#include <stddef.h>\n#include <stdint.h>\ntypedef void *thandle_t;\ntypedef ptrdiff_t tmsize_t;\ntypedef uint64_t toff_t;\ntypedef struct tiff TIFF;\n#define TIFFTAG_IMAGEWIDTH 256\n#define TIFFTAG_BITSPERSAMPLE 258\n#define TIFFTAG_COMPRESSION 259\n#define TIFFTAG_FILLORDER 266\n#define TIFFTAG_SAMPLESPERPIXEL 277\n#define FILLORDER_LSB2MSB 2\n#define COMPRESSION_CCITTFAX4 4\n#define TIFFClientOpen(...) ((TIFF *)0)\n#define TIFFSetField(...) (0)\n#define TIFFWriteScanline(...) (-1)\n#define TIFFFlushData(...) (0)\n#define TIFFClose(...) ((void)0)\nEOF"
+    ],
+    [
+      "clang",
+      "-arch",
+      "arm64",
+      "-arch",
+      "x86_64",
+      "-mmacosx-version-min=11.0",
+      "-std=c99",
+      "-O2",
+      "-Wall",
+      "-I{work}/stub",
+      "{src}/rastertocarps.c",
+      "-o",
+      "{work}/rastertocarps",
+      "-lcupsimage",
+      "-lcups"
+    ],
+    [
+      "cp",
+      "{src}/carps.drv",
+      "{work}/carps.drv"
+    ]
+  ],
+  "ppds": {
+    "kind": "ppdc",
+    "drv": "carps.drv"
+  },
+  "exclude_rules": [
+    {
+      "kind": "model_name_in",
+      "names": [
+        "Canon L120",
+        "Canon MF3200 Series"
+      ],
+      "printer": true,
+      "reason": "Needs the libtiff library for G4 compression, which this package does not include."
+    }
+  ],
+  "maker_fixes": [],
+  "hand_written": []
+}

@@ -6,6 +6,7 @@ The power `printagain-builder` packages the installer builder for Kiro users, so
 
 The power is checked by using it: first a sub-agent, then the human in a new Kiro window on an empty folder, asks it for a splix recipe. After the maintainers' review that recipe becomes `recipes/splix`, from which the builder makes the site's Samsung and Xerox installer.
 After the Early_Check, the Skill was changed with what that check learned from splix, and the recipe format gained a list of `.drv` files (installer-builder Requirement 4.14) for the same reason. The Window_Check is therefore not a blind test of the Skill on a new driver. It shows whether an agent that has only the Power, with the Skill as improved after the Early_Check, makes a splix recipe that passes `check`, builds and passes the review.
+A third check, with the driver carps-cups, was blind: the Skill was the one at commit 5afa5d0, unchanged before the run, and the answers given in the window accepted the agent's own suggestions, including the version 1.0 for a project that gives itself none and a stand-in header for libtiff, written only after the agent asked. Its recipe passed `check`, built, and passed the review; it is `recipes/carps-cups/recipe.json`, unchanged.
 
 Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.kiro/steering/tech.md` ("The power", "Recipes") and `.kiro/steering/structure.md`. The recipe format and the builder's behaviour are fixed in `.kiro/specs/installer-builder/`. This document does not repeat them.
 
