@@ -79,4 +79,4 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 
 ## Credits
 
-Credit every driver a published package uses in the README. `brlaser` is by Peter De Wachter, GPL-2.0-or-later; the package is built from the maintained fork by the Owl-Maintain contributors, https://github.com/Owl-Maintain/brlaser. `splix` is by Aurélien Croc, Till Kamppeter, ValdikSS and the OpenPrinting contributors, following the driver's own AUTHORS file, licence GPL-2.0-only, upstream https://github.com/OpenPrinting/splix.
+Credit every driver a published package uses in the README. `brlaser` is by Peter De Wachter, GPL-2.0-or-later; the package is built from the maintained fork by the Owl-Maintain contributors, https://github.com/Owl-Maintain/brlaser. `splix` is by Aurélien Croc, Till Kamppeter, ValdikSS and the OpenPrinting contributors, following the driver's own AUTHORS file, licence GPL-2.0-only, upstream https://github.com/OpenPrinting/splix. `carps-cups` is by Ondrej Zary, with contributions from Andrej Zachar, Kenny Sanders, emarginato and redjoe, licence GPL-3.0-only, upstream https://github.com/ondrej-zary/carps-cups.
