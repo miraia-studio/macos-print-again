@@ -31,7 +31,9 @@ FORMAT = 1
 FILE_NAME = "reports.json"
 
 LISTS = ("print_reports", "vendor_notes", "removal_reports")
-TOP_KEYS = ("format",) + LISTS
+# Optional lists: absent means empty (Requirement 1.15).
+OPTIONAL_LISTS = ("driver_notes",)
+TOP_KEYS = ("format",) + LISTS + OPTIONAL_LISTS
 
 _DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _MACOS = re.compile(r"[0-9]+(?:\.[0-9]+)*")
@@ -54,6 +56,7 @@ class Reports:
     print_reports: List[dict] = field(default_factory=list)
     vendor_notes: List[dict] = field(default_factory=list)
     removal_reports: List[dict] = field(default_factory=list)
+    driver_notes: List[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -150,6 +153,7 @@ RULES = {
     "print_reports": _PRINT_RULES,
     "vendor_notes": _VENDOR_RULES,
     "removal_reports": _REMOVAL_RULES,
+    "driver_notes": (("sentence", _text),),
 }
 
 
@@ -194,11 +198,14 @@ def check_fields(data: Any) -> None:
     for key in LISTS:
         if key not in data or not isinstance(data[key], list):
             raise _Invalid(key)
+    for key in OPTIONAL_LISTS:
+        if key in data and not isinstance(data[key], list):
+            raise _Invalid(key)
     for key in data:
         if key not in TOP_KEYS:
             raise _Unknown("", key)
-    for key in LISTS:
-        for i, entry in enumerate(data[key]):
+    for key in LISTS + OPTIONAL_LISTS:
+        for i, entry in enumerate(data.get(key, [])):
             name = f"{key}[{i}]"
             _check_entry(name, entry, RULES[key])
             if key == "print_reports":
@@ -284,11 +291,18 @@ def load_reports(driver, recipes_dir,
     reports = Reports(path=path, found=True,
                       print_reports=data["print_reports"],
                       vendor_notes=data["vendor_notes"],
-                      removal_reports=data["removal_reports"])
+                      removal_reports=data["removal_reports"],
+                      driver_notes=data.get("driver_notes", []))
     # Private_Text before the model and Banned_Phrase checks: their stop
     # texts quote the model name, which may hold Private_Text (1.11).
-    privacy.check_entries(path, reports.print_reports, reports.vendor_notes)
+    privacy.check_entries(path, reports.print_reports, reports.vendor_notes,
+                          reports.driver_notes)
     _check_models(driver, path, reports)
+    for i, entry in enumerate(reports.driver_notes):
+        phrase = find_banned(entry["sentence"])
+        if phrase is not None:
+            raise Stop(STEP, f'{path}: driver_notes[{i}] contains the banned '
+                             f'phrase "{phrase}"')
     return reports
 
 

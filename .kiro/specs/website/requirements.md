@@ -12,6 +12,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 - **Data_File**: `data.json` written by the installer-builder, with the Package and the Source_Archive next to it.
 - **Reports_File**: `recipes/<id>/reports.json`. It holds Print_Reports, Vendor_Notes and Removal_Reports. Each Print_Report and Vendor_Note names a `model_name` from the Data_File. A Removal_Report belongs to the driver.
 - **Print_Report**: the facts of one print on paper that the human confirmed: model name, date, macOS version, package SHA-256, whether macOS filled "Use" by itself or the human chose it, the completed print job, the page counter before and after when it was read, what was not checked and why, what was on the paper, and what was removed from the Mac before the check.
+- **Driver_Note**: one sentence about the driver's package as a whole, given by the human word for word, in the optional list `driver_notes` of the Reports_File, for example how it was built or what it leaves out.
 - **Vendor_Note**: one sentence of fact about the vendor's own driver for one model, given by the human, with the date the human checked it.
 - **Removal_Report**: the human's confirmation that the removal steps of the Model_Page worked for this driver: date, macOS version and Package SHA-256, all given by the human.
 - **Shown**: a Print_Report or Removal_Report is shown when its SHA-256 equals the Package SHA-256 in the Data_File (see Requirement 1 criteria 7 and 8).
@@ -58,6 +59,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 13. IF the Generator stops under any criterion of this requirement, THEN THE Generator SHALL exit with a non-zero status and SHALL leave the output folder unchanged.
 14. IF a Data_File has a `format` other than 2, a model whose `maker_fix_reason` is neither non-empty text nor `null`, or an excluded entry whose `printer` is not `true` or `false`, THEN THE Generator SHALL stop and name the file and the field.
 
+15. THE Reports_File MAY hold the list `driver_notes`; each entry SHALL be exactly {"sentence": <non-empty text>}. THE Generator SHALL apply the checks of criteria 5, 9 and 11 to each Driver_Note as to a Vendor_Note sentence: a missing or bad field or an unknown key stops naming the entry, a Banned_Phrase stops, and Private_Text stops naming the kind. The agent SHALL write a Driver_Note only from the human's own words.
 ### Requirement 2: Pages and file names
 
 **User Story:** As a printer owner who lands from a search, I want one page for my model at a stable address, so that the link I found keeps working.
@@ -118,6 +120,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 25. THE Model_Page SHALL show, as the last item of the technical Fold of criterion 19, one plain text link to `build-it-yourself.html` with the class `build-link` and the text MODEL_BUILD_LINK. The link SHALL have the plain link style of the design's "Look", with no button style.
 26. WHEN a model's `maker_fix_reason` is not `null`, THE Model_Page SHALL show in the technical Fold one line with the class `maker-fix-line` that holds MAKER_FIX_LABEL in its own element, followed by the `maker_fix_reason` in an element with the class `maker-fix`. WHEN it is `null`, THE Model_Page SHALL have no such line.
 
+27. THE Model_Page SHALL show each Driver_Note of its driver once, in file order, as one line of the class `driver-note` at the top of the TECH_SUMMARY Fold, before the source link, and nowhere else on the page. A driver without Driver_Notes shows none.
 ### Requirement 4: Safe, honest output
 
 **User Story:** As a maintainer, I want every page checked for script, unescaped data and false claims, so that a page cannot run code or mislead.

@@ -283,7 +283,10 @@ def _technical(driver: Driver, model: dict,
     # The source link is the first item of the Fold and the only link to
     # the Source_Archive on the page (Requirement 3.24); the build link is
     # the last item (3.25).
-    body = [
+    # Driver_Notes first, each once (Requirement 3.27).
+    notes = driver.reports.driver_notes if driver.reports is not None else []
+    body = [span("driver-note", n["sentence"], "p") for n in notes]
+    body += [
         p(link(links[archive["file"]], source, "source-link")),
         p(fill(texts.DRIVER_LINE, name=e(info["name"]))),
         p(fill(texts.CREDIT_LINE, credit=e(info["credit"]))),

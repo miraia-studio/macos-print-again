@@ -38,6 +38,7 @@ PATTERNS: List[Tuple[str, Pattern[str]]] = [
 _TEXT_FIELDS = {
     "print_reports": ("model_name", "job", "paper"),
     "vendor_notes": ("model_name", "sentence"),
+    "driver_notes": ("sentence",),
 }
 
 
@@ -58,14 +59,15 @@ def find_private(text: str) -> Optional[str]:
     return None
 
 
-def _texts(print_reports: Any, vendor_notes: Any):
+def _texts(print_reports: Any, vendor_notes: Any, driver_notes: Any = None):
     """Yield (list name, position, field name, text) for each free-text field.
 
     An entry of ``removed_before`` or ``not_checked`` is named
     ``removed_before[<j>]`` or ``not_checked[<j>]``.
     """
-    lists = {"print_reports": print_reports, "vendor_notes": vendor_notes}
-    for list_name in ("print_reports", "vendor_notes"):
+    lists = {"print_reports": print_reports, "vendor_notes": vendor_notes,
+             "driver_notes": driver_notes}
+    for list_name in ("print_reports", "vendor_notes", "driver_notes"):
         for i, entry in enumerate(lists[list_name] or []):
             for field in _TEXT_FIELDS[list_name]:
                 value = entry.get(field)
@@ -88,15 +90,18 @@ def check_reports(driver: Any) -> None:
     reports = driver.reports
     if reports is None or not reports.found:
         return
-    check_entries(reports.path, reports.print_reports, reports.vendor_notes)
+    check_entries(reports.path, reports.print_reports, reports.vendor_notes,
+                  reports.driver_notes)
 
 
-def check_entries(path: Any, print_reports: Any, vendor_notes: Any) -> None:
+def check_entries(path: Any, print_reports: Any, vendor_notes: Any,
+                  driver_notes: Any = None) -> None:
     """Stop at the first free-text field of the given Print_Reports and
     Vendor_Notes that holds Private_Text. ``path`` names the Reports_File
     in the stop text. reports.load_reports and check_reports both use this.
     """
-    for list_name, i, field, text in _texts(print_reports, vendor_notes):
+    for list_name, i, field, text in _texts(print_reports, vendor_notes,
+                                            driver_notes):
         kind = find_private(text)
         if kind is not None:
             raise Stop(STEP, f"{path}: {list_name}[{i}] field {field} "

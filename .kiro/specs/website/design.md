@@ -135,6 +135,9 @@ A field is named by its path, with list positions from 0: `models[2].use_name`.
       "checked": "2026-01-01"
     }
   ],
+  "driver_notes": [
+    {"sentence": "One sentence about the whole package, given by the human."}
+  ],
   "removal_reports": [
     {
       "date": "2026-01-01",
@@ -164,6 +167,8 @@ Rules:
 | `sentence` | non-empty text |
 
 Each entry has exactly the keys shown for its list. A missing key, a value outside its rule, or an extra key is a stop that names the file, the list, the position and the key.
+
+`driver_notes` is optional; when present it is a list of objects with exactly the key `sentence`, non-empty text. A Driver_Note is not tied to a Package SHA-256: it belongs to the recipe's current package, and the human removes or changes it when a later package makes it wrong. Its sentence is a free-text field for the Private_Text check and is checked for a Banned_Phrase like a Vendor_Note sentence. Stop texts follow the other lists: `<file>: the field driver_notes[<i>].sentence is missing or not valid`, `<file>: driver_notes[<i>] has the unknown field <key>`, `<file>: driver_notes[<i>] contains the banned phrase "<phrase>"`.
 
 ### Private_Text
 
@@ -374,7 +379,7 @@ Inside `<main>`, in this order (Requirement 3.19):
 5. Install: `<p class="bin-note" id="install">` `BIN_NOTE` (the anchor the Result_Card's download button leads to, 2.18), then `INSTALL_STEPS` as one `<ol>`; each step's sub-steps as a nested `<ol>`; every step and sub-step its own `<li>` (3.2, 3.10). `WHY_BLOCKED` is a `<p>` inside step 1, before its sub-steps (3.21). Step 2 holds `{use_name}` as `<span class="use-name">` (3.1) and is followed, inside its `<li>`, by the Fold `BY_HAND_SUMMARY` with `CHOOSE_BY_HAND_STEPS`. Each screenshot is an `<img>` at the end of its sub-step's `<li>` (3.10).
 6. Card: `<h2>` `NOT_DONE_HEADING`, `NOT_DONE` (3.7).
 7. Removal: `<h2>` `REMOVAL_HEADING`; `REMOVAL_TRIED` or `REMOVAL_UNTRIED` outside the Fold (3.17, 3.18); the Fold `REMOVAL_SUMMARY`, `{count}` the number of removal steps, with the steps as one `<ol>` (3.12 to 3.15), then `<p>` `REMOVAL_LEFT`.
-8. The Fold `TECH_SUMMARY`, in this order: first `<p><a class="source-link" href="<Source_Archive link>">` with `SOURCE_LINK` and the Source_Archive size from `format_size` (3.24), with the href of Requirement 5; driver name, credit, licence identifier (3.11); when `maker_fix_reason` is not `null`, `<p class="maker-fix-line"><span class="maker-fix-label">` `MAKER_FIX_LABEL` `</span> <span class="maker-fix">` the escaped reason `</span></p>` (3.26); the link to `driver.commit_url` (3.9); for the Package and the Source_Archive the file name as plain text, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16); last the plain text link `<p class="build-model"><a class="build-link" href="build-it-yourself.html">` `MODEL_BUILD_LINK` (3.25, 9.5), no button. This is the only link to the Build_Page on a Model_Page. The path list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
+8. The Fold `TECH_SUMMARY`, in this order: first each Driver_Note as `<p class="driver-note">` with the escaped sentence, in file order (the human chose the top of this Fold over a place outside any Fold: the notes are for someone who reads the details); then `<p><a class="source-link" href="<Source_Archive link>">` with `SOURCE_LINK` and the Source_Archive size from `format_size` (3.24), with the href of Requirement 5; driver name, credit, licence identifier (3.11); when `maker_fix_reason` is not `null`, `<p class="maker-fix-line"><span class="maker-fix-label">` `MAKER_FIX_LABEL` `</span> <span class="maker-fix">` the escaped reason `</span></p>` (3.26); the link to `driver.commit_url` (3.9); for the Package and the Source_Archive the file name as plain text, the size from `format_size` and the SHA-256, with no byte count (3.8); `<h3>` `FILES_HEADING`, `{count}` the number of `installed` paths, with one `<li class="path">` per path in `installed` order; then `SOURCE_NOTE` with `/Library/Printers/Resurrect/<id>/SOURCE.txt` (3.16); last the plain text link `<p class="build-model"><a class="build-link" href="build-it-yourself.html">` `MODEL_BUILD_LINK` (3.25, 9.5), no button. This is the only link to the Build_Page on a Model_Page. The path list is the only place the full paths appear, apart from the SOURCE.txt path in `SOURCE_NOTE` (3.22).
 
 When a placeholder is filled in a Fixed_Text or step text, the value is escaped first; `{use_name}` is wrapped in `<span class="use-name">`. `{model_name}` in a heading is plain escaped text, not a `model-name` element, so the read-back of Property 1 has one element per value.
 
@@ -609,6 +614,10 @@ For any integer size 0 or more, `format_size(size)` ends in " KB" when the size 
 ### Property 15: The printed point names each printed model once
 For any set of shown Print_Reports over the synthetic models, the first Good_To_Know point names each model that has one exactly once, as `the <model>, on macOS <major>`, names no other model, and is `GOOD_PRINTED_NONE` when there is none.
 **Validates: Requirements 2.19**
+
+### Property 16: Driver_Notes read back
+For any list of Driver_Note sentences, including `&`, `<`, `>`, `"`, `'` and non-ASCII characters, the `driver-note` elements of a Model_Page read back, in order, equal the sentences.
+**Validates: Requirements 1.15, 3.27, 4.2**
 
 ## Error Handling
 

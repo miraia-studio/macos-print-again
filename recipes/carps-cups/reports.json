@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "print_reports": [],
+  "vendor_notes": [],
+  "removal_reports": [],
+  "driver_notes": [
+    {
+      "sentence": "Built with a stand-in header for libtiff; the two G4 models are left out."
+    },
+    {
+      "sentence": "The project gives itself no version numbers; 1.0 is this package's version."
+    },
+    {
+      "sentence": "The driver's USB workaround file for Linux is left out: the Mac this was checked on has no folder for such files, and its USB backend does not read them. Whether the problem it works around can happen on a Mac is not known."
+    }
+  ]
+}
