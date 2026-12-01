@@ -113,6 +113,7 @@ The Builder never uses `sudo`, never installs anything on the machine, and never
 10. IF the files in the Package payload, not counting `._` entries and folders, differ from the expected installed paths, THEN THE Builder SHALL stop and print the paths that are missing and the paths that are extra.
 11. IF a payload file is not owned by user 0 and group 0, or its mode differs from the one in `tech.md`, THEN THE Builder SHALL stop and name the file.
 12. WHEN the payload contains `._` entries, THE Builder SHALL print how many there are and SHALL continue.
+13. THE Builder SHALL join the finished Package again so that its table of contents (`xar --dump-toc`) records no owner of any entry, SHALL check that it expands to exactly the same files as before, and SHALL stop IF the table of contents holds a `user`, `group`, `uid` or `gid` entry, the account name of the person who builds, the host name, or a home path. The installed files SHALL stay byte for byte the same.
 
 ### Requirement 6: The build command and the Data_File
 

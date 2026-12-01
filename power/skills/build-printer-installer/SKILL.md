@@ -109,6 +109,7 @@ The builder always needs these tools:
 | `pkgbuild` | makes the package parts | macOS, in `/usr/bin` |
 | `productbuild` | joins the parts into one package | macOS, in `/usr/bin` |
 | `pkgutil` | expands the package to check it | macOS, in `/usr/sbin` |
+| `xar` | joins the package again without owner fields | macOS, in `/usr/bin` |
 | `lsbom` | checks owners and modes in the package | macOS, in `/usr/bin` |
 
 Depending on the driver, the builder also needs some of these. Check them again
@@ -131,7 +132,7 @@ How the User installs a missing tool. Show the command; the User runs it.
 - `autoconf`, `automake` and `libtool` with Homebrew:
   `brew install autoconf automake libtool`.
 
-`cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil`, `lsbom` and `ppdc` come
+`cupstestppd`, `pkgbuild`, `productbuild`, `xar`, `pkgutil`, `lsbom` and `ppdc` come
 with macOS, in `/usr/bin` or `/usr/sbin`. If one of them is missing, say so and stop: this skill knows no way
 to install it.
 

@@ -117,6 +117,15 @@ def package_result(path: Path) -> package.PackageResult:
                                  components=components, installed=installed)
 
 
+# A table of contents as xar --distribution writes it: name, type, mode
+# and data only. Synthetic.
+CLEAN_TOC = """<?xml version="1.0" encoding="UTF-8"?>
+<xar><toc><creation-time>2026-01-01T00:00:00</creation-time>
+<file id="1"><name>Distribution</name><type>file</type><mode>0644</mode></file>
+<file id="2"><name>filter.pkg</name><type>directory</type><mode>0755</mode></file>
+</toc></xar>"""
+
+
 class FakeTools:
     """Stands in for system.run. `pkgutil --expand` writes the synthetic
     expanded folder; `lsbom -p fmug <bom>` returns the recorded text for the
@@ -134,13 +143,18 @@ class FakeTools:
         self.boms = dict(BOMS)
         self.boms.update(boms or {})
         self.extra = extra
+        self.toc = CLEAN_TOC
         self.calls = []
 
-    def __call__(self, args, timeout):
+    def __call__(self, args, timeout, cwd=None):
         args = list(args)
         self.calls.append(args)
         stdout = b""
-        if args[:2] == ["pkgutil", "--expand"]:
+        if args[:3] == ["xar", "--distribution", "-cf"]:
+            Path(args[3]).write_bytes(b"synthetic repacked package")
+        elif args[:2] == ["xar", "--dump-toc=-"]:
+            stdout = self.toc.encode("utf-8")
+        elif args[:2] == ["pkgutil", "--expand"]:
             expanded = Path(args[3])
             expanded.mkdir()
             for part, text in self.infos.items():
@@ -193,6 +207,54 @@ class CheckTest(unittest.TestCase):
         return self.expanded / f"{part}.pkg" / "PackageInfo"
 
 
+
+class TocTest(CheckTest):
+    """The table of contents of the finished package (Requirement 5.13)."""
+    def test_repacked_with_xar_distribution_then_checked(self):
+        fake = FakeTools()
+        outcome, printed = self.check(fake)
+        self.assertEqual(outcome, 0)
+        xar = [c for c in fake.calls if c[0] == "xar"]
+        self.assertEqual(xar[0], ["xar", "--distribution", "-cf", str(self.work / "repacked.pkg"),
+                                  "Distribution", "docs.pkg", "filter.pkg", "ppds.pkg"])
+        self.assertEqual(xar[1], ["xar", "--dump-toc=-", "-f", str(self.pkg)])
+        self.assertEqual(self.pkg.read_bytes(), b"synthetic repacked package")
+        self.assertIn(f"$ (cd {self.expanded} && xar --distribution", printed)
+        self.assertTrue((self.work / "expanded-final").is_dir())
+
+    def test_owner_entries_stop(self):
+        for tag in ("user", "group", "uid", "gid"):
+            with self.subTest(tag=tag):
+                fake = FakeTools()
+                fake.toc = CLEAN_TOC.replace("<mode>0644</mode>",
+                                             f"<mode>0644</mode><{tag}>x</{tag}>")
+                outcome, _ = self.check(fake)
+                self.assertIsInstance(outcome, Stop)
+                self.assertEqual(outcome.message,
+                                 f"the table of contents of {self.pkg} has a <{tag}> "
+                                 "entry; the package must not record who built it")
+                self.setUp()
+
+    def test_account_or_host_name_stops(self):
+        toc = CLEAN_TOC.replace("Distribution</name>", "Distribution-synthuser-host</name>")
+        with mock.patch("resurrect.system.run", lambda args, timeout: system.CommandResult(
+                tuple(args), 0, toc.encode(), b"")), contextlib.redirect_stdout(io.StringIO()):
+            for names in (["synthuser"], ["synthuser-host"]):
+                with self.assertRaises(Stop) as caught:
+                    pkgcheck.check_toc(self.pkg, names)
+                self.assertIn("contains the account name, the host name or a home path",
+                              caught.exception.message)
+            pkgcheck.check_toc(self.pkg, ["someoneelse"])
+
+    def test_changed_contents_stop(self):
+        a, b = self.tmp / "a", self.tmp / "b"
+        for folder, data in ((a, b"one"), (b, b"two")):
+            (folder / "x.pkg").mkdir(parents=True)
+            (folder / "x.pkg" / "Payload").write_bytes(data)
+        with self.assertRaises(Stop):
+            pkgcheck.check_same_tree(a, b)
+        pkgcheck.check_same_tree(a, a)
+
 class GoodPackageTest(CheckTest):
     def test_good_package_passes_without_the_dot_underscore_line(self):
         fake = FakeTools()
@@ -201,11 +263,17 @@ class GoodPackageTest(CheckTest):
         e = self.expanded
         self.assertEqual(fake.calls, [
             ["pkgutil", "--expand", str(self.pkg), str(e)],
+            ["xar", "--distribution", "-cf", str(self.work / "repacked.pkg"),
+             "Distribution", "docs.pkg", "filter.pkg", "ppds.pkg"],
+            ["xar", "--dump-toc=-", "-f", str(self.pkg)],
+            ["pkgutil", "--expand", str(self.pkg), str(self.work / "expanded-final")],
             ["lsbom", "-p", "fmug", str(e / "filter.pkg" / "Bom")],
             ["lsbom", "-p", "fmug", str(e / "ppds.pkg" / "Bom")],
             ["lsbom", "-p", "fmug", str(e / "docs.pkg" / "Bom")],
         ])
-        self.assertEqual(printed.splitlines(), ["$ " + " ".join(c) for c in fake.calls])
+        shown = ["$ " + " ".join(c) for c in fake.calls]
+        shown[1] = f"$ (cd {e} && {' '.join(fake.calls[1])})"
+        self.assertEqual(printed.splitlines(), shown)
         self.assertNotIn("Payload:", printed)
 
     def test_empty_scripts_element_passes(self):
@@ -432,6 +500,10 @@ class RealPackageCheckTest(pkgtests.Folders):
             count = pkgcheck.check_package(result, self.work)
         self.assertIsInstance(count, int)
         self.assertTrue((self.work / "expanded" / "Distribution").is_file())
+        # Requirement 5.13, with the real productbuild and xar.
+        toc = system.run(["xar", "--dump-toc=-", "-f", str(result.path)], timeout=60).stdout
+        for tag in (b"<user>", b"<group>", b"<uid>", b"<gid>"):
+            self.assertNotIn(tag, toc)
         lines = out.getvalue().splitlines()
         if count:
             self.assertEqual(lines[-1], DOT_LINE.format(n=count))

@@ -37,7 +37,7 @@ def _last_lines(data: bytes, count: int = STDERR_LINES) -> list:
 
 def run(
     args: Sequence[str], step: str, timeout: float = COMMAND_TIMEOUT,
-    show_stdout: bool = False,
+    show_stdout: bool = False, cwd=None,
 ) -> system.CommandResult:
     """Print the command, run it, and return its result.
 
@@ -49,9 +49,12 @@ def run(
     """
     arg_list = [str(a) for a in args]
     command = shlex.join(arg_list)
-    print("$ " + command, flush=True)
+    print("$ " + command if cwd is None else f"$ (cd {shlex.quote(str(cwd))} && {command})", flush=True)
     try:
-        result = system.run(arg_list, timeout=timeout)
+        if cwd is None:
+            result = system.run(arg_list, timeout=timeout)
+        else:
+            result = system.run(arg_list, timeout=timeout, cwd=str(cwd))
     except system.CommandError as exc:
         raise Stop(step, f"{command} could not run: {exc}") from exc
     if result.returncode != 0:

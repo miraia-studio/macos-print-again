@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Optional, Sequence
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ class CommandError(Exception):
     """The command could not be started or did not finish in time."""
 
 
-def run(args: Sequence[str], timeout: float) -> CommandResult:
+def run(args: Sequence[str], timeout: float, cwd: Optional[str] = None) -> CommandResult:
     """Run one external command without a shell and capture its output.
 
     A non-zero exit status is returned in the result, not raised.
@@ -33,7 +33,7 @@ def run(args: Sequence[str], timeout: float) -> CommandResult:
     name = arg_list[0] if arg_list else ""
     try:
         completed = subprocess.run(
-            arg_list, capture_output=True, timeout=timeout, check=False
+            arg_list, capture_output=True, timeout=timeout, check=False, cwd=cwd
         )
     except FileNotFoundError as exc:
         raise CommandError(f"{name} was not found") from exc

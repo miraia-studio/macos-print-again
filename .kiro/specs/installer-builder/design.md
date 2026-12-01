@@ -285,7 +285,7 @@ The "Maker names changed" block, with the blank line before it, is written only 
 
 `pkgcheck.py`, on the joined Package as written in the temporary output folder:
 
-1. `pkgutil --expand <pkg> <work>/expanded`.
+1. `pkgutil --expand <pkg> <work>/expanded`. Then (Requirement 5.13): in `<work>/expanded`, `xar --distribution -cf <work>/repacked.pkg Distribution <every other entry, sorted>`, which keeps only name, type, mode and data in the table of contents, and `os.replace` onto `<pkg>`. `productbuild` writes the builder's user, group, uid and gid for each component's Bom and Payload into that compressed table, which no check of the expanded package sees; the published brlaser 6.2.8 and splix 2.0.2 packages had them. `xar --dump-toc=- -f <pkg>` must hold no `user`, `group`, `uid` or `gid` element, and neither the account name (`getpass.getuser()`), the host name (`socket.gethostname()` and its first part), `/Users/` nor `/private/var/`, compared without case; names under 3 characters are not searched. `pkgutil --expand <pkg> <work>/expanded-final` must give the same files with the same bytes as `<work>/expanded`. The later steps read `<work>/expanded`. `errors.run` takes `cwd` for the `xar` step and prints it as `$ (cd <folder> && <command>)`.
 2. Components: stop if any path in `expanded` is named `Scripts`, or a component `PackageInfo` has a `<scripts>` element with children. Each `PackageInfo` must have `install-location` as staged and `overwrite-permissions="false"`.
 3. Distribution, the file `expanded/Distribution`, which is what `productbuild` actually wrote:
    - `options/@hostArchitectures` contains `arm64`; `options/@require-scripts` is `false`; `options/@allow-external-scripts` is absent or `false`;

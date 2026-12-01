@@ -12,11 +12,13 @@ from __future__ import annotations
 #
 # Every command goes through errors.run. Every problem raises
 # Stop("package check", ...). Nothing here installs anything or uses sudo.
+import getpass
 import os
+import socket
 import stat
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from resurrect.builder import errors
 from resurrect.builder.errors import Stop
@@ -39,9 +41,9 @@ DOT_UNDERSCORE_LINE = ('Payload: {n} "._" entries in the Bom. pkgbuild adds them
                        'size 0. They are reported, not an error.')
 
 
-def expand(package: Path, work_folder: Path) -> Path:
-    """Step 1: pkgutil --expand <pkg> <work folder>/expanded."""
-    expanded = Path(work_folder) / "expanded"
+def expand(package: Path, work_folder: Path, name: str = "expanded") -> Path:
+    """Step 1: pkgutil --expand <pkg> <work folder>/<name>."""
+    expanded = Path(work_folder) / name
     if os.path.lexists(expanded):
         raise Stop(STEP, f"{expanded} already exists")
     errors.run(["pkgutil", "--expand", str(package), str(expanded)], STEP)
@@ -233,11 +235,80 @@ def check_payload_set(actual: Set[str], expected: Set[str]) -> None:
         raise Stop(STEP, "\n".join(lines))
 
 
+# The table of contents of the joined package. productbuild writes the
+# builder's account (user, group, uid, gid) for each component's Bom and
+# Payload there; it is compressed, so no check of the expanded package sees
+# it. The package is joined again with xar --distribution, which keeps only
+# name, type, mode and data.
+TOC_OWNER_TAGS = ("user", "group", "uid", "gid")
+REPACKED = "repacked.pkg"
+
+
+def repack(package: Path, expanded: Path, work_folder: Path) -> None:
+    """Join the expanded package again without owner fields and put it in
+    place of ``package``: Distribution first, then every other entry."""
+    names = ["Distribution"] + sorted(p.name for p in expanded.iterdir()
+                                      if p.name != "Distribution")
+    out = Path(work_folder) / REPACKED
+    if os.path.lexists(out):
+        raise Stop(STEP, f"{out} already exists")
+    errors.run(["xar", "--distribution", "-cf", str(out)] + names, STEP, cwd=expanded)
+    if not out.is_file():
+        raise Stop(STEP, f"xar did not write {out}")
+    try:
+        os.replace(out, package)
+    except OSError as exc:
+        raise Stop(STEP, f"cannot replace {package}: {exc.strerror or exc}") from exc
+
+
+def _private_names() -> List[str]:
+    names = []
+    try:
+        names.append(getpass.getuser())
+    except Exception:  # no account name to look for
+        pass
+    host = socket.gethostname()
+    names += [host, host.split(".")[0]]
+    return [n for n in names if len(n) >= 3]
+
+
+def check_toc(package: Path, names: Optional[List[str]] = None) -> None:
+    """Stop when the package's table of contents has an owner entry, or
+    holds the account name, the host name or a home path."""
+    toc = errors.run(["xar", "--dump-toc=-", "-f", str(package)], STEP).stdout
+    text = toc.decode("utf-8", errors="replace")
+    try:
+        root = ET.fromstring(toc)
+    except ET.ParseError as exc:
+        raise Stop(STEP, f"the table of contents of {package} is not XML: {exc}") from exc
+    for element in root.iter():
+        if element.tag in TOC_OWNER_TAGS:
+            raise Stop(STEP, f"the table of contents of {package} has a <{element.tag}> "
+                             "entry; the package must not record who built it")
+    for name in (_private_names() if names is None else names) + ["/Users/", "/private/var/"]:
+        if name.lower() in text.lower():
+            raise Stop(STEP, f"the table of contents of {package} contains "
+                             "the account name, the host name or a home path")
+
+
+def check_same_tree(first: Path, second: Path) -> None:
+    """The repacked package must expand to exactly the same files."""
+    def files(root: Path) -> Dict[str, bytes]:
+        return {p.relative_to(root).as_posix(): p.read_bytes()
+                for p in sorted(root.rglob("*")) if p.is_file()}
+    if files(first) != files(second):
+        raise Stop(STEP, f"{second} differs from {first}: joining the package "
+                         "again changed its contents")
+
+
 def check_package(result, work_folder) -> int:
     """Run every check on result.path (a package.PackageResult). Prints the
     "._" line when there are such entries and returns their count. Raises
     Stop("package check", ...) on the first problem."""
     expanded = expand(result.path, Path(work_folder))
+    repack(result.path, expanded, Path(work_folder))
+    check_toc(result.path)
+    check_same_tree(expanded, expand(result.path, Path(work_folder), "expanded-final"))
     check_no_scripts_entry(expanded)
     folders = check_components(expanded, result)
     check_distribution(expanded / "Distribution")

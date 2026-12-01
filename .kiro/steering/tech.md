@@ -13,7 +13,7 @@
 
 Every external command run by our code goes through `resurrect/system.py`, so tests can replace it with a fake. No shell: argument lists only.
 
-Commands the builder uses: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil`, `lsbom`, `shasum` or the `hashlib` module.
+Commands the builder uses: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `xar`, `pkgutil`, `lsbom`, `shasum` or the `hashlib` module.
 
 Commands used only in the real check, shown to the human first: `lpstat`, `lpinfo -l -m`, `pkgutil --forget`, `rm`, `lp`. Use `lpinfo -l -m`, not `lpinfo -m`: a driver name can contain spaces.
 
