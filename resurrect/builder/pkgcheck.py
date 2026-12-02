@@ -118,10 +118,16 @@ def check_components(expanded: Path, result) -> Dict[str, Path]:
     return found
 
 
-def check_distribution(path: Path) -> None:
-    """Step 3: the Distribution as productbuild wrote it."""
+def check_distribution(path: Path, title: Optional[str] = None) -> None:
+    """Step 3: the Distribution as productbuild wrote it. With ``title``,
+    it must also hold exactly one <title> with that text."""
     root = _parse(path)
     name = path.name
+
+    if title is not None:
+        titles = list(root.iter("title"))
+        if len(titles) != 1 or (titles[0].text or "") != title:
+            raise Stop(STEP, f'the {name} has no title "{title}"')
 
     options = root.findall("options")
     if not options:
@@ -355,7 +361,7 @@ def check_package(result, work_folder) -> int:
     check_same_tree(expanded, expand(result.path, Path(work_folder), "expanded-final"))
     check_no_scripts_entry(expanded)
     folders = check_components(expanded, result)
-    check_distribution(expanded / "Distribution")
+    check_distribution(expanded / "Distribution", getattr(result, "title", None) or None)
 
     modes = {f.path: f.mode for f in result.installed}
     actual: Set[str] = set()

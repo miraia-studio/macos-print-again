@@ -6,7 +6,7 @@
   "source": "https://github.com/Owl-Maintain/brlaser.git",
   "commit": "edf2770c4573973d5b90ce57ec407e675348c196",
   "commit_url": "https://github.com/Owl-Maintain/brlaser/commit/{commit}",
-  "package_version": "6.2.8",
+  "package_version": "6.2.8.1",
   "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
   "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
   "build": [

@@ -58,8 +58,8 @@ class BrlaserRecipeTest(unittest.TestCase):
     def test_source_commit_and_version(self) -> None:
         self.assertEqual(self.loaded.source, SOURCE)
         self.assertEqual(self.loaded.commit, COMMIT)
-        self.assertEqual(self.loaded.package_version, "6.2.8")
-        self.assertEqual(self.loaded.installed_filter, "rastertobrlaser-resurrect-6.2.8")
+        self.assertEqual(self.loaded.package_version, "6.2.8.1")
+        self.assertEqual(self.loaded.installed_filter, "rastertobrlaser-resurrect-6.2.8.1")
         self.assertEqual(
             self.loaded.commit_url,
             "https://github.com/Owl-Maintain/brlaser/commit/{commit}",

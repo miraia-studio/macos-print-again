@@ -64,6 +64,7 @@ class PackageResult:
     identifiers: List[str]  # filter, ppds, docs, in that order
     components: List[Component]
     installed: List[Installed]  # every installed file, sorted by path
+    title: str = ""  # the Distribution <title>; empty means not checked
 
 
 def package_name(recipe) -> str:
@@ -233,7 +234,13 @@ def productbuild_args(distribution: Path, components_folder: Path,
     ]
 
 
-def edit_distribution(root: ET.Element, minimum: Optional[str] = None) -> None:
+def installer_title(recipe) -> str:
+    """The name Installer shows: "Welcome to the <title> Installer"."""
+    return f"printagain {recipe.id} {recipe.package_version}"
+
+
+def edit_distribution(root: ET.Element, minimum: Optional[str] = None,
+                      title: Optional[str] = None) -> None:
     """Add the minimum macOS element directly under installer-gui-script:
     <allowed-os-versions><os-version min="13.0"/></allowed-os-versions>.
 
@@ -251,17 +258,24 @@ def edit_distribution(root: ET.Element, minimum: Optional[str] = None) -> None:
     if root.find(".//allowed-os-versions") is not None:
         raise Stop(STEP, "the distribution file already has an "
                          "allowed-os-versions element")
+    if title is not None and root.find(".//title") is not None:
+        raise Stop(STEP, "the distribution file already has a title element")
     allowed = ET.SubElement(root, "allowed-os-versions")
     ET.SubElement(allowed, "os-version", {"min": minimum})
+    if title is not None:
+        element = ET.Element("title")
+        element.text = title
+        root.insert(0, element)
 
 
-def rewrite_distribution(path: Path, minimum: Optional[str] = None) -> None:
+def rewrite_distribution(path: Path, minimum: Optional[str] = None,
+                         title: Optional[str] = None) -> None:
     """Parse the distribution file, apply edit_distribution, write it back."""
     try:
         tree = ET.parse(path)
     except (ET.ParseError, OSError) as exc:
         raise Stop(STEP, f"cannot read the distribution file {path}: {exc}") from exc
-    edit_distribution(tree.getroot(), minimum)
+    edit_distribution(tree.getroot(), minimum, title)
     try:
         tree.write(path, encoding="utf-8", xml_declaration=True)
     except OSError as exc:
@@ -293,7 +307,8 @@ def make_package(recipe, filter_path, prepared: Sequence, src,
     errors.run(synthesize_args(component_pkgs, distribution), STEP)
     if not distribution.is_file():
         raise Stop(STEP, f"productbuild --synthesize did not write {distribution}")
-    rewrite_distribution(distribution)
+    title = installer_title(recipe)
+    rewrite_distribution(distribution, title=title)
 
     package = Path(out_dir) / package_name(recipe)
     errors.run(productbuild_args(distribution, components_folder,
@@ -307,4 +322,5 @@ def make_package(recipe, filter_path, prepared: Sequence, src,
         identifiers=[c.identifier for c in components],
         components=components,
         installed=installed,
+        title=title,
     )

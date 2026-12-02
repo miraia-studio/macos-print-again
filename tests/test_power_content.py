@@ -20,15 +20,32 @@ ROOT = Path(__file__).resolve().parent.parent
 POWER = ROOT / "power"
 RECIPES = ROOT / "recipes"
 
+
+
+def _identity_words() -> List[str]:
+    """The maintainer's family name and Team ID, read from the signing
+    identity names in tech.md, so that this file does not hold them."""
+    text = (ROOT / ".kiro" / "steering" / "tech.md").read_text(encoding="utf-8")
+    found = re.findall(r"Developer ID (?:Application|Installer): (.+?) \(([A-Z0-9]{10})\)", text)
+    if not found:
+        raise AssertionError("tech.md names no signing identity")
+    words = set()
+    for name, team in found:
+        words.add(name.split()[-1])
+        words.add(team)
+    return sorted(words)
+
+
 # Driver names, upstream owners and filters, makers and models, and
-# driver-specific values (Requirement 4.2). Matched anywhere, in any case.
+# driver-specific values (Requirement 4.2), and the maintainer's signing
+# identity (package-signing). Matched anywhere, in any case.
 BAN_LIST = [
     "brlaser", "splix", "pdewacht", "owl-maintain", "openprinting",
     "rastertobrlaser", "rastertoqpdl", "pstoqpdl",
     "brother", "samsung", "xerox", "fuji", "lenovo", "phaser",
     "jbig", "qpdl", "600dpi", "CMAKE_POLICY_VERSION_MINIMUM",
     json.loads((RECIPES / "brlaser" / "recipe.json").read_text(encoding="utf-8"))["commit"],
-]
+] + _identity_words()
 # Model prefixes, matched only at the start of a word, so that "html-"
 # does not match "ml-".
 MODEL_PREFIXES = ["dcp-", "hl-", "mfc-", "ml-", "clp-", "clx-"]

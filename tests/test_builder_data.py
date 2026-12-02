@@ -127,6 +127,11 @@ class BuildDataFormat2Test(unittest.TestCase):
         self.assertIsNone(written["models"][1]["maker_fix_reason"])
         self.assertIs(written["excluded"][1]["printer"], False)
 
+    def test_signed_and_notarized_fields(self):  # package-signing 3.4
+        data = self.build()
+        self.assertIs(data["package"]["signed"], False)
+        self.assertIs(data["package"]["notarized"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

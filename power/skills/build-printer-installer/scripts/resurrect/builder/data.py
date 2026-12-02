@@ -60,7 +60,7 @@ def file_facts(path) -> dict:
 
 def build_data(recipe, package_result, prefix: str, archive_path,
                prepared: Sequence, excluded: Sequence,
-               macos: Optional[str] = None) -> dict:
+               macos: Optional[str] = None, signed: bool = False) -> dict:
     """The Data_File content as a dict, in the format of design.md.
 
     ``package_result`` is a package.PackageResult, ``archive_path`` the
@@ -72,6 +72,9 @@ def build_data(recipe, package_result, prefix: str, archive_path,
         "version": recipe.package_version,
         "identifier_prefix": prefix,
         "identifiers": list(package_result.identifiers),
+        # package-signing: notarize sets "notarized" after stapling.
+        "signed": bool(signed),
+        "notarized": False,
     })
     models = [{
         "model_name": p.model_name,

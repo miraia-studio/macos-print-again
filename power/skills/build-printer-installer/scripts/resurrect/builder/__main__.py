@@ -19,10 +19,12 @@ from typing import Callable, List, Optional
 from resurrect.builder import checktext
 from resurrect.builder import compile as compile_module
 from resurrect.builder import data as data_module
+from resurrect.builder import notarize as notarize_module
 from resurrect.builder import package as package_module
 from resurrect.builder import pkgcheck
 from resurrect.builder import ppdfiles
 from resurrect.builder import recipe as recipe_module
+from resurrect.builder import sign
 from resurrect.builder import source
 from resurrect.builder.errors import Stop
 
@@ -64,6 +66,8 @@ class BuildOptions:
     temp_out: Path
     shown_out: str
     same_files_as: Optional[Path] = None  # --same-files-as
+    sign_application: Optional[str] = None  # --sign-application
+    sign_installer: Optional[str] = None  # --sign-installer
 
 
 @dataclass
@@ -103,6 +107,9 @@ def build_recipe(recipe, options: BuildOptions,
     state.step = compile_module.FILTER_CHECK
     built_filter = compile_module.filter_path(recipe, work)
     compile_module.check_filter(built_filter, work_folder)
+    if options.sign_application is not None:
+        state.step = sign.STEP
+        sign.sign_program(built_filter, options.sign_application)
 
     state.step = ppdfiles.STEP
     prepared, excluded = ppdfiles.prepare_settings(recipe, src, work)
@@ -117,10 +124,14 @@ def build_recipe(recipe, options: BuildOptions,
     earlier = options.same_files_as
     if earlier is not None:
         pkgcheck.same_files(earlier, result.path, work_folder)
+    if options.sign_installer is not None:
+        state.step = sign.STEP
+        sign.sign_package(result.path, options.sign_installer, work_folder)
 
     state.step = data_module.STEP
     data = data_module.build_data(recipe, result, options.prefix, archive,
-                                  prepared, excluded)
+                                  prepared, excluded,
+                                  signed=options.sign_installer is not None)
     if earlier is not None:
         data["package"]["same_files_as"] = [data_module.file_facts(earlier)["sha256"]]
     data_path = data_module.write_data(data, temp_out)
@@ -161,9 +172,31 @@ def _parser() -> argparse.ArgumentParser:
     build.add_argument("--same-files-as", metavar="PKG", type=Path, default=None,
                        help="an earlier package whose installed files must be byte for "
                             "byte the same; its SHA-256 goes into data.json")
+    build.add_argument("--sign-application", metavar="IDENTITY", default=None,
+                       help="sign the filter with this Developer ID Application identity, "
+                            "with the hardened runtime")
+    build.add_argument("--sign-installer", metavar="IDENTITY", default=None,
+                       help="sign the package with this Developer ID Installer identity "
+                            "(needs --sign-application)")
     build.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
     build.set_defaults(handler=_build)
+
+    notarize = commands.add_parser(
+        "notarize", help="send a signed package to Apple for notarization, after a yes")
+    notarize.add_argument("out_folder", metavar="out-folder", type=Path,
+                          help="a folder written by build, holding the package and data.json")
+    notarize.add_argument("--keychain-profile", metavar="PROFILE", required=True,
+                          help="the notarytool keychain profile to use")
+    notarize.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
+    notarize.set_defaults(handler=_notarize)
     return parser
+
+
+def _notarize(options: argparse.Namespace, state: _State) -> int:
+    state.step = notarize_module.STEP
+    if os.geteuid() == 0:
+        raise Stop(START, ROOT_MESSAGE)
+    return notarize_module.notarize(options.out_folder, options.keychain_profile)
 
 
 def identifier_prefix(value: str) -> str:
@@ -199,6 +232,8 @@ def _build(options: argparse.Namespace, state: _State) -> int:
         raise Stop(START, ROOT_MESSAGE)
     if options.same_files_as is not None and not options.same_files_as.is_file():
         raise Stop(START, f"--same-files-as {options.same_files_as} is not a file")
+    if options.sign_installer is not None and options.sign_application is None:
+        raise Stop(START, sign.NEEDS_APPLICATION)
     if options.out is not None:
         state.step = OUTPUT
         _out_must_not_exist(options.out)
@@ -224,7 +259,9 @@ def _build(options: argparse.Namespace, state: _State) -> int:
         result = build_recipe(loaded, BuildOptions(
             cache=options.cache, yes=options.yes, prefix=options.prefix,
             work_folder=state.work_folder, temp_out=temp_out,
-            shown_out=shown_out, same_files_as=options.same_files_as), state)
+            shown_out=shown_out, same_files_as=options.same_files_as,
+            sign_application=options.sign_application,
+            sign_installer=options.sign_installer), state)
         state.step = OUTPUT
         _out_must_not_exist(shown_out)
         os.rename(temp_out, out)
