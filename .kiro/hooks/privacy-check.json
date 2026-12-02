@@ -1,0 +1,23 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Privacy check on save",
+      "trigger": "PostFileSave",
+      "description": "When a file is saved, look for email addresses, passwords, keys, this Mac's names, home paths, private IP addresses and printer Bonjour names, and propose placeholders.",
+      "action": {
+        "type": "agent",
+        "prompt": "A file was just saved or created. Read it. Then find this Mac's private names by running `scutil --get ComputerName`, `scutil --get LocalHostName` and `id -un`; never write their values into any file or into your reply. Search the file for: email addresses; passwords and app-specific passwords; keys and certificates (`-----BEGIN`, or a file ending in .p12, .p8, .cer or .key); the computer name, LocalHostName or user name you found; paths starting with /Users/; private IP addresses (10.x.x.x, 172.16-31.x.x, 192.168.x.x); printer Bonjour names starting with BRN. The maintainer's name and Apple Team ID are allowed only inside a full certificate name of the form \"Developer ID Application: <name> (<team>)\" or \"Developer ID Installer: <name> (<team>)\". Values that are clearly synthetic test inputs under tests/ (such as synthuser, example.invalid, printer.example) are allowed. For each finding, name the file, the line number and the kind, without repeating the value, and propose a replacement with <host>, <printer>, <uuid>, <queue> or <user>. Do not change the file until the user says yes. If nothing is found, say nothing."
+      }
+    },
+    {
+      "name": "Privacy check on create",
+      "trigger": "PostFileCreate",
+      "description": "When a file is created, look for email addresses, passwords, keys, this Mac's names, home paths, private IP addresses and printer Bonjour names, and propose placeholders.",
+      "action": {
+        "type": "agent",
+        "prompt": "A file was just saved or created. Read it. Then find this Mac's private names by running `scutil --get ComputerName`, `scutil --get LocalHostName` and `id -un`; never write their values into any file or into your reply. Search the file for: email addresses; passwords and app-specific passwords; keys and certificates (`-----BEGIN`, or a file ending in .p12, .p8, .cer or .key); the computer name, LocalHostName or user name you found; paths starting with /Users/; private IP addresses (10.x.x.x, 172.16-31.x.x, 192.168.x.x); printer Bonjour names starting with BRN. The maintainer's name and Apple Team ID are allowed only inside a full certificate name of the form \"Developer ID Application: <name> (<team>)\" or \"Developer ID Installer: <name> (<team>)\". Values that are clearly synthetic test inputs under tests/ (such as synthuser, example.invalid, printer.example) are allowed. For each finding, name the file, the line number and the kind, without repeating the value, and propose a replacement with <host>, <printer>, <uuid>, <queue> or <user>. Do not change the file until the user says yes. If nothing is found, say nothing."
+      }
+    }
+  ]
+}
