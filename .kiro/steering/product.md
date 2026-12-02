@@ -21,7 +21,9 @@ Their path:
 
 - Only the maintainers build and publish installers. The website never hosts a file that somebody else built. Other people can only ask for a model and, later, rate.
 - Drivers come only from a short list of open-source projects that the maintainers keep. We never redistribute a vendor's own driver.
-- An installer package has no scripts. It only places files: one filter program under a name of its own, printer settings files (PPD), and the driver's licence with a note that names the source, the commit and every installed path. Exact package rules are in `tech.md`.
+- A driver package has no scripts. It only places files: one filter program under a name of its own, printer settings files (PPD), and the driver's licence with a note that names the source, the commit and every installed path. Exact package rules are in `tech.md`.
+- One exception, decided by the human on 2 December 2026: the iPhone sharing app. The iPhone sharing app is the one package that installs a program a person runs. It does nothing until the person opens it and turns it on. While it is on, it announces one shared print queue on the local network, and anyone on that network can print to it without a password. It never changes a queue or the Printer Sharing setting. Quitting it ends the announcement. Its package also has no scripts and only places the app. The person turns on Printer Sharing themselves in System Settings; the app shows where.
+- Published packages are signed with the maintainer's Developer ID and notarized by Apple, so a person opens the downloaded package without "Open Anyway".
 - The installer never touches files it did not install, including a vendor's settings file.
 - No status labels or badges per model. Each model page carries one plain sentence of fact:
   - a model printed on paper by a maintainer: "Printed on paper with macOS 26 on <date>.";
@@ -29,10 +31,10 @@ Their path:
   Star ratings replace this sentence later.
 - Every model page shows:
   - the exact name to expect in the "Use" field, and how to choose it by hand if macOS picked something else;
-  - the "Open Anyway" steps for an unsigned package, with the exact button names;
+  - the install steps with the exact window texts and button names that macOS showed for the notarized package after a download from the internet (package-signing spec). No "Open Anyway" steps for a notarized package;
   - the source archive of the pinned commit, hosted next to the installer, and a link to the upstream commit;
   - that the package supports macOS 13 and later and, for a driver with a print report, that only macOS 26 was tested; a driver with no print report says instead: "This package supports macOS 13 and later. It was built and checked on macOS 26, but nobody has installed it yet.";
-  - what the installer does not do: it adds printing only, it does not make the printer visible to an iPhone, and it does not set up scanning on a model that can scan.
+  - what the installer does not do: it adds printing only, it does not by itself make the printer visible to an iPhone (the iPhone page explains the separate app, tried only with the Brother DCP-1610W), and it does not set up scanning on a model that can scan.
 - macOS support: 13 and later. Only macOS 26 is tested.
 
 ## What this repository builds, in build order
@@ -60,6 +62,14 @@ The power comes first, and the splix recipe is made with it:
 
 splix models that need JBIG are listed as not served, with the reason. Nothing is printed: the maintainers have no Samsung or Xerox printer, so the splix pages carry the "Nobody has reported a print" sentence, and splix is published only on the human's word by name, after the package is built and checked.
 
+### 4. package-signing
+
+Signing and notarizing the published packages with the maintainer's Developer ID, the `notarize` command of the builder, and the install steps on the site rewritten from what macOS showed for the notarized package after a real download. Spec in `.kiro/specs/package-signing/`.
+
+### 5. iphone-printing
+
+A small Swift app, in its own signed package, that announces one shared CUPS queue to iPhones while the person has it turned on. The iPhone prints into the same queue that already prints from the Mac; cupsd converts the document with our driver. No Python, no raster conversion of our own. A real sheet counts as for the driver: `lpstat` shows the completed job and the human says what is on the paper. Reading the page counter from the app is later. Spec in `.kiro/specs/iphone-printing/`.
+
 ### Earlier work
 
 - `fake-printer` is finished test tooling. Its spec and code do not change. Its capture tool (`python3 -m fakeprinter.capture`) is used unchanged when the real check reads printer status and the page counter.
@@ -71,10 +81,12 @@ In:
 - The builder with the brlaser recipe, checked on the real Brother DCP-1610W. The human installs the package and says what is on the paper.
 - The website, generated locally, then published.
 - The power, checked with splix.
+- Signing and notarizing the brlaser package, with a new check on paper of the signed file.
+- Printing from an iPhone through the sharing app. The human decides when it drops out of the submission; the agent sets no such limit.
 
 Minimum for a submission: the builder, the real check, the local site and publishing. The hackathon needs a public GitHub repository with an open-source licence and a working URL. The splix recipe and the power are not part of the minimum and do not wait for the real check or publishing.
 
-Later: star ratings with login, a "request my model" button, signing the package with an Apple Developer ID, printing from an iPhone, building splix with JBIG.
+Later: star ratings with login, a "request my model" button, reading the page counter in the iPhone app, a narrower TXT record for the iPhone announcement, building splix with JBIG.
 
 Out: Linux and Windows, scanning, writing new drivers, vendor drivers, publishing installers built by anyone other than the maintainers.
 

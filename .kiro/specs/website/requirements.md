@@ -225,6 +225,7 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 20. WHEN all publishing commands have run, THE agent SHALL download the Package and the Source_Archive from each GitHub Release, compute their SHA-256, and show each value next to the value in the Data_File.
 21. IF a downloaded SHA-256 differs from the Data_File, THEN THE agent SHALL tell the human which file differs, SHALL not describe publishing as done, and SHALL change or delete nothing on GitHub until the human says what to do.
 22. Before the first `git push`, THE agent SHALL ask the human for her GitHub noreply address, show it, and run the read-only commands `git log --all --format='%H %ae %ce'` and `git config user.email`. IF any commit has an author or committer email other than that address, or `git config user.email` is not that address, THEN THE agent SHALL stop publishing, show the hash and both emails of each such commit or the configured email, and change no commit.
+23. Before the first `git push`, THE agent SHALL run `python3 -m resurrect.site.machinecheck` on the generated site folder and on every published `data.json` and `reports.json`. IF it exits non-zero, THEN THE agent SHALL stop publishing and show its output. The check reads the computer name, the LocalHostName and the user name at run time, and names file, line and kind, never the value.
 
 ### Requirement 9: The build-it-yourself page and the repository link
 

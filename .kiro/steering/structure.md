@@ -5,10 +5,11 @@ resurrect/
 ├── .kiro/
 │   ├── steering/        guidance for Kiro (these files and the lessons files)
 │   ├── specs/           one folder per feature: requirements.md, design.md, tasks.md
-│   └── hooks/           hooks created through the Kiro Agent Hooks panel
+│   └── hooks/           hooks written by the agent; the human checks them in the Agent Hooks panel
 ├── resurrect/           shared Python code
 │   ├── system.py        the only module that runs external commands
-│   ├── builder/         the installer builder (python3 -m resurrect.builder)
+│   ├── builder/         the installer builder (python3 -m resurrect.builder), also signs and notarizes
+│   ├── iphone/          builds and packages the iPhone sharing app (python3 -m resurrect.iphone)
 │   └── site/            the website generator (python3 -m resurrect.site)
 │       └── screenshots/ PNG screenshots from the real check, written into the site under the same names
 ├── recipes/
@@ -16,6 +17,10 @@ resurrect/
 │       ├── recipe.json  source, pinned commit, licence, build, settings files, exclusions
 │       ├── ppd/         hand-written settings files for this driver
 │       └── reports.json prints on paper and vendor notes, only from the maintainer's own words
+├── iphone/              Swift source of the iPhone sharing app
+│   ├── Sources/         Logic.swift (pure, tested), the rest (libcups, Bonjour, SwiftUI window)
+│   ├── Tests/           the Swift test program for Logic.swift
+│   └── reports.json     prints from an iPhone, only from the maintainer's own words
 ├── power/               the Kiro power (Agent Plugins format), general knowledge only
 │   ├── plugin.json      manifest
 │   └── skills/<name>/   SKILL.md and scripts/ with the copy of the builder

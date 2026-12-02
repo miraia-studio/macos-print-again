@@ -8,12 +8,17 @@
 - Test environment: `/usr/bin/python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements-dev.txt`.
 - Property-based tests: `hypothesis`, test-only, listed in `requirements-dev.txt`. Use it where inputs vary widely: recipe files, PPD lines, model names, page file names, HTML escaping.
 - Recipes, reports and the data file: JSON (the standard library has no YAML parser).
+- The iPhone sharing app only: Swift and SwiftUI, compiled with `swiftc` from the Command Line Tools, no Swift packages, linking only against libraries under `/usr/lib/` and `/System/` (libcups through a bridging header, `dns_sd` from the system). The Python module `resurrect.iphone` builds and packages it. The app's logic is tested by a small Swift test program that a Python `unittest` test compiles with `swiftc` and runs; it is skipped with a clear reason when `swiftc` is missing.
 
 ## External commands
 
 Every external command run by our code goes through `resurrect/system.py`, so tests can replace it with a fake. No shell: argument lists only.
 
 Commands the builder uses: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `xar`, `pkgutil`, `lsbom`, `shasum` or the `hashlib` module.
+
+Commands for signing and notarization: `codesign`, `productsign`, `xcrun notarytool`, `xcrun stapler`, `spctl`. `xcrun notarytool submit` sends the package to Apple: the command is shown and run only after a yes.
+
+Commands the iPhone app build uses: `swiftc`, `lipo`, `otool`, `codesign`, `pkgbuild`, `productbuild`, `xar`, `pkgutil`, `lsbom`.
 
 Commands used only in the real check, shown to the human first: `lpstat`, `lpinfo -l -m`, `pkgutil --forget`, `rm`, `lp`. Use `lpinfo -l -m`, not `lpinfo -m`: a driver name can contain spaces.
 
@@ -37,8 +42,26 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
   - the driver's licence and `SOURCE.txt` in `/Library/Printers/Resurrect/<driver>/`, mode 644. `SOURCE.txt` names the source URL, the commit and every installed path, so a person can remove the driver by hand.
 - The filter is universal (`arm64` and `x86_64`), with a deployment target (`minos`) of 11.0 for both halves, and links only against libraries under `/usr/lib/` and `/System/`.
 - Package identifier: `invalid.resurrect.<driver>.<part>` for development builds only (`.invalid` is reserved and owned by nobody). The final prefix is `io.github.miraia-studio.resurrect`, from the GitHub organisation `miraia-studio` where the package is published, giving `io.github.miraia-studio.resurrect.<driver>.<part>`. It is used from the build that goes to the real check on and never changes after that build.
-- The package is unsigned for now. Signing is later.
+- Development builds may stay unsigned. A published package is signed and notarized (see "Signing and notarization").
 - `._` entries in the payload are reported, not treated as an error (see the installer lessons file).
+
+## Signing and notarization
+
+- The maintainer signs with her own Apple Developer ID. The identity names and the notarytool keychain profile are values of command-line arguments, never constants in code, in the power, or in the builder copy:
+  - `--sign-application "Developer ID Application: Mariia Maliarets (DMFDW7MX53)"` for programs;
+  - `--sign-installer "Developer ID Installer: Mariia Maliarets (DMFDW7MX53)"` for packages;
+  - `--keychain-profile notary` for `notarytool`.
+  The maintainer's name and Team ID appear in the repository only inside these full identity names (in this file, the specs and the README). No email address, password, app-specific password, key or certificate file goes into the repository.
+- Order of work, because any change to the bytes after a signature breaks it:
+  1. build the program, then its checks (`lipo`, `otool`);
+  2. `codesign --force --sign <application identity> --options runtime --timestamp <program>`, then `codesign --verify --strict` and a check that the hardened runtime flag is set;
+  3. stage, `pkgbuild`, `productbuild`, the builder's repack with `xar`, and every package check;
+  4. `productsign --sign <installer identity> --timestamp`, then `pkgutil --check-signature`. Nothing repacks the package after this step;
+  5. `xcrun notarytool submit --keychain-profile <profile> --wait`, after a yes;
+  6. on Accepted: `xcrun stapler staple`, `xcrun stapler validate`, `spctl --assess --type install -v`. On Invalid: `xcrun notarytool log <id>`, print Apple's messages, stop;
+  7. the SHA-256 and size of the package in `data.json` are read after `stapler staple`, because stapling changes the file.
+- Signing changes the bytes of the filter. A signed package therefore never has the same installed files as an unsigned one, and `--same-files-as` an unsigned package fails. The first signed package needs its own check on paper.
+- Without the signing arguments the build is the same as before and the package is unsigned. `data.json` says whether the package is signed and notarized; the website chooses its install steps from that.
 
 ## Settings files (PPD)
 
@@ -50,7 +73,19 @@ A recipe describes one open-source driver: source URL, pinned 40-character commi
 
 ## The data file
 
-The builder writes `data.json` next to the package. It holds every fact the website needs: driver, source, commit, licence, package and archive names with SHA-256, installed paths with modes, models with their "Use" name and identity lines, excluded models with reasons, and the macOS and builder versions. The exact format is fixed in the installer-builder design. The website reads only this file and `recipes/<id>/reports.json`.
+The builder writes `data.json` next to the package. It holds every fact the website needs: driver, source, commit, licence, package and archive names with SHA-256, installed paths with modes, models with their "Use" name and identity lines, excluded models with reasons, and the macOS and builder versions. The exact format is fixed in the installer-builder design; the signing fields are fixed in the package-signing design. The website reads only these files: each driver's `data.json` and `recipes/<id>/reports.json`, and the iPhone app's `data.json` with its reports file (format in the iphone-printing design).
+
+## The iPhone sharing app
+
+- One macOS app, in its own signed and notarized package, the same for every driver. Driver packages do not contain it.
+- It announces one shared CUPS queue over Bonjour with `DNSServiceRegister`, using the record that worked on 2 December 2026 (`lessons-iphone-printing.md`): `_ipps._tcp` with the subtypes `_universal` and `_print`, port 631, and that TXT record. Narrowing the TXT record is later.
+- It announces nothing until the person turns it on, and the announcement ends when it is turned off or the app quits.
+- It never changes a queue, `cupsd.conf`, or the Printer Sharing setting, and never uses `sudo`. When Printer Sharing is off, it shows the path in System Settings.
+- It lists only queues whose `printer-make-and-model` contains "(Resurrect)".
+- The service name it announces holds neither the computer name nor the user name. cupsd's own announcement adds " @ <host>" to the name; the app takes the queue's `printer-info` without that addition. When `printer-info` is empty, or contains the computer name, the LocalHostName or the user name (read at run time), the app uses `printer-make-and-model` instead. A test checks this. The TXT key `adminurl` and the address record still carry the Mac's Bonjour host name, as every Bonjour service on the network does.
+- No Python, no network access other than the Bonjour announcement, no raster conversion of its own.
+- Its package: one component installed in `/Applications`, owned by `root:wheel`, not relocatable (`--component-plist` with `BundleIsRelocatable` false), no scripts, a minimum of macOS 13.0, a `<title>`, the app signed with the hardened runtime, the package signed and notarized as above.
+- The app is universal (`arm64` and `x86_64`) with a deployment target of 13.0.
 
 ## The website
 
@@ -58,6 +93,7 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 - Generated into `build/site/`. Viewed locally with `python3 -m http.server --bind 127.0.0.1 -d build/site`, so other devices on the network cannot see it.
 - Published to GitHub Pages, with the package and the source archive in a GitHub Release, only after the human says so. The agent shows each `git push`, `gh` and Pages command and runs it only after a yes.
 - `reports.json` holds only facts the human confirmed. The agent never writes a report the human did not give.
+- Before the first publishing command, `python3 -m resurrect.site.machinecheck` runs on the generated site folder and on every `data.json` and `reports.json` that is published. It reads the computer name, the LocalHostName and the user name at run time (`scutil --get`, `id -un`) and stops publishing when any published text file holds one of them, `/Users/`, a private IPv4 address or a `BRN` Bonjour name. It names the file, the line and the kind, never the value. The editor hook does not see generated files; this check does.
 
 ## The power
 
@@ -76,6 +112,7 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 - No hardcoded IP addresses, user names, or absolute paths from the developer's machine. The printer address is always an argument or a discovered value.
 - No network calls in tests.
 - No `sudo` in the builder. Building and packaging run as the normal user.
+- No email address, password, signing key or certificate file anywhere in the repository. In lessons files and specs, command output is written with `<host>`, `<printer>`, `<uuid>`, `<queue>` and `<user>` in place of the computer name, the printer's Bonjour name, UUIDs, queue names when they identify the machine, and the user name.
 
 ## Credits
 

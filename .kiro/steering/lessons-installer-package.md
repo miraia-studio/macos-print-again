@@ -51,6 +51,14 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** In Add Printer the printer appeared once, "Brother DCP-1610W series", Kind Bonjour. macOS filled Use with "Brother DCP-1610W series (Resurrect)" by itself; the human chose nothing. So the fork's generated file, with only `*Product: "(DCP-1610W series)"`, was enough for the pick on this Mac.
 - **Known flaw, fix in the next package version.** The installer has no name. The first page says "Welcome to the  Installer" with a gap, and the last question says: Do you want to move the "" Installer to the Bin? The distribution file has no `<title>`. This package is kept as it is, because the file checked on paper is the file that is published.
 
+## Signing and notarization (2 December 2026, development build, macOS 26.5.2)
+
+- **Observed.** `build recipes/brlaser` with `--sign-application` and `--sign-installer` (prefix `invalid.resurrect`) signed the filter and the package. Whether a keychain window appeared during the run was not recorded.
+- **Observed.** `codesign --display --verbose=2` on the installed filter from the package: `CodeDirectory v=20500 ... flags=0x10000(runtime)`, three `Authority=` lines (Developer ID Application, Developer ID Certification Authority, Apple Root CA), a `Timestamp=` line, `TeamIdentifier=` with the Team ID. `codesign --verify --strict` passed.
+- **Observed.** `pkgutil --check-signature` on the signed package: `Status: signed by a developer certificate issued by Apple for distribution`, `Signed with a trusted timestamp on: ...`, and a chain numbered from 1: `1. Developer ID Installer: ...`, `2. Developer ID Certification Authority`, `3. Apple Root CA`, each followed by `Expires:` and `SHA256 Fingerprint:` lines. The builder's first check expected numbering from 0 and stopped; it was corrected to this output.
+- **Observed.** `notarize` with the profile `notary`: Apple answered `Accepted` within seconds of the upload. `xcrun stapler validate`: "The validate action worked!". `spctl --assess --type install -v`: `accepted`, `source=Notarized Developer ID`. Stapling changed the SHA-256 and the size (271400 bytes after stapling); `data.json` holds the stapled values.
+- **Not seen yet.** What macOS shows for the notarized package after a download from the internet. That is the real check (package-signing task 9).
+
 ## Folder permissions
 
 - **Observed.** Nothing changed on the system folders. Precautions taken: each component had its destination folder as the install location, not `/`, and the component information had `overwrite-permissions="false"` (given to `pkgbuild` with `--info`).
@@ -67,6 +75,7 @@ These come from one Mac and one printer. Treat them as test cases, not general t
 - **Observed.** `COPYFILE_DISABLE=1` on `pkgbuild` together with `xattr -c` on the staging folder did not remove the `._` entries.
 - **Observed.** The Bom lists the `._` entries, each with size 0.
 - **Observed.** After the install there was no `._` file on disk.
+- **Observed (2 December 2026, synthetic package in a temporary folder, macOS 26.5.2).** A staged file written by the shell carried `com.apple.provenance`. `tar -xOf <component>.pkg Payload | tar -tf -` right after `pkgbuild` listed `.`, `./synthetic.txt` and `./._synthetic.txt`. After `productbuild` and the builder's repack (`xar --distribution --no-compress 'Payload$'`), `tar -xOf <joined>.pkg docs.pkg/Payload | tar -tf -` listed the same three entries. So the `._` entries come from `pkgbuild`, not from the repack. `pkgbuild` has no option like bsdtar's `--no-mac-metadata` or ditto's `--noextattr`, and `--filter` acts on paths in the root, where there is no `._` file. The rule stays: reported, not an error.
 
 ## Universal filter build (brlaser)
 
