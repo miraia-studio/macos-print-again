@@ -27,6 +27,7 @@ FIELDS = (
 OPTIONAL_FIELDS = ("maker_fixes",)
 LICENCE_FIELDS = ("spdx", "file")
 FILTER_FIELDS = ("built", "install_base")
+FILTER_OPTIONAL = ("version",)
 PPDS_FIELDS = {
     "ppdc": ("kind", "drv"),
     "files": ("kind", "glob", "exclude_names"),
@@ -56,6 +57,10 @@ class Licence:
 class FilterNames:
     built: str
     install_base: str
+    # The version in the installed filter name: the package version, or a
+    # leading part of it, so that a package that only re-signs the same
+    # driver keeps the filter name and earlier queues keep printing.
+    version: Optional[str] = None
 
 
 @dataclass
@@ -117,7 +122,8 @@ class Recipe:
 
     @property
     def installed_filter(self) -> str:
-        return f"{self.filter.install_base}-{self.package_version}"
+        version = self.filter.version or self.package_version
+        return f"{self.filter.install_base}-{version}"
 
 
 def load(recipe_dir) -> Recipe:
@@ -263,7 +269,17 @@ class _Checker:
         )
 
         flt = raw["filter"]
-        self.fields(flt, "filter", FILTER_FIELDS)
+        self.fields(flt, "filter", FILTER_FIELDS, FILTER_OPTIONAL)
+        filter_version = None
+        if "version" in flt:
+            filter_version = self.text(flt["version"], "filter.version")
+            if not _VERSION.fullmatch(filter_version):
+                raise self.fail("filter.version",
+                                f"must be whole numbers separated by dots, not {filter_version}")
+            if not (version == filter_version or version.startswith(filter_version + ".")):
+                raise self.fail("filter.version",
+                                f"must be the package version {version} or a leading part "
+                                f"of it, not {filter_version}")
         built = self.rel_path(flt["built"], "filter.built")
         base = self.file_name(flt["install_base"], "filter.install_base")
         if "resurrect" not in base:
@@ -284,7 +300,7 @@ class _Checker:
             commit_url=commit_url,
             package_version=version,
             licence=licence,
-            filter=FilterNames(built=built, install_base=base),
+            filter=FilterNames(built=built, install_base=base, version=filter_version),
             build=self.build(raw["build"]),
             ppds=self.ppds(raw["ppds"]),
             exclude_rules=self.rules(raw["exclude_rules"]),

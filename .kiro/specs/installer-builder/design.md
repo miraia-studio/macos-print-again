@@ -122,6 +122,7 @@ Fields, all required except `maker_fixes`:
 | `licence.file` | relative path in `{src}` |
 | `filter.built` | relative path in `{work}`; its file name is the upstream program name |
 | `filter.install_base` | a file name containing `resurrect`, different from the upstream program name |
+| `filter.version` | optional; whole numbers separated by dots, equal to `package_version` or a leading part of it |
 | `build` | list of lists of strings; placeholders `{src}`, `{work}`, `{jobs}` only |
 | `ppds` | `{"kind": "ppdc", "drv": <path in {work}, or a non-empty list of such paths>}` or `{"kind": "files", "glob": <pattern in {src}>, "exclude_names": [<file names>]}` |
 | `exclude_rules` | list; each is `{"kind": "filter_not", "program": <name>, ...}`, `{"kind": "cups_compression_in", "values": [<int>...], ...}` or `{"kind": "model_name_in", "names": [<text>...], ...}`, where `...` is `"printer": <true or false>, "reason": <text>`, both required |
@@ -154,14 +155,16 @@ The `https://` rule is checked only in `recipe.load`. Every command line path (`
 
 ## Versions of our package
 
-The installed Filter is `<install_base>-<package_version>`, for brlaser 6.2.8 `rastertobrlaser-resurrect-6.2.8`. The settings file names do not carry the version.
+The installed Filter is `<install_base>-<filter version>`. The filter version is the optional `filter.version`, which must equal the package version or a leading part of it (`6.2.8` for package `6.2.8.1`), and is the package version when the field is absent. For brlaser 6.2.8 and 6.2.8.1 it is `rastertobrlaser-resurrect-6.2.8`. The settings file names do not carry the version.
+
+Why: on 2 December 2026 package 6.2.8.1 installed its filter as `...-6.2.8.1` with the same component identifiers as 6.2.8, and the update removed `...-6.2.8`; a queue made with 6.2.8 then stopped every job (installer lessons file). A package that rebuilds or re-signs the same driver keeps the filter name.
 
 When a later package version is installed over an earlier one of ours:
 - the settings files `Resurrect-<id>-*.ppd.gz` and the files in `/Library/Printers/Resurrect/<id>/` are replaced, because they are ours and have the same names;
 - the new Filter is added beside the earlier one, and the earlier Filter stays. A queue made earlier keeps its own copy of the settings file in CUPS, which still names the earlier Filter, so it keeps printing;
 - a settings file that the earlier version had and the later one does not stays on disk. The installer has no scripts, so nothing removes it.
 
-`SOURCE.txt` lists the paths of this version and says that earlier versions of ours may have left `<install_base>-<other version>` and settings files beside them. A file without our prefix and version, such as `rastertobrlaser-resurrect`, is never one of ours.
+`SOURCE.txt` lists the paths of this version, says that earlier versions of ours may have left settings files beside them, and says that a queue made with an earlier version keeps printing only while the installed filter is the one it names. A file without our prefix and version, such as `rastertobrlaser-resurrect`, is never one of ours.
 
 ## Settings files
 

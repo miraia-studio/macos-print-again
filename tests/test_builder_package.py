@@ -167,8 +167,9 @@ class MakePackageTest(Folders):
             "/Library/Printers/Resurrect/synthetic/SOURCE.txt\n"
             "\n"
             "Earlier versions of this package may have left "
-            "/usr/libexec/cups/filter/synthetic-filter-resurrect-<version>\n"
-            "and Resurrect-synthetic-*.ppd.gz files that this version does not list.\n"
+            "Resurrect-synthetic-*.ppd.gz files that this version does not list.\n"
+            "A print queue made with an earlier version keeps printing only while "
+            f"/usr/libexec/cups/filter/{FILTER_NAME} is the filter it names.\n"
         ))
 
     def test_source_text_with_maker_fixes(self):  # 5.6

@@ -165,8 +165,9 @@ def source_text(recipe, archive_name: str, archive_sha256: str,
     lines += [
         "",
         "Earlier versions of this package may have left "
-        f"{FILTER_LOCATION}/{recipe.filter.install_base}-<version>",
-        f"and Resurrect-{recipe.id}-*.ppd.gz files that this version does not list.",
+        f"Resurrect-{recipe.id}-*.ppd.gz files that this version does not list.",
+        "A print queue made with an earlier version keeps printing only while "
+        f"{FILTER_LOCATION}/{recipe.installed_filter} is the filter it names.",
     ]
     return "\n".join(lines) + "\n"
 

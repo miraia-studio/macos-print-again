@@ -276,6 +276,12 @@ upstream program name.
 - `filter.install_base` is a new name for it: it must contain `resurrect` and
   differ from the upstream name, for example `<program>-resurrect`. The builder
   adds `-<package version>` to it.
+- `filter.version` is optional. Set it when a new package only rebuilds or
+  re-signs the same driver: it must be the package version or a leading part
+  of it, and the builder then adds `-<filter.version>` instead. Print queues
+  made with the earlier package name the filter by its full name, and macOS
+  removes the earlier filter when a package with the same identifiers is
+  installed over it, so a changed name leaves those queues unable to print.
 
 If the driver has more than one filter, find out which settings files use
 which. One recipe installs one filter. Leave out settings files that name
@@ -347,7 +353,7 @@ All fields are required except `maker_fixes`. No other field is allowed.
 | `commit_url` | an `https://` URL containing `{commit}` |
 | `package_version` | whole numbers separated by dots |
 | `licence` | an object with `spdx` (the SPDX name) and `file` (the licence file, relative to `{src}`) |
-| `filter` | an object with `built` (relative to `{work}`) and `install_base` (a file name containing `resurrect`, different from the upstream name) |
+| `filter` | an object with `built` (relative to `{work}`) and `install_base` (a file name containing `resurrect`, different from the upstream name), and optionally `version` (the package version or a leading part of it) |
 | `build` | a list of build steps; each step is a list of strings, the program and its arguments |
 | `ppds` | where the settings files come from; one of the two kinds below |
 | `exclude_rules` | a list of rules that leave out settings files; may be empty |

@@ -235,6 +235,36 @@ class ScalarFieldTest(_TempCase):
                 raw["package_version"] = good
                 self.assertEqual(recipe.load(write_folder(self.root, raw)).package_version, good)
 
+    def test_filter_version(self):  # installer-builder 1.12, 5.5
+        def with_versions(package_version, filter_version):
+            def change(raw):
+                raw["package_version"] = package_version
+                raw["filter"]["version"] = filter_version
+            return change
+        part = "must be the package version {p} or a leading part of it, not {f}"
+        self.check_cases([
+            ("not a version", with_versions("2.1", "2.x"), "filter.version",
+             "must be whole numbers separated by dots, not 2.x"),
+            ("not a part", with_versions("2.1.1", "2.2"), "filter.version",
+             part.format(p="2.1.1", f="2.2")),
+            ("prefix of a number", with_versions("2.11", "2.1"), "filter.version",
+             part.format(p="2.11", f="2.1")),
+            ("longer", with_versions("2.1", "2.1.1"), "filter.version",
+             part.format(p="2.1", f="2.1.1")),
+        ])
+
+    def test_filter_version_names_the_filter(self):
+        raw = synthetic_raw()
+        base = raw["filter"]["install_base"]
+        raw["package_version"] = "2.1.1"
+        self.assertEqual(recipe.load(write_folder(self.root, raw)).installed_filter,
+                         f"{base}-2.1.1")
+        raw["filter"]["version"] = "2.1"
+        folder = Path(self.root) / "second"
+        folder.mkdir()
+        self.assertEqual(recipe.load(write_folder(folder, raw)).installed_filter,
+                         f"{base}-2.1")
+
 
 class PathFieldTest(_TempCase):
     def test_licence(self):

@@ -8,7 +8,7 @@
   "commit_url": "https://github.com/Owl-Maintain/brlaser/commit/{commit}",
   "package_version": "6.2.8.1",
   "licence": {"spdx": "GPL-2.0-or-later", "file": "COPYING"},
-  "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect"},
+  "filter": {"built": "rastertobrlaser", "install_base": "rastertobrlaser-resurrect", "version": "6.2.8"},
   "build": [
     ["cmake", "-S", "{src}", "-B", "{work}",
      "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64",
