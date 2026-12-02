@@ -92,6 +92,13 @@ The rules are in `.kiro/steering/tech.md` ("The iPhone sharing app") and `produc
 4. AFTER the human turns the app off, the human says whether the iPhone still lists the printer.
 5. Facts go to `lessons-iphone-printing.md`; `iphone/reports.json` only from the human's words.
 
+### Requirement 9: The iPhone page of the site
+
+1. WHEN `python3 -m resurrect.site` is given `--iphone <app data.json>`, THE Generator SHALL write `iphone.html` with the download of the App_Package (a local copy, or `<release base>/iphone-sharing-<version>/<file>`), the steps, the warning that anyone on the network can print without a password, what the app does not do, the SHA-256, and one fact sentence from `iphone/reports.json` for that package's SHA-256, or the sentence that nobody has reported a print through this version yet.
+2. THE Home_Page SHALL link to `iphone.html`, and each Model_Page SHALL say that the installer does not by itself make the printer visible to an iPhone, that a separate app does, tried only with the Brother DCP-1610W, with a link; both only when `iphone.html` is written.
+3. WITH `--release-base`, a development build of the app SHALL stop the Generator.
+4. The texts are in `resurrect/site/iphonepage.py`. The steps for installing the app and the Printer Sharing path were not yet seen for the App_Package; they are corrected from the real check of Requirement 8.
+
 ## Fixed texts
 
 - NO_QUEUE: `No printer here uses a printagain driver yet. Install the driver for your printer first.`

@@ -195,11 +195,22 @@ def _build_block() -> List[str]:
             "</section>"]
 
 
-def home_page(drivers: Iterable[Driver], links: Mapping[str, str]) -> str:
+def _iphone_block() -> List[str]:
+    """A link to the iPhone page, only when that page is written."""
+    return ['<section class="card iphone-block">',
+            f"<h2>{fill(texts.IPHONE_LINK)}</h2>",
+            p(fill(texts.HOME_IPHONE_TEXT)),
+            p(link("iphone.html", fill(texts.IPHONE_LINK), "iphone-link")),
+            "</section>"]
+
+
+def home_page(drivers: Iterable[Driver], links: Mapping[str, str],
+              iphone: bool = False) -> str:
     """The Home_Page. ``links`` maps each Package file name to the href of
     its download button, as on the Model_Pages."""
     ordered = sorted(drivers, key=lambda d: d.id)
     main = (_first_screen(ordered) + _how() + _models(ordered, links)
-            + _good(ordered) + _maker(ordered) + _familiar() + _build_block())
+            + _good(ordered) + _maker(ordered) + _familiar()
+            + (_iphone_block() if iphone else []) + _build_block())
     return page(fill(texts.HOME_TITLE), fill(texts.SITE_NAME), main,
                 script=True)

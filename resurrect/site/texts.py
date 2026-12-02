@@ -87,6 +87,16 @@ NOT_DONE_HEADING = "What this does not do"
 NOT_DONE = ("This installer adds printing only. It does not make the printer "
             "visible to an iPhone, and it does not set up scanning on a model "
             "that can scan.")
+# When the iPhone page is written (iphone-printing): the same facts, with
+# the separate app named. {link} is the link to iphone.html.
+NOT_DONE_IPHONE = ("This installer adds printing only. It does not by itself make "
+                   "the printer visible to an iPhone: a separate app does that, "
+                   "tried only with the Brother DCP-1610W ({link}). It does not set "
+                   "up scanning on a model that can scan.")
+IPHONE_LINK = "Print from an iPhone"
+HOME_IPHONE_TEXT = ("A small app on your Mac can show the printer to your iPhone "
+                    "while you keep the app open. I have tried it only with the "
+                    "Brother DCP-1610W.")
 REMOVAL_HEADING = "Remove the driver again"
 REMOVAL_SUMMARY = "Show the {count} removal steps"
 TECH_SUMMARY = "Technical details: driver, licence, checksums and installed files"

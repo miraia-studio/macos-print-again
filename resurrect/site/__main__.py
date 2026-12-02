@@ -21,6 +21,7 @@ from resurrect.builder.errors import Stop
 from resurrect.site import checks
 from resurrect.site import datafile
 from resurrect.site import icon
+from resurrect.site import iphonepage
 from resurrect.site import output
 from resurrect.site import pages
 from resurrect.site import reports as reports_module
@@ -98,6 +99,12 @@ def _parser() -> argparse.ArgumentParser:
                         default=None,
                         help="the source repository linked from "
                              f"{BUILD} (required with --release-base)")
+    parser.add_argument("--iphone", metavar="DATA", default=None,
+                        help="the data.json of the iPhone sharing app; writes "
+                             f"{iphonepage.PAGE}")
+    parser.add_argument("--iphone-reports", metavar="FILE",
+                        default="iphone/reports.json",
+                        help="prints from an iPhone (default: iphone/reports.json)")
     parser.add_argument("--debug", action="store_true",
                         help="print a traceback when the work stops")
     return parser
@@ -136,7 +143,8 @@ def _say(line: str) -> None:
 
 
 def _render(drivers: List[datafile.Driver], base: Optional[str],
-            repo: Optional[str]) -> Tuple[Dict[str, str], List[str]]:
+            repo: Optional[str], app: Optional[dict] = None,
+            prints: Optional[List[dict]] = None) -> Tuple[Dict[str, str], List[str]]:
     """Every page as text, checked, and the page names in summary order:
     index.html, build-it-yourself.html, then model pages by slug."""
     slugs = checks.check_slugs(drivers)
@@ -145,18 +153,26 @@ def _render(drivers: List[datafile.Driver], base: Optional[str],
     for driver in drivers:
         every_link.update(links[driver.id])
     ordered = sorted(drivers, key=lambda d: d.id)
-    rendered: Dict[str, str] = {HOME: pages.home_page(ordered, every_link),
+    iphone = app is not None
+    rendered: Dict[str, str] = {HOME: pages.home_page(ordered, every_link, iphone),
                                 BUILD: pages.build_page(repo)}
     for driver in drivers:
         for model in driver.data["models"]:
             name = slugs[(driver.id, model["model_name"])] + ".html"
-            rendered[name] = pages.model_page(driver, model, links[driver.id])
+            rendered[name] = pages.model_page(driver, model, links[driver.id], iphone)
+    if iphone:
+        if iphonepage.PAGE in rendered:
+            raise Stop(PAGES, f"a model page is named {iphonepage.PAGE}")
+        href = file_link(app["package"]["file"], base, iphonepage.tag(app))
+        rendered[iphonepage.PAGE] = iphonepage.iphone_page(app, href, prints or [], repo)
     names = [HOME, BUILD] + sorted(n for n in rendered if n not in (HOME, BUILD))
     site_files = set(names) | {STYLESHEET_NAME, SCRIPT_NAME, ICON_SVG_NAME,
                                ICON_PNG_NAME}
     site_files.update(name for _s, _n, name, _a in pages.SCREENSHOTS)
     if base is None:
         site_files.update(name for _source, name in _copies(drivers))
+        if iphone:
+            site_files.add(app["package"]["file"])
     checks.check_assets(pages.STYLESHEET, script.SEARCH_SCRIPT, icon.ICON_SVG)
     for name in names:
         checks.check_page(name, rendered[name], site_files)
@@ -183,8 +199,20 @@ def _run(options: argparse.Namespace, state: _State) -> int:
                                 driver.id, say=_say,
                                 same_files_as=driver.data["package"].get("same_files_as", ()))
 
+    app, prints, copies = None, [], [] if base is not None else _copies(drivers)
+    if options.iphone is not None:
+        state.step = iphonepage.STEP
+        app = iphonepage.load_app(options.iphone)
+        if base is not None and app["development_build"]:
+            raise Stop(iphonepage.STEP, f"{options.iphone} is a development build and "
+                                        "cannot be published with --release-base")
+        prints = iphonepage.load_reports(options.iphone_reports, app["package"]["sha256"])
+        if base is None:
+            copies.append((Path(app["_folder"]) / app["package"]["file"],
+                           app["package"]["file"]))
+
     state.step = PAGES
-    rendered, names = _render(drivers, base, options.repository)
+    rendered, names = _render(drivers, base, options.repository, app, prints)
     files: Dict[str, Union[str, bytes]] = {name: rendered[name]
                                            for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET
@@ -195,7 +223,7 @@ def _run(options: argparse.Namespace, state: _State) -> int:
         files[name] = pages.screenshot_bytes(name)
 
     state.step = OUTPUT
-    output.write_site(out, files, [] if base is not None else _copies(drivers))
+    output.write_site(out, files, copies)
 
     lines = [SUMMARY_HEAD.format(out=out)]
     lines.extend(SUMMARY_PAGE.format(name=name) for name in names)

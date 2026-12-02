@@ -128,10 +128,11 @@ def _date(value: str) -> str:
 
 
 # Home_Page: in home.py, so that this file stays under 500 lines.
-def home_page(drivers: Iterable[Driver], links: Mapping[str, str]) -> str:
+def home_page(drivers: Iterable[Driver], links: Mapping[str, str],
+              iphone: bool = False) -> str:
     """The Home_Page, index.html (design, "Home_Page"); see home.py."""
     from resurrect.site import home
-    return home.home_page(drivers, links)
+    return home.home_page(drivers, links, iphone)
 
 
 # Model_Page.
@@ -239,9 +240,14 @@ def _install(driver: Driver, model: dict) -> List[str]:
     return [f'<p class="bin-note" id="install">{fill(texts.BIN_NOTE)}</p>'] + ol(items, "steps")
 
 
-def _not_done() -> List[str]:
+def _not_done(iphone: bool = False) -> List[str]:
+    if iphone:
+        text = fill(texts.NOT_DONE_IPHONE,
+                    link=link("iphone.html", fill(texts.IPHONE_LINK), "iphone-link"))
+    else:
+        text = fill(texts.NOT_DONE)
     return ['<section class="card">', f"<h2>{fill(texts.NOT_DONE_HEADING)}</h2>",
-            p(fill(texts.NOT_DONE)), "</section>"]
+            p(text), "</section>"]
 
 
 def _removal(driver: Driver, shown: reports_module.Shown) -> List[str]:
@@ -315,7 +321,8 @@ def _technical(driver: Driver, model: dict,
     return fold(fill(texts.TECH_SUMMARY), body, "tech")
 
 
-def model_page(driver: Driver, model: dict, links: Mapping[str, str]) -> str:
+def model_page(driver: Driver, model: dict, links: Mapping[str, str],
+               iphone: bool = False) -> str:
     """The Model_Page of one model of driver, <slug>.html. ``model`` is an
     entry of the Data_File ``models`` list. ``links`` maps a file name to
     its href (design, "Release links")."""
@@ -334,7 +341,7 @@ def model_page(driver: Driver, model: dict, links: Mapping[str, str]) -> str:
     main.extend(_tested(driver, name, shown))
     main.extend(_download(driver, links))
     main.extend(_install(driver, model))
-    main.extend(_not_done())
+    main.extend(_not_done(iphone))
     main.extend(_removal(driver, shown))
     main.extend(_technical(driver, model, links))
     return page(fill(texts.MODEL_TITLE, model_name=e(name)), e(name), main,

@@ -28,5 +28,5 @@ Rules for every task: the rules of the installer-builder tasks apply. Swift code
   - As in Requirement 8, after the signed brlaser check (package-signing task 9).
   - _Requirements: 8.1 to 8.5_
 
-- [ ] 5. The iPhone page of the site
+- [x] 5. The iPhone page of the site (code and tests; the install steps and the Printer Sharing path are corrected after task 4)
   - Download, steps, WARNING_ON, what the app does not do, one sentence of fact from `iphone/reports.json`; the model pages say printing from an iPhone was tried only with the Brother DCP-1610W; the site reads the app's `data.json`. Tests for texts, escaping, CSP and links.
