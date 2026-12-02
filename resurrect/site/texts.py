@@ -215,6 +215,32 @@ INSTALL_STEPS = (
      "page prints by itself about a minute later.", ()),
 )
 
+# For a notarized Package (package.notarized in the Data_File). Written from
+# the windows the human saw on 2 December 2026, macOS 26.5.2, British
+# English, after a download from a GitHub Release in Chrome: the Installer
+# opened straight away, with no window about a file from the internet
+# (installer lessons file). Only the first step differs from INSTALL_STEPS.
+DOWNLOAD_LINE_NOTARIZED = ("{file}, {size}. Free. Signed with my Apple Developer ID "
+                           "and checked by Apple.")
+WHY_OPENS = ("This installer is signed with my Apple Developer ID and checked by "
+             "Apple, so macOS opens it without asking you to allow it first.")
+OPEN_STEP_NOTARIZED = ("Open the installer.", (
+    "In your Downloads folder, double-click {file}. The installer opens.",
+    "Click Continue. On the page Standard Install on \"Macintosh HD\", click "
+    "Install.",
+    "macOS says: Installer is trying to install new software. Use Touch ID, or "
+    "click Use Password\u2026 and enter your Mac password.",
+    "When it says The installation was successful, click Close. If macOS asks "
+    "whether to move the installer to the Trash, either answer is fine.",
+))
+INSTALL_STEPS_NOTARIZED = (OPEN_STEP_NOTARIZED,) + INSTALL_STEPS[1:]
+
+
+def notarized(package: dict) -> bool:
+    """True only when the Data_File says the Package is notarized."""
+    return package.get("notarized") is True
+
+
 # The alt texts of the screenshots that pages.SCREENSHOTS places after
 # install sub-steps. The screenshots were taken on a Mac set to British
 # English. None shows a model name, so every Model_Page can show them.

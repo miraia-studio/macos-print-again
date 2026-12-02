@@ -172,6 +172,12 @@ def _check_package(data: dict) -> None:
         for i, value in enumerate(same):
             if not _sha256(value):
                 raise _Invalid(f"package.same_files_as[{i}]")
+    # Optional (package-signing): missing means false.
+    for key in ("signed", "notarized"):
+        if key in package:
+            _check(package, key, p, _bool)
+    if package.get("notarized") is True and package.get("signed") is not True:
+        raise _Invalid("package.notarized")
     identifiers = _list(package, "identifiers", p)
     for i, value in enumerate(identifiers):
         if not isinstance(value, str):

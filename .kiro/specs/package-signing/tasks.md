@@ -43,6 +43,6 @@ Rules for every task: the rules of the installer-builder tasks apply. No task se
   - As in Requirement 6. Facts go to the installer lessons file; `reports.json` only from the human's words.
   - _Requirements: 6.1 to 6.5_
 
-- [ ] 10. Site and power
+- [x] 10. Site and power
   - `INSTALL_STEPS_NOTARIZED` from task 9, the switch by `package.notarized`, `product.md` where it describes the model page. SKILL.md: a general section on signing with one's own Developer ID, no names; the copy command; the maintainer's name and Team ID added to the power's ban list. Tests.
   - _Requirements: 5.1 to 5.3_

@@ -195,7 +195,9 @@ def _download(driver: Driver, links: Mapping[str, str]) -> List[str]:
     """The download button and DOWNLOAD_LINE, the only line under it
     (Requirement 3.20)."""
     package = driver.data["package"]
-    line = fill(texts.DOWNLOAD_LINE, file=e(package["file"]),
+    template = (texts.DOWNLOAD_LINE_NOTARIZED if texts.notarized(package)
+                else texts.DOWNLOAD_LINE)
+    line = fill(template, file=e(package["file"]),
                 size=e(texts.format_size(package["size"])))
     return ['<div class="get">',
             link(links[package["file"]], fill(texts.DOWNLOAD_BUTTON),
@@ -211,13 +213,17 @@ def _install(driver: Driver, model: dict) -> List[str]:
     by_hand = fold(fill(texts.BY_HAND_SUMMARY),
                    ol(fill(s, use_name=use_html)
                       for s in texts.CHOOSE_BY_HAND_STEPS))
-    images = {(step, sub): _image(name, alt)
-              for step, sub, name, alt in SCREENSHOTS}
+    notarized = texts.notarized(driver.data["package"])
+    steps = texts.INSTALL_STEPS_NOTARIZED if notarized else texts.INSTALL_STEPS
+    # The screenshots show the blocked unsigned package; a notarized one is
+    # not blocked, so they are left out (package-signing 5.1).
+    images = {} if notarized else {(step, sub): _image(name, alt)
+                                   for step, sub, name, alt in SCREENSHOTS}
     items: List[str] = []
-    for number, (step, subs) in enumerate(texts.INSTALL_STEPS, start=1):
+    for number, (step, subs) in enumerate(steps, start=1):
         parts = [f'<span class="step">{fill(step)}</span>']
         if number == 1:
-            parts.append(p(fill(texts.WHY_BLOCKED)))
+            parts.append(p(fill(texts.WHY_OPENS if notarized else texts.WHY_BLOCKED)))
         if subs:
             sub_items = []
             for sub_number, s in enumerate(subs, start=1):

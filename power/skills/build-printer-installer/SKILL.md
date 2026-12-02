@@ -276,12 +276,10 @@ upstream program name.
 - `filter.install_base` is a new name for it: it must contain `resurrect` and
   differ from the upstream name, for example `<program>-resurrect`. The builder
   adds `-<package version>` to it.
-- `filter.version` is optional. Set it when a new package only rebuilds or
-  re-signs the same driver: it must be the package version or a leading part
-  of it, and the builder then adds `-<filter.version>` instead. Print queues
-  made with the earlier package name the filter by its full name, and macOS
-  removes the earlier filter when a package with the same identifiers is
-  installed over it, so a changed name leaves those queues unable to print.
+- `filter.version` is optional: the package version or a leading part of it,
+  used in the name instead. Set it when a new package only rebuilds or
+  re-signs the same driver, so queues made with the earlier package, which
+  name the filter in full, keep printing after the update.
 
 If the driver has more than one filter, find out which settings files use
 which. One recipe installs one filter. Leave out settings files that name
@@ -703,7 +701,10 @@ same package. Ask the User for their prefix; never make one up for them.
 Nothing built with this skill is published on the printagain website.
 
 The User may share the package and its source archive themselves, under the
-driver's licence. The package is not signed.
+driver's licence. Unsigned, it is blocked after a download. A User with their
+own Apple Developer ID can add `--sign-application "<Application identity>"`
+and `--sign-installer "<Installer identity>"` to `build`, then run `notarize
+<out folder> --keychain-profile <profile>`. It sends the package to Apple: ask.
 
 ## Step 9: install, check, remove
 
