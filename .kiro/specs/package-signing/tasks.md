@@ -39,7 +39,7 @@ Rules for every task: the rules of the installer-builder tasks apply. No task se
 - [x] 8. The signed brlaser package (6.2.8.1, notarized, SHA-256 51a943fc…b564)
   - A new package version in `recipes/brlaser/recipe.json`; `build` with `--identifier-prefix io.github.miraia-studio.resurrect` and both identities; then `notarize`. The human runs or approves each command.
 
-- [ ] 9. Real check of the signed package
+- [x] 9. Real check of the signed package (d07d16e0…f1f1: jobs 58 old queue and 59 new queue, 3 December)
   - As in Requirement 6. Facts go to the installer lessons file; `reports.json` only from the human's words.
   - _Requirements: 6.1 to 6.5_
 

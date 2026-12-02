@@ -20,6 +20,26 @@
         "Two test print queues for this printer, test1__Brother_DCP_1610W_series and test2_Brother_DCP_1610W_series.",
         "The earlier test package with the receipts resurrect-printers.brlaser.filter, resurrect-printers.brlaser.ppds and resurrect-printers.brlaser.docs, and its files."
       ]
+    },
+    {
+      "model_name": "Brother DCP-1610W series",
+      "date": "2026-12-03",
+      "macos": "26.5.2",
+      "package_sha256": "d07d16e0b5e20e1cf6baac78eba563dc303281dba8028c7d5acd43ae22ffe1f1",
+      "use_filled_by": "macos",
+      "job": "Brother_DCP_1610W_series-59",
+      "page_counter_before": null,
+      "page_counter_after": null,
+      "not_checked": [
+        "The human said everything was fine and sent screenshots; she did not describe the printer's display before these sheets, and no status query was made over the network.",
+        "The page counter was not read.",
+        "The package was downloaded with gh release download and installed with the installer command, not opened from a browser download.",
+        "Job Brother_DCP_1610W_Resurrect-58, one sheet through the queue made with version 6.2.8, printed right before this job, after this package was installed over 6.2.8. It shows that the update keeps an earlier queue printing."
+      ],
+      "paper": "Both sheets printed fine, in the human's words.",
+      "removed_before": [
+        "The queue Brother_DCP_1610W_series made with an unpublished earlier build of this package version, whose filter name the fix removed. The human removed it and added the printer again."
+      ]
     }
   ],
   "vendor_notes": [],
