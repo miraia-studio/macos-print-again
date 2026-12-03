@@ -108,6 +108,7 @@ struct QueueRow: View {
             Text(model.name(queue)).font(.headline)
             if !queue.isShared {
                 Text(Texts.sharingOff)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if model.onQueue == queue.name {
                 Text(Texts.showingNow)
                 Button(Texts.stopButton) { model.turnOff() }
@@ -149,7 +150,7 @@ struct ContentView: View {
             Spacer()
         }
         .padding(20)
-        .frame(minWidth: 440, minHeight: 260)
+        .frame(minWidth: 440, maxWidth: .infinity, minHeight: 260, alignment: .topLeading)
         .onAppear { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didBecomeActiveNotification)) { _ in model.refresh() }

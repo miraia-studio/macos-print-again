@@ -40,14 +40,14 @@ Mac: macOS 26.5.2 (25F84), CUPS 2.3.4. Printer: Brother DCP-1610W on the network
   ```
 
   `<uuid>` is the queue's `printer-uuid` without `urn:uuid:`. `<host>` is the Mac's Bonjour host name. Compared with the cupsd TXT, this one had `image/urf` in `pdl`, had `note=`, `Color=F`, `Duplex=F` and the subtype `_print`, and had no `application/octet-stream`, `image/png`, `priority`, `product`, `Copies`, `printer-state` or `printer-type`.
-- **Observed.** The iPhone printed one PDF page through this queue: Validate-Job, Create-Job, Send-Document, all over `ipps://`. `document-format` and `document-format-supplied` were `application/pdf`. Job `<queue>-53`, user `mobile`, completed, one sheet. No other job for this printer between the state taken before and this job. Path in the log: `cgpdftoraster` (600 dpi, A4), `rastertobrlaser-resurrect-6.2.8`, `lpd`, no errors.
+- **Observed.** The iPhone printed one PDF page through this queue: Validate-Job, Create-Job, Send-Document, all over `ipps://`. `document-format` and `document-format-supplied` were `application/pdf`. Job `<queue>-53`, user `<user>`, completed, one sheet. No other job for this printer between the state taken before and this job. Path in the log: `cgpdftoraster` (600 dpi, A4), `rastertobrlaser-resurrect-6.2.8`, `lpd`, no errors.
 - **Observed.** The human on the paper: the same one-page document, complete, no shift, no cut edges, no bands, one sheet.
 - **Observed.** The iPhone was on the same Wi-Fi without VPN. The Mac's firewall was on, cupsd allowed. Safari on the iPhone opened `http://<host>.local:631/` ("Web interface is disabled").
 
 ## A photo (2 December 2026, evening)
 
 - **Observed.** Same queue and the same TXT as above, announced by the human with `dns-sd -R` under the name "Brother DCP-1610W (Resurrect)", without the computer name. The iPhone showed the printer under that name.
-- **Observed.** The human printed a photo from Photos: open the photo, Share, Print, "Brother DCP-1610W (Resurrect)", Print. Job `<queue>-54`, user `mobile`, 66560 bytes, created 20:49:07Z, completed 20:49:12Z. `document-format-supplied` and `document-format` were `application/pdf`; `job-impressions-completed` 1, `job-media-sheets-completed` 1, `job-state-reasons` `processing-to-stop-point`. No other job between job 53 and job 54.
+- **Observed.** The human printed a photo from Photos: open the photo, Share, Print, "Brother DCP-1610W (Resurrect)", Print. Job `<queue>-54`, user `<user>`, 66560 bytes, created 20:49:07Z, completed 20:49:12Z. `document-format-supplied` and `document-format` were `application/pdf`; `job-impressions-completed` 1, `job-media-sheets-completed` 1, `job-state-reasons` `processing-to-stop-point`. No other job between job 53 and job 54.
 - **Observed.** The human on the paper: "надрукувало ок" (it printed fine).
 - So for a PDF document and a photo the iPhone sent PDF, and no raster reached the queue. What it sends for other apps or settings was not seen.
 
@@ -65,7 +65,7 @@ Mac: macOS 26.5.2 (25F84), CUPS 2.3.4. Printer: Brother DCP-1610W on the network
 - **Observed.** After the install: receipt `io.github.miraia-studio.resurrect.iphone-sharing.app` version 1.0, location Applications; the app is `root:wheel`; `codesign --verify --strict --deep` passes; `spctl --assess --type execute`: accepted, source=Notarized Developer ID; `diff -r` of the installed app against the app in the notarized package (SHA-256 `3f22abc3…b2f8`) found no difference. The downloaded file itself was no longer in Downloads, so its SHA-256 and quarantine attribute were not read.
 - **Observed.** The human turned on sharing in System Settings > Printers & Scanners > the printer > "Share this printer on the network" (the same window has "Open Sharing Settings…"), for `Brother_DCP_1610W_series` only; `printer-is-shared` true for it and false for the old queue. The app's own text names System Settings > General > Sharing > Printer Sharing, which was not seen in this check.
 - **Observed.** The app listed both Resurrect queues: the old one with the Printer Sharing text, the new one with the button Show to iPhone. On the first click macOS asked "Allow "printagain iPhone Sharing" to find devices on local networks?" (Don't Allow, Allow). After that the window showed "Your iPhone can see this printer now.", Stop showing, the red warning and the job list.
-- **Observed.** The iPhone printed: job `Brother_DCP_1610W_series-60`, user `mobile`, `application/pdf`, created 08:14:55Z, completed 08:15:08Z, one sheet; the app showed "Job 60: printing, 9:14". No other job between 59 and 60. The human: "надрукував з телефона" (it printed from the phone). The page counter was not read.
+- **Observed.** The iPhone printed: job `Brother_DCP_1610W_series-60`, user `<user>`, `application/pdf`, created 08:14:55Z, completed 08:15:08Z, one sheet; the app showed "Job 60: printing, 9:14". No other job between 59 and 60. The human: "надрукував з телефона" (it printed from the phone), and later: the printer was ready and the sheet came out fine. The page counter was not read.
 
 ## Not known
 

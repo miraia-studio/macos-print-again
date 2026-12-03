@@ -100,6 +100,8 @@ struct LogicTests {
         // Fixed texts, word for word
         check(Texts.warningOn == "While this is on, anyone on this network can print on this printer without a password.",
               "WARNING_ON")
+        check(Texts.sharingOff == "Printer Sharing is off for this printer. Turn it on in System Settings → Printers & Scanners → click the printer → Share this printer on the network.",
+              "SHARING_OFF")
         check(Texts.howTo == "To print from your iPhone, click Show to iPhone. Keep this window open while you print. Closing it stops the sharing.",
               "HOW_TO")
         check(Texts.showButton == "Show to iPhone" && Texts.stopButton == "Stop showing", "button labels")

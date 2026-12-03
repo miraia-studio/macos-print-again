@@ -14,7 +14,7 @@ struct Queue: Equatable {
 
 enum Texts {
     static let noQueue = "No printer here uses a printagain driver yet. Install the driver for your printer first."
-    static let sharingOff = "Printer Sharing is off for this printer. Turn it on in System Settings > General > Sharing > Printer Sharing, then tick this printer."
+    static let sharingOff = "Printer Sharing is off for this printer. Turn it on in System Settings → Printers & Scanners → click the printer → Share this printer on the network."
     static let warningOn = "While this is on, anyone on this network can print on this printer without a password."
     static let txtFailed = "This printer's details cannot be announced."
     static let howTo = "To print from your iPhone, click Show to iPhone. Keep this window open while you print. Closing it stops the sharing."

@@ -102,7 +102,7 @@ The rules are in `.kiro/steering/tech.md` ("The iPhone sharing app") and `produc
 ## Fixed texts
 
 - NO_QUEUE: `No printer here uses a printagain driver yet. Install the driver for your printer first.`
-- SHARING_OFF: `Printer Sharing is off for this printer. Turn it on in System Settings > General > Sharing > Printer Sharing, then tick this printer.` The path is checked in the real check and corrected from what the human sees.
+- SHARING_OFF: `Printer Sharing is off for this printer. Turn it on in System Settings → Printers & Scanners → click the printer → Share this printer on the network.` The path the human used in the real check of 3 December 2026; the text wraps in the window instead of being cut off.
 - WARNING_ON: `While this is on, anyone on this network can print on this printer without a password.`
 - REGISTER_FAILED: `The printer could not be announced (error {code}).`
 - TXT_FAILED: `This printer's details cannot be announced.`
