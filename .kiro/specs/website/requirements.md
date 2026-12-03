@@ -264,7 +264,7 @@ Each line below is one Fixed_Text, word for word.
 - SHEET_AFTER: "After"
 - OUTCOME_CAPTION: "The same printer and the same page: first with the general driver, then with a driver made for the printer."
 - HOW_HEADING: "How it works"
-- HOW_STEPS: "Type your printer model" / "Your printer appears under the field."; "Download the installer" / "One file. It goes to your Downloads folder."; "Open it with a few extra clicks" / "It is not signed by Apple yet, so the Mac first refuses to open it. The steps for your model show each click."; "Add the printer and print" / "In System Settings, choose the new driver for your printer. The steps for your model show where."
+- HOW_STEPS: "Type your printer model" / "Your printer appears under the field."; "Download the installer" / "One file. It goes to your Downloads folder."; "Open the installer" / "Some installers are signed by Apple and open straight away. Others are not signed yet, so the Mac first refuses to open them. The steps for your model say which, and show each click."; "Add the printer and print" / "In System Settings, choose the new driver for your printer. The steps for your model show where."
 - MODELS_HEADING: "Every printer on the list"
 - GOOD_HEADING: "Good to know"
 - GOOD_PRINTED_NONE: "Nobody has reported a print with these installers yet. Every model here is on the list of its driver's authors."

@@ -31,9 +31,10 @@ class FixedSentenceTests(unittest.TestCase):
         self.assertEqual(texts.HOW_STEPS, (
             ("Type your printer model", "Your printer appears under the field."),
             ("Download the installer", "One file. It goes to your Downloads folder."),
-            ("Open it with a few extra clicks",
-             "It is not signed by Apple yet, so the Mac first refuses to open it. "
-             "The steps for your model show each click."),
+            ("Open the installer",
+             "Some installers are signed by Apple and open straight away. Others "
+             "are not signed yet, so the Mac first refuses to open them. The steps "
+             "for your model say which, and show each click."),
             ("Add the printer and print",
              "In System Settings, choose the new driver for your printer. The "
              "steps for your model show where.")))
