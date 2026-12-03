@@ -1,6 +1,8 @@
 # printagain
 
-printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website. The installer is not signed yet, and only macOS 26 was tested.
+printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website. The brlaser installer (Brother) is signed with my Apple Developer ID and notarized by Apple, so macOS opens it straight away after a download. The splix and carps-cups installers are not signed yet. Only macOS 26 was tested.
+
+A separate small app, printagain iPhone Sharing, lets an iPhone print to the same printer through the Mac while the app is open. It was tried only with the Brother DCP-1610W.
 
 The website: https://miraia-studio.github.io/macos-print-again/
 
@@ -12,7 +14,7 @@ It does not write new drivers and never uses a vendor's driver.
 
 The builder takes a recipe for one open-source driver, in `recipes/<id>/recipe.json`, and builds one installer package for it.
 
-It needs Python 3.9 or later and the commands it runs: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil` and `lsbom`.
+It needs Python 3.9 or later and the commands it runs: `git`, `cmake`, `make`, `clang`, `clang++`, `ppdc`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `xar`, `pkgutil` and `lsbom`. Signing also uses `codesign`, `productsign`, `xcrun notarytool`, `xcrun stapler` and `spctl`.
 
 ### Check a recipe
 
@@ -38,7 +40,28 @@ This fetches the driver source at the pinned commit, builds the filter, prepares
 - `--keep-work` keeps the work folder after a successful build. When a build stops, the work folder is always kept and its path is printed.
 - `--debug` prints a traceback when the build stops.
 
+- `--sign-application IDENTITY` signs the filter with the hardened runtime after its checks. `--sign-installer IDENTITY` signs the finished package after every package check; it needs `--sign-application`. Without them the package is unsigned, as before. `data.json` says whether the package is signed and notarized.
+
 Run `python3 -m resurrect.builder build --help` for the full list of options.
+
+### Sign and notarize
+
+The published packages are signed by the maintainer:
+
+```
+python3 -m resurrect.builder build recipes/brlaser --identifier-prefix io.github.miraia-studio.resurrect \
+  --sign-application "Developer ID Application: Mariia Maliarets (DMFDW7MX53)" \
+  --sign-installer "Developer ID Installer: Mariia Maliarets (DMFDW7MX53)"
+python3 -m resurrect.builder notarize build/dist/<id>-<version> --keychain-profile notary
+```
+
+`notarize` sends the package to Apple, so it shows the command and asks first. When Apple accepts it, it staples the ticket, checks it with `stapler validate` and `spctl`, and writes the new SHA-256 and size into `data.json`. When Apple does not accept it, it prints Apple's issues and changes nothing. The only credential it takes is the name of a `notarytool` keychain profile.
+
+Use your own Developer ID identities and profile to sign your own builds.
+
+### Updates and the filter name
+
+The filter is installed as `<install base>-<filter version>`. The filter version is the recipe's optional `filter.version`, or else the package version. A print queue names the filter in full, and macOS removes the earlier filter when a package with the same identifiers is installed over it. So a package that only rebuilds or re-signs the same driver keeps the filter name: brlaser 6.2.8.1 installs `rastertobrlaser-resurrect-6.2.8`, and queues made with 6.2.8 keep printing after the update. That was checked on paper on 3 December 2026.
 
 ### Build an installer for another driver
 
@@ -58,9 +81,42 @@ python3 -m resurrect.site build/dist/<id>-<version>/data.json
 - `--release-base URL` links to the files in GitHub Releases, as `<URL>/<id>-<version>/<file>`, and copies nothing. It refuses a development build.
 - `--repository URL` is the link on the build-it-yourself page. It is required with `--release-base`.
 - `--recipes DIR` changes where it looks for `reports.json`. The default is `recipes`. `--debug` prints a traceback when it stops.
+- For a notarized package (`data.json` says so), the install steps say that the installer opens straight away. They were written from the windows macOS showed after a real download. An unsigned package keeps the "Open Anyway" steps.
+- `--iphone <app data.json>` also writes `iphone.html`, the page for the iPhone app, and links to it from the home page and every model page. Its one fact sentence comes from `iphone/reports.json` (`--iphone-reports` to change it).
 - The pages are static HTML and CSS. One script of our own, `search.js`, filters the model list on the home page. Nothing is loaded from outside the site, and every page works without the script.
 
 To view the site, run `python3 -m http.server --bind 127.0.0.1 -d build/site` and open http://127.0.0.1:8000/. With `--bind 127.0.0.1`, other devices on the network cannot see it.
+
+Before publishing, this check stops when a published text file holds a name of the Mac it runs on:
+
+```
+python3 -m resurrect.site.machinecheck build/site build/dist/<id>-<version>/data.json recipes/<id>/reports.json
+```
+
+It reads the computer name, the LocalHostName and the user name when it runs, and also looks for `/Users/`, private IPv4 addresses and printer Bonjour names starting with `BRN`. It prints the file, the line and the kind, never the value.
+
+## The iPhone sharing app
+
+An iPhone cannot see a printer that has no AirPrint. The Mac can share the queue that already prints through our driver, but on macOS 26 the iPhone did not see cupsd's own announcement. printagain iPhone Sharing announces that shared queue to iPhones with the Bonjour record that worked on 2 December 2026, only while the person keeps the app open and has clicked Show to iPhone. cupsd receives the job, and the Mac prints it with the installed driver. The app converts nothing.
+
+- It lists only queues whose driver name contains "(Resurrect)".
+- It never changes a queue, `cupsd.conf` or the Printer Sharing setting, and never asks for an administrator password. The person turns on sharing in System Settings → Printers & Scanners → the printer → Share this printer on the network; the app shows that path.
+- While it is on, anyone on the local network can print on the printer without a password. The app says so in red.
+- The name it announces is the queue's description without the computer name or the user name.
+- It shows the last jobs of the queue. "Done" means the printer took the job; only the paper shows that it printed.
+- It is Swift and SwiftUI in `iphone/Sources/`, compiled with `swiftc` from the Command Line Tools, universal, for macOS 13 and later. No Python, no Swift packages.
+
+Build and package it:
+
+```
+python3 -m resurrect.iphone build
+python3 -m resurrect.iphone package --identifier-prefix io.github.miraia-studio.resurrect \
+  --sign-application "Developer ID Application: Mariia Maliarets (DMFDW7MX53)" \
+  --sign-installer "Developer ID Installer: Mariia Maliarets (DMFDW7MX53)"
+python3 -m resurrect.builder notarize build/iphone/package-1.0 --keychain-profile notary
+```
+
+The package installs only the app in `/Applications`, has no scripts, and is not relocatable. On 3 December 2026 an iPhone printed one sheet through the signed and notarized app on the Brother DCP-1610W. The published build differs from that one only in the wording of the Printer Sharing line in its window.
 
 ## Tests
 
@@ -77,22 +133,23 @@ Run the tests:
 .venv/bin/python -m unittest
 ```
 
-The tests need no printer, no network and no `sudo`. Tests that need a local tool such as `clang` or `pkgbuild` are skipped with a reason when the tool is missing.
+The tests need no printer, no network and no `sudo`. Tests that need a local tool such as `clang`, `pkgbuild` or `swiftc` are skipped with a reason when the tool is missing. The app's logic is tested by a small Swift program in `iphone/Tests/`, which a Python test compiles and runs.
 
 ## The .kiro folder
 
 This project was built with Kiro, which reads the folder `.kiro`:
 
-- `.kiro/specs/`: one folder per feature, each with `requirements.md`, `design.md` and `tasks.md`. `installer-builder` and `website` are the current features. `fake-printer` is finished test tooling. `volunteer-power` is an earlier direction, kept for history.
+- `.kiro/specs/`: one folder per feature, each with `requirements.md`, `design.md` and `tasks.md`. `installer-builder`, `website`, `power`, `package-signing` and `iphone-printing` are the current features. `fake-printer` is finished test tooling. `volunteer-power` is an earlier direction, kept for history.
 - `.kiro/steering/`: the rules Kiro follows in this project.
   - `product.md`: what the product is and its rules.
   - `tech.md`: the technology, package and website rules.
   - `structure.md`: the repository layout.
   - `working-rules.md`: how the work is done, for example evidence before claims and asking before acting on the real machine.
-  - `lessons-dcp1610w.md` and `lessons-installer-package.md`: facts learned from the real printer and from building the package.
-- `.kiro/hooks/`: two hooks.
+  - `lessons-dcp1610w.md`, `lessons-installer-package.md` and `lessons-iphone-printing.md`: facts learned from the real printer, from building, signing and updating the package, and from printing from an iPhone.
+- `.kiro/hooks/`: three hooks.
   - `run-tests-after-task` runs the whole test suite after a spec task is marked done, and reopens the task if a test fails.
   - `flag-stray-markdown` asks whether to delete a new Markdown file created outside `.kiro`, other than the README.
+  - `privacy-check` looks at every saved or created file for email addresses, passwords, keys, this Mac's names, home paths, private IP addresses and printer Bonjour names, and proposes placeholders. The editor hook does not see generated files; `machinecheck` checks those before publishing.
 
 ## Credits
 
