@@ -67,6 +67,8 @@ Mac: macOS 26.5.2 (25F84), CUPS 2.3.4. Printer: Brother DCP-1610W on the network
 - **Observed.** The app listed both Resurrect queues: the old one with the Printer Sharing text, the new one with the button Show to iPhone. On the first click macOS asked "Allow "printagain iPhone Sharing" to find devices on local networks?" (Don't Allow, Allow). After that the window showed "Your iPhone can see this printer now.", Stop showing, the red warning and the job list.
 - **Observed.** The iPhone printed: job `Brother_DCP_1610W_series-60`, user `<user>`, `application/pdf`, created 08:14:55Z, completed 08:15:08Z, one sheet; the app showed "Job 60: printing, 9:14". No other job between 59 and 60. The human: "надрукував з телефона" (it printed from the phone), and later: the printer was ready and the sheet came out fine. The page counter was not read.
 
+- **Observed (3 December 2026, later).** On the human's request the app's Printer Sharing line was changed to wrap and to name System Settings → Printers & Scanners → click the printer → Share this printer on the network. The package was built and notarized again (Accepted, SHA-256 after stapling `51079c2e6c1eb345f548129fce64caa932c6569484c64e6e8513ce784f49e0a7`). The human decided it is not checked on paper again; the print of job 60 was made with the earlier build `3f22abc3…b2f8`.
+
 ## Not known
 
 - Which TXT field or subtype made the difference: several changed at once. Narrowing it is later.
