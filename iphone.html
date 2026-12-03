@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print from an iPhone - printagain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
+</head>
+<body>
+<header class="top">
+<a class="site-name" href="index.html"><span class="mark" aria-hidden="true"></span>printagain</a>
+<span class="site-line">Open-source printer drivers for the Mac</span>
+</header>
+<div class="window">
+<div class="titlebar" aria-hidden="true"><span class="dots"></span><span class="window-title">Print from an iPhone</span></div>
+<main>
+<nav>
+<a href="index.html">printagain</a>
+</nav>
+<h1>Print from an iPhone</h1>
+<p>The driver installer makes your printer print from this Mac. An iPhone cannot see it by itself. The small app printagain iPhone Sharing shows the printer to iPhones on the same network while you keep the app open. Your Mac then prints what the iPhone sends, with the driver you installed.</p>
+<p>I have tried this only with the Brother DCP-1610W.</p>
+<p class="tested">An earlier build of this version, which differed only in the wording and wrapping of the Printer Sharing line in its window, printed from an iPhone with macOS 26 on 3 December 2026.</p>
+<div class="get">
+<a class="download" href="https://github.com/miraia-studio/macos-print-again/releases/download/iphone-sharing-1.0/printagain-iphone-sharing-1.0.pkg" target="_blank" rel="noopener noreferrer">Download printagain iPhone Sharing</a>
+<p>printagain-iphone-sharing-1.0.pkg, 130 KB. Free. Signed with my Apple Developer ID and checked by Apple.</p>
+</div>
+<p class="warning">While the app shows the printer, anyone on this network can print on it without a password.</p>
+<h2>How to set it up</h2>
+<ol class="steps">
+<li>Install the driver for your printer from its page on this site, add the printer, and print one page from this Mac to see that it works.</li>
+<li>Open the Apple menu, choose System Settings, click Printers &amp; Scanners, then click your printer. Turn on Share this printer on the network, and click Done.</li>
+<li>In your Downloads folder, double-click printagain-iphone-sharing-1.0.pkg. Click Continue, then Install, and use Touch ID or your Mac password. When it says the installation was successful, click Close.</li>
+<li>Open printagain iPhone Sharing from your Applications folder. Click Show to iPhone. If macOS asks whether the app may find devices on local networks, click Allow.</li>
+<li>On the iPhone, open what you want to print, tap the Share button, then Print, and choose your printer.</li>
+<li>When you are done, click Stop showing, or close the app&#x27;s window.</li>
+</ol>
+<section class="card">
+<h2>What the app does not do</h2>
+<p>It does not change your printer, its settings or Printer Sharing. It does not convert anything: your Mac prints with the driver you installed. It works only while this Mac is awake and the app&#x27;s window is open. It does not show a page counter: look at the paper.</p>
+</section>
+<p>SHA-256: <span class="sha256">51079c2e6c1eb345f548129fce64caa932c6569484c64e6e8513ce784f49e0a7</span></p>
+<p>The app&#x27;s source code is in the iphone folder of <a href="https://github.com/miraia-studio/macos-print-again" target="_blank" rel="noopener noreferrer">https://github.com/miraia-studio/macos-print-again</a>.</p>
+</main>
+</div>
+</body>
+</html>
