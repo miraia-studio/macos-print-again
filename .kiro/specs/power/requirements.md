@@ -65,7 +65,7 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 #### Acceptance Criteria
 
 1. THE repository SHALL contain an automated test that fails when any file in the Power contains, in any letter case, a word of the Ban_List.
-2. THE Ban_List SHALL contain at least the driver names of the maintainers' recipes and the drivers planned next (`brlaser`, `splix`), their upstream owners and filters (`pdewacht`, `owl-maintain`, `openprinting`, `rastertobrlaser`, `rastertoqpdl`, `pstoqpdl`), maker and model names (`brother`, `samsung`, `xerox`, `fuji`, `lenovo`, `dcp-`, `hl-`, `mfc-`, `ml-`, `clp-`, `clx-`, `phaser`), and driver-specific values (`jbig`, `qpdl`, `600dpi`, `CMAKE_POLICY_VERSION_MINIMUM`, the brlaser commit hash). The model prefixes match only at the start of a word, so that `html-` does not match `ml-`. The test catches only the listed strings and does not prove that the Power holds no other driver-specific answer.
+2. THE Ban_List SHALL contain at least the driver names of the maintainers' recipes and the drivers planned next (`brlaser`, `splix`), their upstream owners and filters (`pdewacht`, `owl-maintain`, `github.com/openprinting`, `rastertobrlaser`, `rastertoqpdl`, `pstoqpdl`), the carps-cups words `carps` and `ondrej-zary`, maker and model names (`brother`, `samsung`, `xerox`, `fuji`, `lenovo`, `dcp-`, `hl-`, `mfc-`, `ml-`, `clp-`, `clx-`, `phaser`, `mf3110`), and driver-specific values (`jbig`, `qpdl`, `600dpi`, `CMAKE_POLICY_VERSION_MINIMUM`, the brlaser commit hash). The model prefixes match only at the start of a word, so that `html-` does not match `ml-`. The test catches only the listed strings and does not prove that the Power holds no other driver-specific answer. OpenPrinting by itself is allowed, because the Skill searches its printer database (Requirement 8.4); only its GitHub owner path is banned.
 3. THE Power SHALL contain no recipe, no settings file, no lessons file, no profile and no fake printer.
 
 ### Requirement 5: What the Skill tells the agent
@@ -74,14 +74,14 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 
 #### Acceptance Criteria
 
-1. THE Skill SHALL tell the agent to check the tools the builder needs before anything else, to name each missing one, and to show how to install it, without installing anything itself.
+1. THE Skill SHALL tell the agent to check the tools the builder needs before it fetches or builds anything, after the model lookup of Requirement 8, to name each missing one, and to show how to install it, without installing anything itself.
 2. THE Skill SHALL tell the agent to use only open-source drivers with a licence file in their source, never a vendor's driver, and to stop and say so when the User asks for a vendor driver.
 3. THE Skill SHALL tell the agent to show the source URL and ask before fetching any source, and to run no command with `sudo`; installing a package is the User's own step.
 4. THE Skill SHALL describe the recipe format of the installer-builder design in full: every field, its rule, the placeholders, the two kinds of settings files, exclude rules with `printer` and `reason`, Maker_Fixes and hand-written files, with one complete example that names no real driver.
 5. THE Skill SHALL tell the agent how to find, in a driver's source, the facts a recipe needs: the licence file, the build system and the commands it needs, the filter program, where the settings files come from, the models the driver lists, and models that need an optional part the build leaves out, which become exclude rules with a reason.
 6. THE Skill SHALL tell the agent to pin a full 40-character commit, to write the recipe in the User's workspace as `recipes/<id>/recipe.json`, to run `check` and then `build` with the Builder_Copy from the User's workspace, and to read and explain each builder stop message.
 7. THE Skill SHALL tell the agent that a build with the default identifier prefix is a development build, that a package the User shares needs their own reverse-DNS prefix, and that nothing built with the Power is published on the printagain website.
-8. THE Skill SHALL tell the agent how the User can install, check and remove the package by hand, and that only the User can say what is on the paper.
+8. THE Skill SHALL tell the agent how the User can install, check and remove the package by hand, and that only the User can say what is on the paper. The agent reads Bonjour values itself, with each `dns-sd` command run in the background and stopped, and never asks the User to copy Terminal output.
 9. BEFORE the first build of a recipe, THE Skill SHALL tell the agent to say to the User in plain words that building runs the driver's own build scripts on the User's Mac, under the User's account, to name the source URL and the pinned commit in the same message, and to build only after the User says yes.
 
 ### Requirement 6: The checks with splix
@@ -102,3 +102,20 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 #### Acceptance Criteria
 
 1. THE texts `HOME_BUILD_TEXT` and `BUILD_POWER` SHALL say that the Power is being prepared, until the human says the Power is ready. Then they SHALL say "my Kiro power", in wording the human agrees to. The human said the Power is ready; the wording is in the website requirements "Fixed texts", with POWER_LINK after BUILD_POWER.
+
+### Requirement 8: The model name is enough
+
+**User Story:** As a printer owner who is not technical, I want to name my printer and nothing more, so that the agent finds the driver without asking me for driver names, URLs, protocols or Terminal output.
+
+The Window_Check of 3 December 2026 with "My printer is a Canon MF3110. On my Mac it prints blank pages. Can you make it work?" failed: the agent guessed a protocol from memory, looked at one wrong driver, and asked for USB IDs and `system_profiler` output. carps-cups serves the model, and the model is on the printagain site.
+
+#### Acceptance Criteria
+
+1. WHEN the User has not named a model, THE Skill SHALL tell the agent to ask "What does it say on the front of your printer?", and nothing technical.
+2. THE Skill SHALL put the model lookup before the tool check, before reading any source, and before the agent names any driver, protocol or printer language; it SHALL forbid naming any of them from memory.
+3. THE builder SHALL have a command `find "<model>"` that reads the printagain model list (the home page at the manifest's `homepage`, or a local site folder given with `--site`), changes nothing, and prints each served model whose name holds every model number of the question, with its driver, page, installer, the maintainers' recipe and the tested sentence; each left-out model with its reason; or `Not in the printagain model list.` It exits 0 only when a served model is found. A question without a model number stops with a line that tells the agent to ask the User.
+4. WHEN `find` finds nothing, THE Skill SHALL tell the agent to search, in this order: OpenPrinting, the driver project's own model list, and a general web search; a driver counts only when its own project lists the model.
+5. THE Skill SHALL tell the agent to name, with each driver, where it found the model, with the link.
+6. WHEN no lookup finds the model, THE Skill SHALL tell the agent to say so plainly with the pages it read, to suggest no driver for a similar model, and to ask nothing technical.
+7. THE repository SHALL contain an automated test that takes the `find` command from SKILL.md, runs it with the Builder_Copy against a site written by `resurrect.site` from a synthetic Data_File in the shape of the carps-cups build, and checks that "Canon MF3110", alone and as people write it, leads to carps-cups, and that a similar model number does not. The test failed on the Skill at commit 2ab9656.
+8. A power cannot ship a hook (Kiro's power documentation lists `plugin.json`, `skills/`, `mcp.json` and `dev.kiro/` with `INSTRUCTIONS.md` and `steering/`, and no hooks). The rule therefore lives in the Skill: in its description, in the Rules, and in Step 2.

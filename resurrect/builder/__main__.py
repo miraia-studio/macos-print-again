@@ -19,6 +19,7 @@ from typing import Callable, List, Optional
 from resurrect.builder import checktext
 from resurrect.builder import compile as compile_module
 from resurrect.builder import data as data_module
+from resurrect.builder import find as find_module
 from resurrect.builder import notarize as notarize_module
 from resurrect.builder import package as package_module
 from resurrect.builder import pkgcheck
@@ -189,7 +190,23 @@ def _parser() -> argparse.ArgumentParser:
                           help="the notarytool keychain profile to use")
     notarize.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
     notarize.set_defaults(handler=_notarize)
+
+    find = commands.add_parser(
+        "find", help="look a printer model up in the printagain model list; changes nothing")
+    find.add_argument("model", help='the model as the User wrote it, in quotes')
+    find.add_argument("--site", metavar="URL-OR-DIR", default=find_module.SITE,
+                      help=f"the site to read (default: {find_module.SITE})")
+    find.add_argument("--debug", action="store_true", help="print a traceback when the work stops")
+    find.set_defaults(handler=_find)
     return parser
+
+
+def _find(options: argparse.Namespace, state: _State) -> int:
+    state.step = find_module.STEP
+    text, found = find_module.report(options.model, options.site)
+    sys.stdout.write(text)
+    sys.stdout.flush()
+    return 0 if found else 1
 
 
 def _notarize(options: argparse.Namespace, state: _State) -> int:

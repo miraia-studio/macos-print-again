@@ -1,6 +1,6 @@
 # printagain
 
-printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website. The brlaser installer (Brother) is signed with my Apple Developer ID and notarized by Apple, so macOS opens it straight away after a download. The splix and carps-cups installers are not signed yet. Only macOS 26 was tested.
+printagain helps people whose printer prints blank pages, or nothing at all, from a Mac. For each printer model it offers one free installer with an existing open-source driver, built for Apple silicon and Intel Macs, and short steps to install it. It is for printer owners who never open Terminal; they only need the website. The brlaser installer (Brother) is signed with my Apple Developer ID and notarized by Apple, so macOS opens it straight away after a download. The splix and carps-cups installers are not signed yet. Only macOS 26 was tested, and only on an Apple silicon Mac: nobody has run the installers on an Intel Mac yet.
 
 A separate small app, printagain iPhone Sharing, lets an iPhone print to the same printer through the Mac while the app is open. It was tried only with the Brother DCP-1610W.
 
@@ -23,6 +23,14 @@ python3 -m resurrect.builder check recipes/brlaser
 ```
 
 This reads the recipe and its hand-written settings files and prints what it found. It runs no other command and uses no network. Add `--debug` to see a traceback when the check stops.
+
+### Find a model
+
+```
+python3 -m resurrect.builder find "Canon MF3110"
+```
+
+This looks a printer model up in the model list on the printagain website and changes nothing. It matches the model number, so "mf-3110" and "MF 3110" find the same model. For a model with an installer it prints the driver, the model page, the installer and the recipe, and exits 0. For a model the installers leave out it prints the reason. `--site DIR` reads a site folder generated on this Mac instead.
 
 ### Build a package
 
@@ -66,6 +74,22 @@ The filter is installed as `<install base>-<filter version>`. The filter version
 ### Build an installer for another driver
 
 A new driver is a new recipe, not new code. Write `recipes/<id>/recipe.json` for it. The format is described under "Recipe format" in `.kiro/specs/installer-builder/design.md`. Then run `check` and `build` as above.
+
+## The Kiro power
+
+`power/` is a Kiro power, `printagain-builder`, with one skill. It builds an installer for an old printer from an open-source driver, on the person's own Mac. The person only needs to name their printer. It carries a copy of the builder and no recipes.
+
+To install it: in Kiro, open the Powers panel, choose Add Custom Power, then Import power from a folder, and choose the `power/` folder of this repository.
+
+When you name a printer, it:
+
+- looks the model up first: in the printagain model list with `find`, then at OpenPrinting, then in the driver project's own model list, then with a general web search. It says where it found the driver;
+- never guesses a driver from memory, and asks nothing technical;
+- asks before every download of driver source and before the build;
+- never uses `sudo`; installing the package is the person's own step;
+- publishes nothing on the printagain website.
+
+On 3 December 2026, in a clean Kiro window with only the power installed, the sentence "My printer is a Canon MF3110. On my Mac it prints blank pages. Can you make it work?" led to the carps-cups driver and the MF3110 page in 38 seconds, with no technical question. Nobody has printed with that model yet.
 
 ## The website generator
 

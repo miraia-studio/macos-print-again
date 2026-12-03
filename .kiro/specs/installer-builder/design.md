@@ -10,7 +10,7 @@ python3 -m resurrect.builder build <recipe-dir> [--out DIR] [--cache DIR]
                              [--identifier-prefix PREFIX] [--yes] [--keep-work] [--debug]
 ```
 
-`--out` defaults to `build/dist/<id>-<package version>`. The package, settings-file and data-file rules are in `tech.md`; observed facts are in `lessons-installer-package.md`. This document fixes the formats, the module split and the order of work.
+`notarize` is fixed in the package-signing design, and `find` (a model lookup on the printagain site) in the power design. `--out` defaults to `build/dist/<id>-<package version>`. The package, settings-file and data-file rules are in `tech.md`; observed facts are in `lessons-installer-package.md`. This document fixes the formats, the module split and the order of work.
 
 ## Architecture
 

@@ -54,8 +54,9 @@ Written by hand, two-space indent, UTF-8, ending in a newline.
 The file stays under 100 lines.
 
 ## Builder changes
+`find`, `resurrect/builder/find.py` (Requirement 8.3): reads the home page with `urllib` over https, or `<folder>/index.html`; takes the `a.model-name` links inside `li` items with `data-download` and `data-tested`, and the `span.model-name` and `span.reason` pairs of left-out models; the driver id comes from the installer file name `resurrect-<id>-<version>.pkg`, the recipe address from `https://raw.githubusercontent.com/miraia-studio/macos-print-again/main/recipes/<id>/recipe.json`. Words are runs of lowercase letters and digits. Each word with a digit, alone or joined to the word before it, must equal a word of the name or two joined words of it; in a name word, an `x` after a digit stands for one digit and letters may follow. A maker named in the question must be a word of the name. A network error stops at step `find`. Tests are `tests/test_power_lookup.py`.
 
-`resurrect/builder/__main__.py` lines 137 and 142: `e.g. recipes/brlaser` becomes `e.g. recipes/<id>`. No other change to the builder. `recipe.py` has 497 lines and must not grow.
+Earlier: `resurrect/builder/__main__.py` lines 137 and 142: `e.g. recipes/brlaser` became `e.g. recipes/<id>`. `recipe.py` has 497 lines and must not grow.
 
 ## Running the Builder_Copy
 
@@ -68,7 +69,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="<skill>/scripts" python3 -m resurrect.buil
 
 `<skill>` is the absolute path of the folder that holds `SKILL.md`. `PYTHONDONTWRITEBYTECODE=1` keeps `__pycache__` out of the installed Power. `--out` defaults to `build/dist/<id>-<version>` in the workspace. `--yes` is passed only after the User's yes from Requirement 5.9, because the agent's shell gives the builder's own question no input, and no input counts as no.
 
-The official docs do not say how an agent learns the absolute path of a skill folder. The Skill tells the agent to use the path it read `SKILL.md` from. If the agent does not know it, it runs `find "$HOME/.kiro/powers" -name SKILL.md -path '*build-printer-installer*'` and, with several copies, takes the one under `~/.kiro/powers/installed/`, never a session snapshot under `~/.kiro/sessions/` (seen in the Window_Check). If that finds nothing, it asks the User. It then confirms with `--help`. The Early_Check and the Window_Check record which of these worked.
+The official docs do not say how an agent learns the absolute path of a skill folder. The Skill tells the agent to use the path it read `SKILL.md` from. If the agent does not know it, it runs `find "$HOME/.kiro/powers" -name SKILL.md -path '*build-printer-installer*'` and, with several copies, takes the one under `~/.kiro/powers/installed/`, never a session snapshot under `~/.kiro/sessions/` (seen in the Window_Check). If that finds nothing, it tells the User that the builder was not found and that installing the Power again may help; it does not ask for a path (Requirement 8). It then confirms with `--help`. The Early_Check and the Window_Check record which of these worked.
 
 ## SKILL.md
 
@@ -86,9 +87,11 @@ The body is in this order. Each fixed sentence in the table must appear in the b
 
 1. **What this skill does.** It writes `recipes/<id>/recipe.json` in the workspace, checks it, and builds one package. It adds printing only.
 2. **Rules.** This section holds the fixed sentences for 5.1 to 5.3, 5.7 and 5.9.
-3. **Step 1: check the tools.** The agent runs `command -v` for each tool. The builder always needs `python3`, `git`, `clang`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil` and `lsbom`. Depending on the driver it also needs `ppdc`, `clang++`, `make`, `cmake`, `autoconf`, `automake` and `libtool`, checked again after step 4. How to install what is missing: `xcode-select --install` for the Command Line Tools (git, clang, clang++, make, lipo, otool); `brew install cmake` or the installer from cmake.org; `brew install autoconf automake libtool`. `pkgbuild`, `productbuild`, `pkgutil`, `lsbom`, `ppdc` and `cupstestppd` come with macOS in `/usr/bin`. If one of them is missing, the agent says so and stops.
-4. **Step 2: find the builder**, as in "Running the Builder_Copy".
-5. **Step 3: choose the driver.** It must be open source, with a licence file in its source and a CUPS filter. The agent refuses vendor drivers and binary downloads.
+3. **Step 3: check the tools.** The agent runs `command -v` for each tool. The builder always needs `python3`, `git`, `clang`, `lipo`, `otool`, `cupstestppd`, `pkgbuild`, `productbuild`, `pkgutil` and `lsbom`. Depending on the driver it also needs `ppdc`, `clang++`, `make`, `cmake`, `autoconf`, `automake` and `libtool`, checked again after step 4. How to install what is missing: `xcode-select --install` for the Command Line Tools (git, clang, clang++, make, lipo, otool); `brew install cmake` or the installer from cmake.org; `brew install autoconf automake libtool`. `pkgbuild`, `productbuild`, `pkgutil`, `lsbom`, `ppdc` and `cupstestppd` come with macOS in `/usr/bin`. If one of them is missing, the agent says so and stops.
+4. **Step 1: find the builder**, as in "Running the Builder_Copy". Without it, Step 2 goes on with the agent's own web tool.
+5. **Step 2: find the driver from the model name** (Requirement 8): ask for the model if missing; `find`; OpenPrinting; the driver's own list; a general search; what to tell the User; what to say when nothing finds it; then what makes a driver usable. The agent refuses vendor drivers and binary downloads.
+
+Items 3 to 5 are in the order Step 1, Step 2, Step 3 in the body.
 6. **Step 4: read the source.** After the fetch question, the agent clones into `sources/<id>/` in the workspace, only for reading. It finds: the licence file and its SPDX name from the file headers; the build system and the tools it needs; the target that builds the filter; whether the settings files come from a `.drv` file (`ppdc`) or as `.ppd` files; the models; and models that need an optional part the build leaves out, or a library outside `/usr/lib/` and `/System/`. Those models become exclude rules with a reason that names the missing part. The agent pins `git -C sources/<id> rev-parse HEAD` or a tag's commit, always 40 characters.
 7. **Step 5: write the recipe.** This section has every field and its rule from the installer-builder design's table, the placeholders `{src}`, `{work}` and `{jobs}`, both `ppds` kinds, the three exclude kinds with `printer` and `reason`, Maker_Fixes with their rules, and hand-written files with the Bonjour values they carry. It also covers the build flags a universal filter needs: both architectures, a deployment target of 11.0, no debug information. It ends with one complete example under the heading `### Complete example`, for a made-up driver `examplelaser` with source `https://example.org/examplelaser.git`, `ppds` kind `files`, one exclude rule and `hand_written: []`.
 8. **Step 6: check.** The agent runs `check` and reads its text back to the User.
@@ -100,7 +103,7 @@ Fixed sentences:
 
 | Criterion | Sentence |
 |---|---|
-| 5.1 | `Check the tools before anything else. Do not install anything yourself: name each missing tool and show the User how to install it.` |
+| 5.1 | `Check the tools before you fetch or build anything. Do not install anything yourself: name each missing tool and show the User how to install it.` |
 | 5.2 | `Use only an open-source driver with a licence file in its source. Never use a vendor's driver. If the User asks for one, stop and say that this skill cannot use it.` |
 | 5.3 | `Show the source URL and ask before you fetch any source.` and `Never run a command with sudo. Installing the package is the User's own step.` |
 | 5.6 | `Pin a full 40-character commit.` |
@@ -109,7 +112,7 @@ Fixed sentences:
 | 5.8 | `Name every file to remove by its full path, taken from the list in the package's SOURCE.txt, with no wildcard. Remove no folder except the package's own folder under /Library/Printers/.` |
 | 5.8 | `If macOS does not open the package` |
 | 5.8 | `macOS asks once more whether to open the package. Click Open Anyway there, not Move to Trash, even though Move to Trash is the blue button.` |
-| 5.8 | `Both dns-sd commands keep running until Control-C is pressed. The User runs them in Terminal, not the agent.` |
+| 5.8 | `Both dns-sd commands keep running until they are stopped. Run each one in the background and stop it after five seconds, never in the foreground, and never ask the User to copy their output:` |
 | 5.6 | `A build step never fetches anything from the network and never writes outside {work}.` and `Show the User the build steps before the first build.` |
 | 5.9 | `Building runs the driver's own build scripts on your Mac, under your account.`, followed in the same message template by `Source: <URL>`, `Commit: <commit>` and `Shall I build it? (yes or no)`, and the rule `Build only after the User says yes.` |
 
@@ -134,6 +137,7 @@ The test modules are new, under `tests/`, and use `unittest`. None of them fetch
   - `differences(ROOT, ROOT / COPY_ROOT)` is empty, and the failure message says to run `python3 -m resurrect.power_copy`;
   - `write_copy` on a synthetic tree in a temporary folder removes an old extra file, prints one line per file, and refuses a wrong target;
   - `--help` runs from a temporary folder with `PYTHONPATH` set to the copy and `PYTHONDONTWRITEBYTECODE=1`, using `sys.executable` through `resurrect.system.run`. It exits 0 and prints `check` and `build`.
+- `tests/test_power_lookup.py` (Requirement 8): the `find` command from SKILL.md, run with the Builder_Copy from an empty folder against a site written by `resurrect.site`; the order of Steps 1 to 4; the Rules sentences; no technical question to the User; Property 3.
 - `tests/test_power_content.py` (Requirements 2.5, 3.5, 4):
   - `BAN_LIST` with the words of 4.2, the brlaser commit read from `recipes/brlaser/recipe.json`, and `MODEL_PREFIXES`;
   - `find_banned(text)` matches the plain words anywhere, ignoring case, and matches model prefixes only after the start of the text or a character that is not a letter or digit;
@@ -146,6 +150,8 @@ Properties, run with `hypothesis` at `max_examples=100` or more, each with the c
 
 1. **Ban matching at word start.** For any text `a`, any model prefix `p` and any letter or digit `c`, `find_banned(a + " " + p)` finds `p`, and `find_banned(c + p)` does not find `p`. For any plain banned word `w` in any letter case, inside any text, `find_banned` finds it.
 2. **Copy is exact.** For any small synthetic source tree, `write_copy` followed by `differences` gives an empty list. Changing one byte of a copied file, deleting one, or adding one gives exactly one line, of the matching kind, naming that path.
+
+3. **A model is found by its own name.** For any maker, letters and number, the question `<maker> <letters><separator><number>` in any case finds `<maker> <letters><number>` and not `<maker> <letters><number + 1>`. A question without a digit stops.
 
 `differences` and `write_copy` take the source and copy roots as parameters, so the property runs on temporary folders and never on `power/`.
 

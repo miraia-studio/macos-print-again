@@ -40,7 +40,10 @@ def _identity_words() -> List[str]:
 # driver-specific values (Requirement 4.2), and the maintainer's signing
 # identity (package-signing). Matched anywhere, in any case.
 BAN_LIST = [
-    "brlaser", "splix", "pdewacht", "owl-maintain", "openprinting",
+    # OpenPrinting is the general printer database the Skill searches; only
+    # its GitHub owner path, the upstream of a recipe, is banned.
+    "brlaser", "splix", "pdewacht", "owl-maintain", "github.com/openprinting",
+    "carps", "ondrej-zary", "mf3110",
     "rastertobrlaser", "rastertoqpdl", "pstoqpdl",
     "brother", "samsung", "xerox", "fuji", "lenovo", "phaser",
     "jbig", "qpdl", "600dpi", "CMAKE_POLICY_VERSION_MINIMUM",

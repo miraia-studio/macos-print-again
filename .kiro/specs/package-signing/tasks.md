@@ -34,7 +34,7 @@ Rules for every task: the rules of the installer-builder tasks apply. No task se
   - Demo after a yes: the development package of task 5 sent to Apple; status, `stapler validate` and `spctl` output recorded.
   - _Requirements: 4.1 to 4.7_
 
-- [ ] 7. The iPhone app (spec `iphone-printing`, tasks 1 to 4)
+- [x] 7. The iPhone app (spec `iphone-printing`, tasks 1 to 4, all done there)
 
 - [x] 8. The signed brlaser package (6.2.8.1, notarized, SHA-256 51a943fc…b564)
   - A new package version in `recipes/brlaser/recipe.json`; `build` with `--identifier-prefix io.github.miraia-studio.resurrect` and both identities; then `notarize`. The human runs or approves each command.

@@ -21,8 +21,8 @@ SKILL = SKILL_DIR / "SKILL.md"
 
 # design.md, "SKILL.md", fixed sentences, by criterion.
 FIXED = {
-    "5.1": ["Check the tools before anything else. Do not install anything yourself: "
-            "name each missing tool and show the User how to install it."],
+    "5.1": ["Check the tools before you fetch or build anything. Do not install anything "
+            "yourself: name each missing tool and show the User how to install it."],
     "5.2": ["Use only an open-source driver with a licence file in its source. Never use "
             "a vendor's driver. If the User asks for one, stop and say that this skill "
             "cannot use it."],
@@ -38,8 +38,9 @@ FIXED = {
             "If macOS does not open the package",
             "macOS asks once more whether to open the package. Click Open Anyway there, "
             "not Move to Trash, even though Move to Trash is the blue button.",
-            "Both dns-sd commands keep running until Control-C is pressed. "
-            "The User runs them in Terminal, not the agent."],
+            "Both dns-sd commands keep running until they are stopped. Run each one in "
+            "the background and stop it after five seconds, never in the foreground, and "
+            "never ask the User to copy their output:"],
     "5.6 build steps": ["A build step never fetches anything from the network and never "
                         "writes outside {work}.",
                         "Show the User the build steps before the first build."],

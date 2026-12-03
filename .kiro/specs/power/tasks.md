@@ -89,3 +89,9 @@ Rules for every task:
 - [x] 11. Site texts
   - [x] 11.1 Only when the human says the Power is ready: propose new wording for `HOME_BUILD_TEXT` and `BUILD_POWER` with "my Kiro power", and change them only after her yes. Update the site tests. Run the whole suite.
     - _Requirements: 7.1_
+- [x] 12. The model name is enough
+  - [x] 12.1 `find` in the builder, the copy, Step 2 of the Skill and its Rules, the ban list, `tests/test_power_lookup.py`. Run the whole suite.
+    - _Requirements: 8.1 to 8.8, 4.2, 5.1, 5.8_
+  - [x] 12.2 The human updates the installed Power and types the same sentence in a clean window. She reports what the agent did.
+    - _Requirements: 8_
+    - Done on 3 December 2026, as the human reported it: the agent ran `find`, found carps-cups and the MF3110 page, said nobody has printed with that model yet, and asked only whether she wanted the website installer or a build on her Mac. 38 seconds, no technical question.
