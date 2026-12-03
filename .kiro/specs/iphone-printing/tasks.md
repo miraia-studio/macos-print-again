@@ -24,7 +24,7 @@ Rules for every task: the rules of the installer-builder tasks apply. Swift code
   - `resurrect/iphone` `package` with the signing arguments; checks; `data.json`; `notarize` after a yes. Tests with a fake `system.run`.
   - _Requirements: 7.2 to 7.4_
 
-- [ ] 4. Real check of the App_Package
+- [x] 4. Real check of the App_Package (3 December: job 60 from the iPhone, user mobile)
   - As in Requirement 8, after the signed brlaser check (package-signing task 9).
   - _Requirements: 8.1 to 8.5_
 

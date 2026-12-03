@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "prints": [
+    {
+      "date": "2026-12-03",
+      "macos": "26.5.2",
+      "package_sha256": "3f22abc3cbe0869742cef1b891460d8d6748556152ba35440c689e66e9ddb2f8",
+      "job": "Brother_DCP_1610W_series-60",
+      "paper": "The human: it printed from the phone."
+    }
+  ]
+}

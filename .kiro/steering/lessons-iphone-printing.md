@@ -59,6 +59,14 @@ Mac: macOS 26.5.2 (25F84), CUPS 2.3.4. Printer: Brother DCP-1610W on the network
 - **Observed.** The human found it hard to guess that the checkbox "Visible to iPhone" was the thing to turn on, and expected the window to close after Allow.
 - No sheet was printed through the app in this check.
 
+## Real check of the app package 1.0 (3 December 2026)
+
+- **Observed.** The human downloaded `printagain-iphone-sharing-1.0.pkg` from the draft GitHub Release in Chrome ("128 KB", Save As into Downloads) and opened it. Screenshots: Installer, title "Install printagain iPhone Sharing 1.0"; "Welcome to the printagain iPhone Sharing 1.0 Installer"; Standard Install on "Macintosh HD", "This will take 426 KB…", buttons Change Install Location…, Go Back, Install; the sheet "Installer is trying to install new software. Touch ID or enter your password to allow this." with Use Password… and Cancel; "The installation was successful." with Close. No window about a file from the internet was shown in the screenshots.
+- **Observed.** After the install: receipt `io.github.miraia-studio.resurrect.iphone-sharing.app` version 1.0, location Applications; the app is `root:wheel`; `codesign --verify --strict --deep` passes; `spctl --assess --type execute`: accepted, source=Notarized Developer ID; `diff -r` of the installed app against the app in the notarized package (SHA-256 `3f22abc3…b2f8`) found no difference. The downloaded file itself was no longer in Downloads, so its SHA-256 and quarantine attribute were not read.
+- **Observed.** The human turned on sharing in System Settings > Printers & Scanners > the printer > "Share this printer on the network" (the same window has "Open Sharing Settings…"), for `Brother_DCP_1610W_series` only; `printer-is-shared` true for it and false for the old queue. The app's own text names System Settings > General > Sharing > Printer Sharing, which was not seen in this check.
+- **Observed.** The app listed both Resurrect queues: the old one with the Printer Sharing text, the new one with the button Show to iPhone. On the first click macOS asked "Allow "printagain iPhone Sharing" to find devices on local networks?" (Don't Allow, Allow). After that the window showed "Your iPhone can see this printer now.", Stop showing, the red warning and the job list.
+- **Observed.** The iPhone printed: job `Brother_DCP_1610W_series-60`, user `mobile`, `application/pdf`, created 08:14:55Z, completed 08:15:08Z, one sheet; the app showed "Job 60: printing, 9:14". No other job between 59 and 60. The human: "надрукував з телефона" (it printed from the phone). The page counter was not read.
+
 ## Not known
 
 - Which TXT field or subtype made the difference: several changed at once. Narrowing it is later.

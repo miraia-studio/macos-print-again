@@ -39,8 +39,8 @@ STEPS_HEADING = "How to set it up"
 STEPS = (
     "Install the driver for your printer from its page on this site, add the printer, "
     "and print one page from this Mac to see that it works.",
-    "Open the Apple menu, choose System Settings, click General, then Sharing. Turn on "
-    "Printer Sharing, click the info button next to it, and tick your printer.",
+    "Open the Apple menu, choose System Settings, click Printers & Scanners, then click "
+    "your printer. Turn on Share this printer on the network, and click Done.",
     "In your Downloads folder, double-click {file}. Click Continue, then Install, and "
     "use Touch ID or your Mac password. When it says the installation was successful, "
     "click Close.",
