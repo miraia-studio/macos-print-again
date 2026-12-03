@@ -57,6 +57,10 @@ NOT_DONE = ("It does not change your printer, its settings or Printer Sharing. I
             "not show a page counter: look at the paper.")
 NOT_REPORTED = "Nobody has reported a print through this version of the app yet."
 PRINTED = "Printed from an iPhone through this app with macOS {major} on {date}."
+# A print made with an earlier build of the same version that the report's
+# counts_for names; {difference} says how this build differs.
+PRINTED_EARLIER = ("An earlier build of this version, which differed only in "
+                   "{difference}, printed from an iPhone with macOS {major} on {date}.")
 SOURCE = "The app's source code is in the iphone folder of {link}."
 TECH = "SHA-256: {sha256}"
 LINK_FROM_HOME = "Print from an iPhone"
@@ -109,7 +113,20 @@ def load_reports(path, package_sha256: str) -> List[dict]:
         good = False
     if not good:
         raise Stop(STEP, f"{path} is not a valid reports file")
-    return [r for r in prints if r["package_sha256"] == package_sha256]
+    shown = []
+    for entry in prints:
+        later = entry.get("counts_for", [])
+        if "counts_for" in entry and not (
+                isinstance(later, list) and later
+                and all(isinstance(s, str) and len(s) == 64 for s in later)
+                and isinstance(entry.get("difference"), str) and entry["difference"].strip()):
+            raise Stop(STEP, f"{path}: counts_for needs a list of SHA-256 values "
+                             "and a difference")
+        if entry["package_sha256"] == package_sha256:
+            shown.append(entry)
+        elif package_sha256 in later:
+            shown.append(dict(entry, earlier_build=True))
+    return shown
 
 
 def tag(data: dict) -> str:
@@ -124,7 +141,11 @@ def fact(prints: List[dict]) -> str:
     months = ("January February March April May June July August September "
               "October November December").split()
     date = f"{int(day)} {months[int(month) - 1]} {year}"
-    return fill(PRINTED, major=e(latest["macos"].split(".")[0]), date=e(date))
+    major = e(latest["macos"].split(".")[0])
+    if latest.get("earlier_build"):
+        return fill(PRINTED_EARLIER, difference=e(latest["difference"]),
+                    major=major, date=e(date))
+    return fill(PRINTED, major=major, date=e(date))
 
 
 def iphone_page(data: dict, href: str, prints: List[dict],

@@ -59,6 +59,23 @@ class LoadTests(unittest.TestCase):
             with self.assertRaises(Stop):
                 iphonepage.load_reports(bad, SHA)
 
+    def test_counts_for_a_later_build(self):
+        entry = {"date": "2026-12-03", "macos": "26.5.2", "package_sha256": "b" * 64,
+                 "job": "synthetic-1", "paper": "Synthetic page.",
+                 "counts_for": [SHA], "difference": "one synthetic line of text"}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "reports.json", {"format": 1, "prints": [entry]})
+            shown = iphonepage.load_reports(path, SHA)
+            self.assertEqual(iphonepage.fact(shown),
+                             "An earlier build of this version, which differed only in "
+                             "one synthetic line of text, printed from an iPhone with "
+                             "macOS 26 on 3 December 2026.")
+            self.assertEqual(iphonepage.load_reports(path, "c" * 64), [])
+            bad = write(tmp, "bad.json", {"format": 1, "prints": [
+                dict(entry, difference="")]})
+            with self.assertRaises(Stop):
+                iphonepage.load_reports(bad, SHA)
+
     def test_fact(self):
         self.assertEqual(iphonepage.fact([]), iphonepage.NOT_REPORTED)
         prints = [{"date": "2026-12-03", "macos": "26.5.2"},
