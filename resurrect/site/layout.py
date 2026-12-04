@@ -66,6 +66,20 @@ def link(href: str, text_html: str, cls: Optional[str] = None) -> str:
     return f'<a{attr} href="{e(href)}"{tab}>{text_html}</a>'
 
 
+# The download counter (worker/, Requirement 12). The Generator sets it for
+# one run when --download-via is given; None links straight to the file.
+DOWNLOAD_VIA: Optional[str] = None
+
+
+def via(href: str, name: str) -> str:
+    """The link of a "Download the installer" button: straight to ``href``,
+    or through the download counter, which counts ``name`` and redirects."""
+    if DOWNLOAD_VIA is None or not href.startswith("https://"):
+        return href
+    from urllib.parse import quote
+    return f"{DOWNLOAD_VIA}/d/{quote(name, safe='')}?to={quote(href, safe='')}"
+
+
 def p(text_html: str, cls: Optional[str] = None) -> str:
     attr = f' class="{cls}"' if cls else ""
     return f"<p{attr}>{text_html}</p>"

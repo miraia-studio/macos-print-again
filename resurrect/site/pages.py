@@ -30,7 +30,7 @@ from resurrect.site import downloads, texts
 from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
 from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
-                                   link, ol, p, page, span)
+                                   link, ol, p, page, span, via)
 from resurrect.site.style import STYLESHEET
 
 __all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page", "tested_sentence",
@@ -192,7 +192,8 @@ def _tested(driver: Driver, model_name: str,
     return lines
 
 
-def _download(driver: Driver, links: Mapping[str, str]) -> List[str]:
+def _download(driver: Driver, links: Mapping[str, str],
+              model_name: str = "") -> List[str]:
     """The download button and DOWNLOAD_LINE, the only line under it
     (Requirement 3.20)."""
     package = driver.data["package"]
@@ -201,8 +202,8 @@ def _download(driver: Driver, links: Mapping[str, str]) -> List[str]:
     line = fill(template, file=e(package["file"]),
                 size=e(texts.format_size(package["size"])))
     return (['<div class="get">',
-             link(links[package["file"]], fill(texts.DOWNLOAD_BUTTON),
-                  "download"),
+             link(via(links[package["file"]], slug(model_name)),
+                  fill(texts.DOWNLOAD_BUTTON), "download"),
              p(line)]
             + downloads.line(texts.MODEL_DOWNLOADS, [package["file"]])
             + ["</div>"])
@@ -340,7 +341,7 @@ def model_page(driver: Driver, model: dict, links: Mapping[str, str],
         main.append(development())
     main.extend(_for_you(name))
     main.extend(_tested(driver, name, shown))
-    main.extend(_download(driver, links))
+    main.extend(_download(driver, links, name))
     main.extend(_install(driver, model))
     main.extend(_not_done(iphone))
     main.extend(_removal(driver, shown))

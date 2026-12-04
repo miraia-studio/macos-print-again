@@ -266,6 +266,19 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 5. No page SHALL load anything from GitHub in the visitor's browser; the numbers are written into the pages.
 6. A workflow SHALL run the update on the gh-pages branch and publish only when a number changed. While the hackathon judging runs it starts only by hand; afterwards it runs daily.
 
+### Requirement 12: Counting downloads per model
+
+**User Story:** As the maintainer, I want to know exactly how often the installer is downloaded for each model, so that I see which printers people bring back.
+
+#### Acceptance Criteria
+
+1. WHEN `--download-via URL` is given (https://), every "Download the installer" button SHALL link to `URL/d/<slug>?to=<release file URL>` (`iphone-sharing` on the iPhone page); every other link and the policy line stay as they are.
+2. THE counter (worker/) SHALL redirect with 302 only to files under `https://github.com/miraia-studio/macos-print-again/releases/download/<tag>/<file>`, and answer 404 to anything else.
+3. THE counter SHALL count a GET with a browser user agent under `<slug>` and `<slug>|<YYYY-MM-DD>`, and store nothing else: no IP address, no user agent.
+4. THE counter SHALL not count HEAD requests, requests without a user agent or with an obvious bot user agent, and SHALL answer `/robots.txt` with `Disallow: /`.
+5. `/stats?key=<STATS_KEY>` SHALL return every count as JSON; without the right key it answers 404.
+6. WHEN `--download-via` is not given, every button links straight to the release file.
+
 ## Fixed texts
 
 Each line below is one Fixed_Text, word for word.

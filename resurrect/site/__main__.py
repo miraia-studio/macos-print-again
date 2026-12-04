@@ -23,6 +23,7 @@ from resurrect.site import datafile
 from resurrect.site import downloads
 from resurrect.site import icon
 from resurrect.site import iphonepage
+from resurrect.site import layout
 from resurrect.site import output
 from resurrect.site import pages
 from resurrect.site import reports as reports_module
@@ -135,6 +136,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--site-url", metavar="URL", type=site_url, default=None,
                         help="the https:// address the site is served at; adds "
                              "sitemap.xml, robots.txt and, for a custom domain, CNAME")
+    parser.add_argument("--download-via", metavar="URL", type=site_url, default=None,
+                        help="the download counter (worker/): every Download button links "
+                             "to URL/d/<model>?to=<file>, which counts and redirects")
     parser.add_argument("--downloads", metavar="FILE", default=None,
                         help="a JSON file of download counts by file name, from "
                              "python3 -m resurrect.site.downloads fetch; shows them on the pages")
@@ -246,10 +250,12 @@ def _run(options: argparse.Namespace, state: _State) -> int:
 
     state.step = PAGES
     downloads.COUNTS = downloads.load(options.downloads) if options.downloads else None
+    layout.DOWNLOAD_VIA = options.download_via.rstrip("/") if options.download_via else None
     try:
         rendered, names = _render(drivers, base, options.repository, app, prints)
     finally:
         downloads.COUNTS = None
+        layout.DOWNLOAD_VIA = None
     files: Dict[str, Union[str, bytes]] = {name: rendered[name]
                                            for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET

@@ -1,0 +1,12 @@
+# printagain download counter (see src/index.js). Deploy from this folder:
+#   npx wrangler kv namespace create DOWNLOADS   (once; put the id below)
+#   npx wrangler deploy
+#   npx wrangler secret put STATS_KEY             (once; the key for /stats)
+name = "printagain-downloads"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "DOWNLOADS"
+id = "e480e10fd0da4721b49794179e4f61f4"
