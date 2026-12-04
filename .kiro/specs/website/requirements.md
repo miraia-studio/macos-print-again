@@ -253,6 +253,19 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 3. WHEN `--site-url` is given, THE Generator SHALL write `sitemap.xml` with one `<loc>` per page (the Home_Page as the bare URL) and `robots.txt` that allows everything and names the sitemap.
 4. WHEN the URL is a custom domain at its root (not *.github.io), THE Generator SHALL also write `CNAME` with the host name, so that replacing the site folder keeps the GitHub Pages domain.
 
+### Requirement 11: Download counts
+
+**User Story:** As the maintainer, I want to see on the site how often each installer was downloaded, so that I know whether people find and use it.
+
+#### Acceptance Criteria
+
+1. WHEN `--downloads FILE` is given, THE Generator SHALL read a JSON object of file name to a whole number of at least 0, and stop when it is anything else.
+2. WHEN `--downloads` is given, every Model_Page SHALL show MODEL_DOWNLOADS under the download line, and the Home_Page SHALL show HOME_DOWNLOADS under the quiet facts with the sum over every driver package; WHEN it is not given, neither line appears.
+3. Each number SHALL sit in `<span class="downloads" data-files="...">N</span>`, where data-files names the package files it adds up, so that a published page can be updated without the data files.
+4. `python3 -m resurrect.site.downloads update SITE --repo OWNER/NAME` SHALL rewrite only those numbers, from GitHub's release download counts, and change no other byte.
+5. No page SHALL load anything from GitHub in the visitor's browser; the numbers are written into the pages.
+6. A workflow SHALL run the update on the gh-pages branch and publish only when a number changed. While the hackathon judging runs it starts only by hand; afterwards it runs daily.
+
 ## Fixed texts
 
 Each line below is one Fixed_Text, word for word.

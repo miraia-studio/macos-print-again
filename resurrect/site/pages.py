@@ -26,7 +26,7 @@ from typing import Dict, Iterable, List, Mapping, Optional
 
 from resurrect.builder.errors import Stop
 from resurrect.site import reports as reports_module
-from resurrect.site import texts
+from resurrect.site import downloads, texts
 from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
 from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
@@ -200,11 +200,12 @@ def _download(driver: Driver, links: Mapping[str, str]) -> List[str]:
                 else texts.DOWNLOAD_LINE)
     line = fill(template, file=e(package["file"]),
                 size=e(texts.format_size(package["size"])))
-    return ['<div class="get">',
-            link(links[package["file"]], fill(texts.DOWNLOAD_BUTTON),
-                 "download"),
-            p(line),
-            "</div>"]
+    return (['<div class="get">',
+             link(links[package["file"]], fill(texts.DOWNLOAD_BUTTON),
+                  "download"),
+             p(line)]
+            + downloads.line(texts.MODEL_DOWNLOADS, [package["file"]])
+            + ["</div>"])
 
 
 def _install(driver: Driver, model: dict) -> List[str]:

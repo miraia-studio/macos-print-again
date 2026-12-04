@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, List, Mapping
 
 from resurrect.builder.errors import Stop
-from resurrect.site import pages, texts
+from resurrect.site import downloads, pages, texts
 from resurrect.site import reports as reports_module
 from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
@@ -45,6 +45,8 @@ def _first_screen(drivers: List[Driver]) -> List[str]:
         '<div id="results"></div>',
         p(fill(texts.QUIET_FACTS, macos=e(texts.MIN_MACOS)), "quiet-facts"),
     ])
+    text.extend(downloads.line(texts.HOME_DOWNLOADS,
+                               [d.data["package"]["file"] for d in drivers]))
     lines = '<span class="sheet-line"></span>' * 7
     printed = ('<div class="sheet" aria-hidden="true">'
                '<span class="mark sheet-mark"></span>'

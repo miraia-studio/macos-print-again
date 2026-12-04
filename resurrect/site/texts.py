@@ -30,6 +30,10 @@ RESULT_TOO_MANY = ("{count} printers match. The first {limit} are shown. Type mo
                    "of the model name, or choose yours:")
 RESULT_STEPS = "Steps for this model"
 QUIET_FACTS = "Free \u00b7 No account \u00b7 macOS {macos} or later \u00b7 Printing only"
+# Download counts from the GitHub releases (resurrect/site/downloads.py); shown
+# only when the Generator runs with --downloads.
+HOME_DOWNLOADS = "Downloads: {count}"
+MODEL_DOWNLOADS = "Downloads: {count}"
 SHEET_NOW = "Now"
 SHEET_AFTER = "After"
 OUTCOME_CAPTION = ("The same printer and the same page: first with the general "

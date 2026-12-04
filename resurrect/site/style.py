@@ -144,6 +144,7 @@ nav { color: var(--quiet); margin-bottom: 6px; }
 .find-row input { flex: 1 1 auto; min-width: 0; margin: 0; }
 .find-button { flex: 0 0 auto; border: 0; font-family: inherit; cursor: pointer; white-space: nowrap; }
 .quiet-facts { margin: 6px 0 0; font-size: 15px; color: var(--quiet); }
+.downloads-line { margin: 4px 0 0; font-size: 15px; color: var(--quiet); }
 .result-count { margin: 12px 0 0; font-size: 15px; color: var(--quiet); }
 .result-count:empty { display: none; }
 .result-card {

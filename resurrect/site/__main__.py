@@ -20,6 +20,7 @@ from urllib.parse import quote, urlsplit
 from resurrect.builder.errors import Stop
 from resurrect.site import checks
 from resurrect.site import datafile
+from resurrect.site import downloads
 from resurrect.site import icon
 from resurrect.site import iphonepage
 from resurrect.site import output
@@ -134,6 +135,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--site-url", metavar="URL", type=site_url, default=None,
                         help="the https:// address the site is served at; adds "
                              "sitemap.xml, robots.txt and, for a custom domain, CNAME")
+    parser.add_argument("--downloads", metavar="FILE", default=None,
+                        help="a JSON file of download counts by file name, from "
+                             "python3 -m resurrect.site.downloads fetch; shows them on the pages")
     parser.add_argument("--debug", action="store_true",
                         help="print a traceback when the work stops")
     return parser
@@ -241,7 +245,11 @@ def _run(options: argparse.Namespace, state: _State) -> int:
                            app["package"]["file"]))
 
     state.step = PAGES
-    rendered, names = _render(drivers, base, options.repository, app, prints)
+    downloads.COUNTS = downloads.load(options.downloads) if options.downloads else None
+    try:
+        rendered, names = _render(drivers, base, options.repository, app, prints)
+    finally:
+        downloads.COUNTS = None
     files: Dict[str, Union[str, bytes]] = {name: rendered[name]
                                            for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET

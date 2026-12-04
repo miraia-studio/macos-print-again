@@ -1,0 +1,51 @@
+# Once a day, rewrite the download counts on the published site
+# (resurrect/site/downloads.py) and publish the change. Nothing else on the
+# site changes, and a visitor's browser never asks GitHub for the numbers.
+name: Download counts on the site
+
+# Manual only while the Kiroween 2026 judging runs (until 29 January 2027): the
+# hackathon rules allow no changes to a submission after the deadline. To make
+# it daily again, put back:
+#   schedule:
+#     - cron: "17 6 * * *"
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: download-counts
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src
+      - name: Published site
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - name: Rewrite the counts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: src
+        run: python3 -m resurrect.site.downloads update site --repo "${{ github.repository }}"
+      - name: Publish if anything changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: site
+        run: |
+          if git diff --quiet; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Site: download counts"
+          git push origin HEAD:gh-pages
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
