@@ -119,37 +119,6 @@ HOME = "index.html"
 CSP = ("default-src 'none'; style-src 'self'; script-src 'self'; "
        "img-src 'self'; form-action 'none'; base-uri 'none'")
 CSP_ATTRS = [("http-equiv", "Content-Security-Policy"), ("content", CSP)]
-
-# Visit and download-click counting with GoatCounter (Requirement 12). The
-# Generator sets COUNT_URL for one run when --count-url is given; None keeps
-# every page as Requirement 4.8 says. The counter script is our own copy,
-# count.js, so script-src stays 'self'; only its endpoint is added.
-COUNT_URL: Optional[str] = None
-COUNT_JS_NAME = "count.js"
-
-
-def count_origin() -> str:
-    parts = urlsplit(COUNT_URL or "")
-    return f"{parts.scheme}://{parts.netloc}"
-
-
-def current_csp() -> str:
-    if COUNT_URL is None:
-        return CSP
-    origin = count_origin()
-    return ("default-src 'none'; style-src 'self'; script-src 'self'; "
-            f"img-src 'self' {origin}; connect-src {origin}; "
-            "form-action 'none'; base-uri 'none'")
-
-
-def count_script_attrs() -> List[Tuple[str, Optional[str]]]:
-    return [("data-goatcounter", COUNT_URL), ("async", None), ("src", COUNT_JS_NAME)]
-
-
-def count_script_element() -> str:
-    from html import escape
-    return (f'<script data-goatcounter="{escape(COUNT_URL or "", quote=True)}" async '
-            f'src="{COUNT_JS_NAME}"></script>')
 CHARSET_ATTRS = [("charset", "utf-8")]
 SCRIPT_ATTRS = [("src", "search.js"), ("defer", None)]
 # The only <link> elements a page may have, in this order (Requirement 4.9,
@@ -214,8 +183,7 @@ class _PageReader(HTMLParser):
         tag = tag.lower()
         if self._after_charset:
             self._after_charset = False
-            self.csp_ok = tag == "meta" and attrs == [
-                ("http-equiv", "Content-Security-Policy"), ("content", current_csp())]
+            self.csp_ok = tag == "meta" and attrs == CSP_ATTRS
         elif tag == "meta" and attrs == CHARSET_ATTRS and self.csp_ok is None:
             self._after_charset = True
         if tag == "img":
@@ -321,14 +289,6 @@ def check_page(name: str, html: str, files: Iterable[str] = ()) -> None:
         raise Stop("pages", f'{name} contains the banned phrase "{phrase}"')
     if reader.problem is not None:
         raise Stop("pages", f"{name} contains {reader.problem}")
-    scripts = reader.scripts
-    if COUNT_URL is not None:
-        counters = [s for s in scripts if s.attrs == count_script_attrs()
-                    and s.closed and s.content == ""]
-        if len(counters) != 1:
-            raise Stop("pages", f"{name} must have exactly one counter script element")
-        scripts = [s for s in scripts if s not in counters]
-    reader.scripts = scripts
     if name == HOME:
         if len(reader.scripts) != 1 or not reader.scripts[0].is_fixed():
             raise Stop("pages", f"{HOME} must have exactly one script element, "

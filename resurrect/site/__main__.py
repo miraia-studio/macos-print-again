@@ -37,8 +37,6 @@ STYLESHEET_NAME = "style.css"
 SCRIPT_NAME = "search.js"
 ICON_SVG_NAME = "icon.svg"
 ICON_PNG_NAME = "icon.png"
-# GoatCounter's count.js (ISC licence), copied into the site by --count-url.
-COUNT_JS_SOURCE = Path(__file__).with_name("goatcounter-count.js")
 
 START = "start"
 OUTPUT = output.STEP
@@ -137,10 +135,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--site-url", metavar="URL", type=site_url, default=None,
                         help="the https:// address the site is served at; adds "
                              "sitemap.xml, robots.txt and, for a custom domain, CNAME")
-    parser.add_argument("--count-url", metavar="URL", type=site_url, default=None,
-                        help="the GoatCounter endpoint, for example "
-                             "https://printagain.goatcounter.com/count; counts visits "
-                             "and download clicks with our own copy of count.js")
     parser.add_argument("--downloads", metavar="FILE", default=None,
                         help="a JSON file of download counts by file name, from "
                              "python3 -m resurrect.site.downloads fetch; shows them on the pages")
@@ -252,13 +246,10 @@ def _run(options: argparse.Namespace, state: _State) -> int:
 
     state.step = PAGES
     downloads.COUNTS = downloads.load(options.downloads) if options.downloads else None
-    checks.COUNT_URL = options.count_url.rstrip("/") if options.count_url else None
     try:
         rendered, names = _render(drivers, base, options.repository, app, prints)
     finally:
         downloads.COUNTS = None
-        counting = checks.COUNT_URL is not None
-        checks.COUNT_URL = None
     files: Dict[str, Union[str, bytes]] = {name: rendered[name]
                                            for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET
@@ -270,8 +261,6 @@ def _run(options: argparse.Namespace, state: _State) -> int:
 
     if options.site_url is not None:
         files.update(search_files(options.site_url, names))
-    if counting:
-        files[checks.COUNT_JS_NAME] = COUNT_JS_SOURCE.read_text(encoding="utf-8")
 
     state.step = OUTPUT
     output.write_site(out, files, copies)
