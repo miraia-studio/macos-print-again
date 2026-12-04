@@ -213,4 +213,4 @@ def home_page(drivers: Iterable[Driver], links: Mapping[str, str],
             + _good(ordered) + _maker(ordered) + _familiar()
             + (_iphone_block() if iphone else []) + _build_block())
     return page(fill(texts.HOME_TITLE), fill(texts.SITE_NAME), main,
-                script=True)
+                script=True, description_html=fill(texts.HOME_DESCRIPTION))

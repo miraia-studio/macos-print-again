@@ -15,7 +15,7 @@ import sys
 import traceback
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from resurrect.builder.errors import Stop
 from resurrect.site import checks
@@ -77,6 +77,32 @@ def repository(value: str) -> str:
     return value
 
 
+def site_url(value: str) -> str:
+    """argparse type for --site-url: the https:// address the site is served
+    at, ending with a slash."""
+    parts = urlsplit(value)
+    if parts.scheme != "https" or not parts.hostname or parts.query or parts.fragment:
+        raise argparse.ArgumentTypeError(BAD_URL.format(value=value))
+    return value if value.endswith("/") else value + "/"
+
+
+def search_files(url: str, names: List[str]) -> Dict[str, str]:
+    """sitemap.xml and robots.txt for a site served at ``url``, and CNAME
+    when ``url`` is a custom domain at its root, so that GitHub Pages keeps
+    serving the site at that domain after the folder is replaced."""
+    locs = [url + ("" if name == HOME else quote(name)) for name in names]
+    sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sitemap += [f"<url><loc>{loc}</loc></url>" for loc in locs]
+    sitemap += ["</urlset>", ""]
+    files = {"sitemap.xml": "\n".join(sitemap),
+             "robots.txt": f"User-agent: *\nAllow: /\nSitemap: {url}sitemap.xml\n"}
+    parts = urlsplit(url)
+    if parts.path == "/" and not parts.hostname.endswith(".github.io"):
+        files["CNAME"] = parts.hostname + "\n"
+    return files
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=PROG,
@@ -105,6 +131,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--iphone-reports", metavar="FILE",
                         default="iphone/reports.json",
                         help="prints from an iPhone (default: iphone/reports.json)")
+    parser.add_argument("--site-url", metavar="URL", type=site_url, default=None,
+                        help="the https:// address the site is served at; adds "
+                             "sitemap.xml, robots.txt and, for a custom domain, CNAME")
     parser.add_argument("--debug", action="store_true",
                         help="print a traceback when the work stops")
     return parser
@@ -221,6 +250,9 @@ def _run(options: argparse.Namespace, state: _State) -> int:
     files[ICON_PNG_NAME] = icon.icon_png()
     for _step, _sub, name, _alt in pages.SCREENSHOTS:
         files[name] = pages.screenshot_bytes(name)
+
+    if options.site_url is not None:
+        files.update(search_files(options.site_url, names))
 
     state.step = OUTPUT
     output.write_site(out, files, copies)

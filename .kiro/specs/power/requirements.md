@@ -30,7 +30,7 @@ Binding rules are in `.kiro/steering/product.md` (feature 3, the decisions), `.k
 #### Acceptance Criteria
 
 1. THE Power SHALL have `power/plugin.json` with exactly the keys `$schema`, `name`, `version`, `description`, `author`, `homepage`, `repository`, `license` and `keywords`.
-2. THE manifest SHALL have `$schema` `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`, `name` `printagain-builder`, `version` `1.0.0`, `author` `{"name": "marie0901"}`, `homepage` `https://miraia-studio.github.io/macos-print-again/`, `repository` `https://github.com/miraia-studio/macos-print-again` and `license` `MIT`.
+2. THE manifest SHALL have `$schema` `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`, `name` `printagain-builder`, `version` `1.0.0`, `author` `{"name": "marie0901"}`, `homepage` `https://printagain.miraia.studio/`, `repository` `https://github.com/miraia-studio/macos-print-again` and `license` `MIT`.
 3. THE manifest `keywords` SHALL be a non-empty list of lower-case texts that name no driver, maker or model.
 4. THE Power SHALL have no `mcp.json` and no MCP server.
 

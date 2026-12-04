@@ -32,7 +32,7 @@ Nothing else goes in `power/`: no README, no `mcp.json`, no `__pycache__`, no `.
   "version": "1.0.0",
   "description": "Build a macOS installer package for an old printer from an existing open-source driver, on your own Mac.",
   "author": {"name": "marie0901"},
-  "homepage": "https://miraia-studio.github.io/macos-print-again/",
+  "homepage": "https://printagain.miraia.studio/",
   "repository": "https://github.com/miraia-studio/macos-print-again",
   "license": "MIT",
   "keywords": ["printer", "printing", "macos", "cups", "installer", "open-source", "driver"]

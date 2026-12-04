@@ -180,6 +180,18 @@ SITE_LINE = "Open-source printer drivers for the Mac"
 PAGE_TITLE = "{title} - {site}"
 HOME_TITLE = "Open-source printer drivers for the Mac"
 MODEL_TITLE = "{model_name} on macOS"
+# The <meta name="description"> of each page: the short text a search engine
+# may show under the link.
+HOME_DESCRIPTION = ("Does your printer print blank pages from your Mac? Type your "
+                    "model and get a free installer with an open-source driver made "
+                    "for it. No account, printing only.")
+MODEL_DESCRIPTION = ("Does your {model_name} print blank pages from your Mac? A free "
+                     "installer with an open-source driver made for it, and short "
+                     "steps. No account, printing only.")
+BUILD_DESCRIPTION = ("Build a macOS installer for an old printer from an open-source "
+                     "driver, on your own Mac.")
+IPHONE_DESCRIPTION = ("Print from your iPhone to an older printer your Mac already "
+                      "prints to: a small free Mac app with one button.")
 BUILD_TITLE = "Build the installer yourself"
 FAMILIAR_SOURCE = "{source}, {date}"
 SOURCE_LINK_TEXT = "{link}, {size}"

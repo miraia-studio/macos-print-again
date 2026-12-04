@@ -242,6 +242,17 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 7. THE repository SHALL contain an automated test that generates the site from test inputs whose values do not contain "Kiro" and checks that the text a standard HTML parser reads from all generated pages together contains "Kiro", in any letter case, exactly twice: once on `index.html`, in HOME_BUILD_TEXT, and once on `build-it-yourself.html`, in BUILD_POWER.
 8. WHERE `--repository` is given, THE Build_Page SHALL show after BUILD_POWER one line POWER_LINK, with `{link}` a link to `<Repository_URL>/tree/main/power` that has that URL as its text, where a trailing `/` of the Repository_URL is removed first. WHERE `--repository` is not given, that line SHALL be BUILD_NO_REPO.
 
+### Requirement 10: Search engines and the custom domain
+
+**User Story:** As a person whose printer prints blank pages, I want a search engine to find the page for my model, so that I reach the installer from a search.
+
+#### Acceptance Criteria
+
+1. Every page SHALL have a `<meta name="description">` after `<title>`: HOME_DESCRIPTION on the Home_Page, MODEL_DESCRIPTION with the model name on a Model_Page, BUILD_DESCRIPTION on the Build_Page, IPHONE_DESCRIPTION on the iPhone page.
+2. WHEN `--site-url URL` is given, THE Generator SHALL check that URL is an https:// URL with a host name and no query or fragment, and add a trailing slash.
+3. WHEN `--site-url` is given, THE Generator SHALL write `sitemap.xml` with one `<loc>` per page (the Home_Page as the bare URL) and `robots.txt` that allows everything and names the sitemap.
+4. WHEN the URL is a custom domain at its root (not *.github.io), THE Generator SHALL also write `CNAME` with the host name, so that replacing the site folder keeps the GitHub Pages domain.
+
 ## Fixed texts
 
 Each line below is one Fixed_Text, word for word.

@@ -89,7 +89,7 @@ def development() -> str:
 
 
 def page(title_html: str, window_title_html: str, main: Iterable[str],
-         script: bool) -> str:
+         script: bool, description_html: Optional[str] = None) -> str:
     """The common head, the top row, and <main> inside the window card.
     ``title_html`` fills {title} of PAGE_TITLE; {site} is SITE_NAME.
     ``window_title_html`` is the small grey text in the card's title bar."""
@@ -103,6 +103,10 @@ def page(title_html: str, window_title_html: str, main: Iterable[str],
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{full_title}</title>",
+    ]
+    if description_html:
+        lines.append(f'<meta name="description" content="{description_html}">')
+    lines += [
         STYLESHEET_LINK,
         ICON_SVG_LINK,
         ICON_PNG_LINK,

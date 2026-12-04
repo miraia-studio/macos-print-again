@@ -20,7 +20,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from resurrect.builder.errors import Stop
 
 STEP = "find"
-SITE = "https://miraia-studio.github.io/macos-print-again/"
+SITE = "https://printagain.miraia.studio/"
 RECIPES = "https://raw.githubusercontent.com/miraia-studio/macos-print-again/main/recipes/"
 HOME = "index.html"
 TIMEOUT = 30

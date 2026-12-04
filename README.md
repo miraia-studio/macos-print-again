@@ -4,7 +4,7 @@ printagain helps people whose printer prints blank pages, or nothing at all, fro
 
 A separate small app, printagain iPhone Sharing, lets an iPhone print to the same printer through the Mac while the app is open. It was tried only with the Brother DCP-1610W.
 
-The website: https://miraia-studio.github.io/macos-print-again/
+The website: https://printagain.miraia.studio/
 
 This repository holds the code that builds the installers and the website. Inside the code and the packages, the project is called resurrect.
 
@@ -105,6 +105,7 @@ python3 -m resurrect.site build/dist/<id>-<version>/data.json
 - `--release-base URL` links to the files in GitHub Releases, as `<URL>/<id>-<version>/<file>`, and copies nothing. It refuses a development build.
 - `--repository URL` is the link on the build-it-yourself page. It is required with `--release-base`.
 - `--recipes DIR` changes where it looks for `reports.json`. The default is `recipes`. `--debug` prints a traceback when it stops.
+- `--site-url URL` is the https:// address the site is served at. It adds `sitemap.xml` and `robots.txt`, and, for a custom domain at its root such as https://printagain.miraia.studio/, a `CNAME` file, so GitHub Pages keeps the domain after the site folder is replaced. Every page also carries a short `<meta name="description">` for search engines.
 - For a notarized package (`data.json` says so), the install steps say that the installer opens straight away. They were written from the windows macOS showed after a real download. An unsigned package keeps the "Open Anyway" steps.
 - `--iphone <app data.json>` also writes `iphone.html`, the page for the iPhone app, and links to it from the home page and every model page. Its one fact sentence comes from `iphone/reports.json` (`--iphone-reports` to change it).
 - The pages are static HTML and CSS. One script of our own, `search.js`, filters the model list on the home page. Nothing is loaded from outside the site, and every page works without the script.

@@ -345,7 +345,8 @@ def model_page(driver: Driver, model: dict, links: Mapping[str, str],
     main.extend(_removal(driver, shown))
     main.extend(_technical(driver, model, links))
     return page(fill(texts.MODEL_TITLE, model_name=e(name)), e(name), main,
-                script=False)
+                script=False,
+                description_html=fill(texts.MODEL_DESCRIPTION, model_name=e(name)))
 
 
 # Build_Page.
@@ -377,4 +378,4 @@ def build_page(repository: Optional[str]) -> str:
             + ol([first, fill(texts.BUILD_STEP_README)])
             + [p(fill(texts.BUILD_POWER)), p(power, "power-link")])
     return page(fill(texts.BUILD_TITLE), fill(texts.BUILD_HEADING), main,
-                script=False)
+                script=False, description_html=fill(texts.BUILD_DESCRIPTION))

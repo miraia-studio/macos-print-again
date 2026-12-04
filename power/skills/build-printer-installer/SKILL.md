@@ -117,7 +117,7 @@ The maintainers keep a list of every model their installers serve, on the printa
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="<skill>/scripts" python3 -m resurrect.builder find "<model>"
 ```
 
-`find` reads https://miraia-studio.github.io/macos-print-again/ and changes nothing. Reading it needs no yes. It matches the model number, so "MF 12", "mf-12" and a longer name with a series word all find "MF12". It prints:
+`find` reads https://printagain.miraia.studio/ and changes nothing. Reading it needs no yes. It matches the model number, so "MF 12", "mf-12" and a longer name with a series word all find "MF12". It prints:
 
 - `Found: <model>` with `Driver:`, `Page:`, `Installer:`, `Recipe:` and `Tested:` lines, and exits 0. The maintainers have built an installer for this model.
 - `Left out: <model>` with the reason. The maintainers' installer cannot serve this model. Tell the User the reason, then go on with lookup 2.

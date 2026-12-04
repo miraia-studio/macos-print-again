@@ -15,7 +15,7 @@ VALUES = {
     "name": "printagain-builder",
     "version": "1.0.0",
     "author": {"name": "marie0901"},
-    "homepage": "https://miraia-studio.github.io/macos-print-again/",
+    "homepage": "https://printagain.miraia.studio/",
     "repository": "https://github.com/miraia-studio/macos-print-again",
     "license": "MIT",
 }

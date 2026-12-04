@@ -170,4 +170,5 @@ def iphone_page(data: dict, href: str, prints: List[dict],
              p(fill(TECH, sha256=span("sha256", package["sha256"])))]
     if repository is not None and is_https(repository):
         main.append(p(fill(SOURCE, link=link(repository, e(repository)))))
-    return page(fill(TITLE), fill(HEADING), main, script=False)
+    return page(fill(TITLE), fill(HEADING), main, script=False,
+                description_html=fill(texts.IPHONE_DESCRIPTION))
