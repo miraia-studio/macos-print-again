@@ -90,7 +90,7 @@ The builder writes `data.json` next to the package. It holds every fact the webs
 ## The website
 
 - Static HTML and CSS. One script of our own, `search.js`, for the model search on the home page: a fixed text in the generator, never built from data, loading nothing from outside. Every page works without it, and every page carries a Content-Security-Policy that allows only files from the site itself. Every value from a data file is escaped.
-- The "Download the installer" buttons go through our own download counter in `worker/` (a Cloudflare Worker, chosen by the human on 4 December 2026 to know which models people download). It counts the model and the day, stores nothing about the person, and redirects only to this repository's release files. The pages themselves still load nothing from outside the site.
+- The "Download the installer" buttons go through our own download counter in `worker/` (a Cloudflare Worker, chosen by the human on 4 December 2026 to know which models people download). It counts the model and the day, stores nothing about the person, and redirects only to this repository's release files. The pages load nothing else from outside the site except the counter's small "Downloads: N" images, which show the live count without a script.
 - Generated into `build/site/`. Viewed locally with `python3 -m http.server --bind 127.0.0.1 -d build/site`, so other devices on the network cannot see it.
 - Published to GitHub Pages, with the package and the source archive in a GitHub Release, only after the human says so. The agent shows each `git push`, `gh` and Pages command and runs it only after a yes.
 - `reports.json` holds only facts the human confirmed. The agent never writes a report the human did not give.

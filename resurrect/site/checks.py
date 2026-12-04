@@ -119,6 +119,23 @@ HOME = "index.html"
 CSP = ("default-src 'none'; style-src 'self'; script-src 'self'; "
        "img-src 'self'; form-action 'none'; base-uri 'none'")
 CSP_ATTRS = [("http-equiv", "Content-Security-Policy"), ("content", CSP)]
+
+# Download-count images from the download counter (Requirement 12). The
+# Generator sets BADGE_ORIGIN for one run when --download-badges is given;
+# None keeps every page exactly as Requirement 4.8 and 4.11 say.
+BADGE_ORIGIN: Optional[str] = None
+
+
+def current_csp() -> str:
+    if BADGE_ORIGIN is None:
+        return CSP
+    return ("default-src 'none'; style-src 'self'; script-src 'self'; "
+            f"img-src 'self' {BADGE_ORIGIN}; form-action 'none'; base-uri 'none'")
+
+
+def is_badge(src: str) -> bool:
+    return (BADGE_ORIGIN is not None and src.startswith(BADGE_ORIGIN + "/badge/")
+            and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}\.svg", src[len(BADGE_ORIGIN) + 7:]) is not None)
 CHARSET_ATTRS = [("charset", "utf-8")]
 SCRIPT_ATTRS = [("src", "search.js"), ("defer", None)]
 # The only <link> elements a page may have, in this order (Requirement 4.9,
@@ -183,7 +200,8 @@ class _PageReader(HTMLParser):
         tag = tag.lower()
         if self._after_charset:
             self._after_charset = False
-            self.csp_ok = tag == "meta" and attrs == CSP_ATTRS
+            self.csp_ok = tag == "meta" and attrs == [
+                ("http-equiv", "Content-Security-Policy"), ("content", current_csp())]
         elif tag == "meta" and attrs == CHARSET_ATTRS and self.csp_ok is None:
             self._after_charset = True
         if tag == "img":
@@ -232,6 +250,8 @@ def _image_problem(attrs: List[Tuple[str, Optional[str]]],
     if alt is None or alt.strip() == "":
         return "an image with no alt text"
     src = values.get("src") or ""
+    if is_badge(src):
+        return None
     colon, slash = src.find(":"), src.find("/")
     bad = (src == "" or (colon != -1 and (slash == -1 or colon < slash))
            or src.startswith("/") or ".." in src.split("/")

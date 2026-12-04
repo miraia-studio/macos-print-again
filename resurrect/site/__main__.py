@@ -139,6 +139,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--download-via", metavar="URL", type=site_url, default=None,
                         help="the download counter (worker/): every Download button links "
                              "to URL/d/<model>?to=<file>, which counts and redirects")
+    parser.add_argument("--download-badges", action="store_true",
+                        help="with --download-via: show the live download count of each "
+                             "model (and the total on the home page) as an image from the counter")
     parser.add_argument("--downloads", metavar="FILE", default=None,
                         help="a JSON file of download counts by file name, from "
                              "python3 -m resurrect.site.downloads fetch; shows them on the pages")
@@ -251,11 +254,15 @@ def _run(options: argparse.Namespace, state: _State) -> int:
     state.step = PAGES
     downloads.COUNTS = downloads.load(options.downloads) if options.downloads else None
     layout.DOWNLOAD_VIA = options.download_via.rstrip("/") if options.download_via else None
+    if options.download_badges and layout.DOWNLOAD_VIA is None:
+        raise Stop(PAGES, "--download-badges needs --download-via")
+    checks.BADGE_ORIGIN = layout.DOWNLOAD_VIA if options.download_badges else None
     try:
         rendered, names = _render(drivers, base, options.repository, app, prints)
     finally:
         downloads.COUNTS = None
         layout.DOWNLOAD_VIA = None
+        checks.BADGE_ORIGIN = None
     files: Dict[str, Union[str, bytes]] = {name: rendered[name]
                                            for name in names}
     files[STYLESHEET_NAME] = pages.STYLESHEET

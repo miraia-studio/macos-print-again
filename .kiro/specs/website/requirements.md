@@ -278,6 +278,8 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 4. THE counter SHALL not count HEAD requests, requests without a user agent or with an obvious bot user agent, and SHALL answer `/robots.txt` with `Disallow: /`.
 5. `/stats?key=<STATS_KEY>` SHALL return every count as JSON; without the right key it answers 404.
 6. WHEN `--download-via` is not given, every button links straight to the release file.
+7. WHEN `--download-badges` is also given, every Model_Page and the iPhone page SHALL show `<img src="URL/badge/<slug>.svg" alt="Number of downloads">` under the download line, and the Home_Page `URL/badge/total.svg` under the quiet facts; the policy line SHALL then allow images from the counter's origin and nothing else more, and Requirement 4.11 SHALL accept exactly those image addresses.
+8. THE counter SHALL answer `/badge/<slug>.svg` and `/badge/total.svg` with an SVG "Downloads: N" in the site's quiet colour; a badge request counts nothing.
 
 ## Fixed texts
 

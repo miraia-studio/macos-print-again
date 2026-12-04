@@ -35,6 +35,35 @@ class ViaTests(unittest.TestCase):
                          "resurrect-carps-cups-1.0.pkg")
 
 
+class BadgeTests(unittest.TestCase):
+    def tearDown(self) -> None:
+        checks.BADGE_ORIGIN = None
+
+    def test_without_the_option_there_is_no_badge_and_the_policy_is_strict(self) -> None:
+        checks.BADGE_ORIGIN = None
+        self.assertEqual(layout.badge("canon-mf3110"), [])
+        self.assertEqual(checks.current_csp(), checks.CSP)
+
+    def test_badge_image_passes_the_checks_and_the_policy_adds_only_images(self) -> None:
+        checks.BADGE_ORIGIN = VIA
+        [html] = layout.badge("canon-mf3110")
+        self.assertIn(f'src="{VIA}/badge/canon-mf3110.svg"', html)
+        self.assertIn('alt="Number of downloads"', html)
+        page = layout.page("T", "W", [html] + layout.badge("total"), script=False)
+        checks.check_page("canon-mf3110.html", page)
+        csp = checks.current_csp()
+        self.assertIn(f"img-src 'self' {VIA};", csp)
+        self.assertIn("script-src 'self';", csp)
+        self.assertNotIn("connect-src", csp)
+
+    def test_other_outside_images_are_still_refused(self) -> None:
+        checks.BADGE_ORIGIN = VIA
+        for src in (f"{VIA}/stats.svg", f"{VIA}/badge/../x.svg", "https://evil.example/badge/x.svg"):
+            page = layout.page("T", "W", [f'<img src="{src}" alt="x">'], script=False)
+            with self.assertRaises(Exception):
+                checks.check_page("x.html", page)
+
+
 @unittest.skipIf(shutil.which("node") is None, "node is not installed")
 class WorkerTests(unittest.TestCase):
     def test_worker(self) -> None:

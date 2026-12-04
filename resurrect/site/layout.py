@@ -21,7 +21,7 @@ import string
 from typing import Iterable, List, Optional
 
 from resurrect.site import texts
-from resurrect.site.checks import CSP
+from resurrect.site import checks
 
 HOME = "index.html"
 BUILD = "build-it-yourself.html"
@@ -80,6 +80,15 @@ def via(href: str, name: str) -> str:
     return f"{DOWNLOAD_VIA}/d/{quote(name, safe='')}?to={quote(href, safe='')}"
 
 
+def badge(name: str) -> List[str]:
+    """The live download count of ``name`` ("total" for every model) as an
+    image from the download counter, or nothing without --download-badges."""
+    if checks.BADGE_ORIGIN is None:
+        return []
+    return [f'<p class="downloads-line"><img src="{e(checks.BADGE_ORIGIN)}/badge/{e(name)}.svg" '
+            f'alt="{e(fill(texts.BADGE_ALT))}" height="20"></p>']
+
+
 def p(text_html: str, cls: Optional[str] = None) -> str:
     attr = f' class="{cls}"' if cls else ""
     return f"<p{attr}>{text_html}</p>"
@@ -114,7 +123,7 @@ def page(title_html: str, window_title_html: str, main: Iterable[str],
         '<html lang="en">',
         "<head>",
         '<meta charset="utf-8">',
-        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{checks.current_csp()}">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{full_title}</title>",
     ]

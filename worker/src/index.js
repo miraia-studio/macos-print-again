@@ -12,9 +12,23 @@
 // (robots.txt) and obvious bots are not counted.
 //
 // /stats?key=<STATS_KEY> returns every count as JSON, for the maintainer.
+// /badge/<slug>.svg and /badge/total.svg draw "Downloads: N" as a small
+// image for the site's pages; looking at a badge counts nothing.
 
 const ALLOWED = "https://github.com/miraia-studio/macos-print-again/releases/download/";
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const TOTAL = "_total";
+const QUIET = "#5B6670", QUIET_DARK = "#9AA6B0";  // --quiet of the site's style.css
+
+export function badge(n) {
+  const text = `Downloads: ${n}`;
+  const width = Math.ceil(text.length * 8.4) + 4;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="${text}">` +
+    `<style>text{font:15px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;fill:${QUIET}}` +
+    `@media (prefers-color-scheme:dark){text{fill:${QUIET_DARK}}}</style>` +
+    `<text x="0" y="15">${text}</text></svg>`;
+}
+
 const BOT = /bot|crawl|spider|slurp|preview|fetch|monitor|curl|wget|python|httpclient|headless/i;
 
 export function target(url) {
@@ -55,9 +69,21 @@ export default {
       const agent = request.headers.get("user-agent") || "";
       if (request.method === "GET" && agent && !BOT.test(agent)) {
         const day = new Date().toISOString().slice(0, 10);
-        ctx.waitUntil(Promise.all([add(env.DOWNLOADS, t.slug), add(env.DOWNLOADS, `${t.slug}|${day}`)]));
+        ctx.waitUntil(Promise.all([add(env.DOWNLOADS, t.slug), add(env.DOWNLOADS, `${t.slug}|${day}`),
+                                   add(env.DOWNLOADS, TOTAL)]));
       }
       return Response.redirect(t.to, 302);
+    }
+    const b = url.pathname.match(/^\/badge\/([a-z0-9][a-z0-9-]{0,79}|total)\.svg$/);
+    if (b) {
+      const key = b[1] === "total" ? TOTAL : b[1];
+      const n = parseInt((await env.DOWNLOADS.get(key)) || "0", 10);
+      return new Response(badge(n), { headers: {
+        "content-type": "image/svg+xml",
+        "cache-control": "public, max-age=300",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'",
+      } });
     }
     if (url.pathname === "/stats") {
       if (!env.STATS_KEY || url.searchParams.get("key") !== env.STATS_KEY) {

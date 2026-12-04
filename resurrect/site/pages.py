@@ -30,7 +30,7 @@ from resurrect.site import downloads, texts
 from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
 from resurrect.site.layout import (BUILD, HOME, development, e, fill, fold,
-                                   link, ol, p, page, span, via)
+                                   link, ol, p, page, span, via, badge)
 from resurrect.site.style import STYLESHEET
 
 __all__ = ["Step", "removal_steps", "home_page", "model_page", "build_page", "tested_sentence",
@@ -206,6 +206,7 @@ def _download(driver: Driver, links: Mapping[str, str],
                   fill(texts.DOWNLOAD_BUTTON), "download"),
              p(line)]
             + downloads.line(texts.MODEL_DOWNLOADS, [package["file"]])
+            + badge(slug(model_name))
             + ["</div>"])
 
 

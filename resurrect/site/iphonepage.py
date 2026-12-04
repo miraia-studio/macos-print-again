@@ -16,7 +16,7 @@ from typing import List, Optional
 from resurrect.builder.errors import Stop
 from resurrect.site import texts
 from resurrect.site.checks import is_https
-from resurrect.site.layout import HOME, e, fill, link, ol, p, page, span, via
+from resurrect.site.layout import HOME, badge, e, fill, link, ol, p, page, span, via
 
 STEP = "iphone"
 PAGE = "iphone.html"
@@ -160,8 +160,8 @@ def iphone_page(data: dict, href: str, prints: List[dict],
     if data["development_build"]:
         main.append(p(fill(texts.DEVELOPMENT), "development"))
     main += ['<div class="get">', link(via(href, "iphone-sharing"), fill(DOWNLOAD), "download"),
-             p(fill(template, file=file_html, size=e(texts.format_size(package["size"])))),
-             "</div>",
+             p(fill(template, file=file_html, size=e(texts.format_size(package["size"]))))]
+    main += badge("iphone-sharing") + ["</div>",
              p(fill(WARNING), "warning"),
              f"<h2>{fill(STEPS_HEADING)}</h2>"]
     main += ol((fill(s, file=file_html) for s in STEPS), "steps")

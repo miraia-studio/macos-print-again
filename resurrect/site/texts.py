@@ -33,6 +33,8 @@ QUIET_FACTS = "Free \u00b7 No account \u00b7 macOS {macos} or later \u00b7 Print
 # Download counts from the GitHub releases (resurrect/site/downloads.py); shown
 # only when the Generator runs with --downloads.
 HOME_DOWNLOADS = "Downloads: {count}"
+# The alt text of the live download-count image (--download-badges).
+BADGE_ALT = "Number of downloads"
 MODEL_DOWNLOADS = "Downloads: {count}"
 SHEET_NOW = "Now"
 SHEET_AFTER = "After"

@@ -53,4 +53,17 @@ const stats = await (await call("/stats?key=s3cret", env)).json();
 assert.equal(stats["canon-mf3110"], 2);
 assert.match(await (await call("/robots.txt", env)).text(), /Disallow: \//);
 assert.equal((await call("/", env)).status, 404);
+// badges: the count of a model, the total, never counting a view
+assert.equal(env.DOWNLOADS.m.get("_total"), "2");
+let svg = await (await call("/badge/canon-mf3110.svg", env)).text();
+assert.match(svg, />Downloads: 2</);
+svg = await (await call("/badge/total.svg", env)).text();
+assert.match(svg, />Downloads: 2</);
+assert.match(await (await call("/badge/brother-dcp-1610w-series.svg", env)).text(), />Downloads: 0</);
+assert.equal((await call("/badge/Bad_Slug.svg", env)).status, 404);
+assert.equal((await call("/badge/../x.svg", env)).status, 404);
+assert.equal(env.DOWNLOADS.m.get("canon-mf3110"), "2");
+const head = (await call("/badge/total.svg", env)).headers;
+assert.equal(head.get("content-type"), "image/svg+xml");
+assert.match(head.get("content-security-policy"), /default-src 'none'/);
 console.log("worker tests: ok");

@@ -21,7 +21,7 @@ from resurrect.site import reports as reports_module
 from resurrect.site.checks import is_https, slug
 from resurrect.site.datafile import Driver
 from resurrect.site.layout import (BUILD, development, e, fill, fold, link, p,
-                                   page, span)
+                                   page, span, badge)
 
 
 def _first_screen(drivers: List[Driver]) -> List[str]:
@@ -47,6 +47,7 @@ def _first_screen(drivers: List[Driver]) -> List[str]:
     ])
     text.extend(downloads.line(texts.HOME_DOWNLOADS,
                                [d.data["package"]["file"] for d in drivers]))
+    text.extend(badge("total"))
     lines = '<span class="sheet-line"></span>' * 7
     printed = ('<div class="sheet" aria-hidden="true">'
                '<span class="mark sheet-mark"></span>'
