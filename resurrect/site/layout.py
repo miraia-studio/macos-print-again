@@ -21,7 +21,7 @@ import string
 from typing import Iterable, List, Optional
 
 from resurrect.site import texts
-from resurrect.site.checks import CSP
+from resurrect.site import checks
 
 HOME = "index.html"
 BUILD = "build-it-yourself.html"
@@ -56,13 +56,16 @@ def span(cls: str, value: object, tag: str = "span") -> str:
     return f'<{tag} class="{cls}">{e(value)}</{tag}>'
 
 
-def link(href: str, text_html: str, cls: Optional[str] = None) -> str:
+def link(href: str, text_html: str, cls: Optional[str] = None,
+         click: Optional[str] = None) -> str:
     """The one writer of every <a> (Requirement 4.13). An https:// href
     opens in a new tab with target="_blank" and rel="noopener noreferrer";
     a relative href of the site carries neither attribute."""
     attr = f' class="{cls}"' if cls else ""
     tab = (' target="_blank" rel="noopener noreferrer"'
            if href.startswith("https://") else "")
+    if click is not None and checks.COUNT_URL is not None:
+        attr += f' data-goatcounter-click="{e(click)}"'
     return f'<a{attr} href="{e(href)}"{tab}>{text_html}</a>'
 
 
@@ -100,7 +103,7 @@ def page(title_html: str, window_title_html: str, main: Iterable[str],
         '<html lang="en">',
         "<head>",
         '<meta charset="utf-8">',
-        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{checks.current_csp()}">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{full_title}</title>",
     ]
@@ -113,6 +116,8 @@ def page(title_html: str, window_title_html: str, main: Iterable[str],
     ]
     if script:
         lines.append(SCRIPT_ELEMENT)
+    if checks.COUNT_URL is not None:
+        lines.append(checks.count_script_element())
     lines.extend([
         "</head>",
         "<body>",

@@ -159,7 +159,7 @@ def iphone_page(data: dict, href: str, prints: List[dict],
             p(fact(prints), "tested")]
     if data["development_build"]:
         main.append(p(fill(texts.DEVELOPMENT), "development"))
-    main += ['<div class="get">', link(href, fill(DOWNLOAD), "download"),
+    main += ['<div class="get">', link(href, fill(DOWNLOAD), "download", click="download/iphone-sharing"),
              p(fill(template, file=file_html, size=e(texts.format_size(package["size"])))),
              "</div>",
              p(fill(WARNING), "warning"),

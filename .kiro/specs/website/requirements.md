@@ -266,6 +266,17 @@ Binding rules are in `.kiro/steering/product.md` (model page contents, the two f
 5. No page SHALL load anything from GitHub in the visitor's browser; the numbers are written into the pages.
 6. A workflow SHALL run the update on the gh-pages branch and publish only when a number changed. While the hackathon judging runs it starts only by hand; afterwards it runs daily.
 
+### Requirement 12: Counting visits and download clicks
+
+**User Story:** As the maintainer, I want to see which pages people visit and which models they download, without tracking them, so that I know where the site is found and what to improve.
+
+#### Acceptance Criteria
+
+1. WHEN `--count-url URL` is given (an https:// GoatCounter endpoint), every page SHALL carry exactly one `<script data-goatcounter="URL" async src="count.js"></script>`, and the Generator SHALL write `count.js` from its own copy of GoatCounter's script (ISC licence).
+2. WHEN `--count-url` is given, the policy line of Requirement 4.8 SHALL become `default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' ORIGIN; connect-src ORIGIN; form-action 'none'; base-uri 'none'`, where ORIGIN is the scheme and host of URL. Nothing else is allowed.
+3. WHEN `--count-url` is given, every "Download the installer" link SHALL carry `data-goatcounter-click="download/<slug>"` (`download/iphone-sharing` on the iPhone page).
+4. WHEN `--count-url` is not given, the pages SHALL be exactly as Requirements 4.8 and 4.9 say.
+
 ## Fixed texts
 
 Each line below is one Fixed_Text, word for word.
